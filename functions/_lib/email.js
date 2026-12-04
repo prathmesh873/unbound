@@ -20,7 +20,7 @@ export function buildTicketEmail({ event, order, tickets, siteUrl = DEFAULT_SITE
   const ticketBlocks = tickets.map((t) => `
     <tr><td style="padding:16px 0;border-top:1px solid #2a2a2a;text-align:center">
       <div style="color:#aaa;font-size:13px;margin-bottom:8px">Ticket ${t.seq} of ${n} &middot; ${esc(t.holder_name)}${t.type_name ? ` &middot; ${esc(t.type_name)}` : ''}</div>
-      <img src="${esc(siteUrl)}/api/tickets/${esc(t.code)}/qr.png" width="220" height="220" alt="QR ticket ${esc(t.code)}" style="background:#fff;border-radius:8px;display:block;margin:0 auto">
+      <img src="${esc(siteUrl)}/api/tickets/${esc(t.code)}/qr" width="220" height="220" alt="QR ticket ${esc(t.code)}" style="background:#fff;border-radius:8px;display:block;margin:0 auto">
       <div style="font-family:monospace;color:#CCFF00;font-size:15px;margin-top:8px;letter-spacing:1px">${esc(t.code)}</div>
       <a href="${esc(siteUrl)}/ticket.html?c=${esc(t.code)}" style="color:#aaa;font-size:12px">Open ticket in browser</a>
     </td></tr>`).join('');

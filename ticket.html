@@ -43,7 +43,7 @@
             app.appendChild(el('h1', { text: e.title }));
             app.appendChild(el('div', { class: 'ticket', style: 'margin-top:1rem' },
                 el('div', { class: 'muted small', text: t.holder_name + ' · Ticket ' + t.seq + ' of ' + t.quantity }),
-                el('img', { class: 'qr', src: '/api/tickets/' + encodeURIComponent(t.code) + '/qr.png', alt: 'Your entry QR code', width: '220', height: '220' }),
+                el('img', { class: 'qr', src: '/api/tickets/' + encodeURIComponent(t.code) + '/qr', alt: 'Your entry QR code', width: '220', height: '220' }),
                 el('div', { class: 'code', text: t.code }),
                 el('p', { style: 'margin-top:.6rem' }, el('span', { class: 'badge ' + t.status, text: statusText })),
                 t.status === 'valid' ? el('p', { class: 'muted small', style: 'margin-top:.6rem', text: 'Show this QR at the entry. It works once.' }) : null));

@@ -332,7 +332,7 @@ test('verify: a good payment issues one unique ticket per person and emails the 
   assert.ok(mail.html.includes('Sector 7, Pradhikaran, Nigdi'));          // location is in the email
   assert.ok(mail.html.includes('https://maps.app.goo.gl/abc123'));
   for (const c of codes) {
-    assert.ok(mail.html.includes(`/api/tickets/${c}/qr.png`), 'QR image for ' + c);
+    assert.ok(mail.html.includes(`/api/tickets/${c}/qr"`), 'QR image for ' + c);
     assert.ok(mail.text.includes(c));
   }
 });
@@ -610,7 +610,7 @@ test('email via Brevo (free, works with a Gmail sender): sent with the ticket de
   assert.deepEqual(mail.sender, { name: 'UNBOUND Run Club', email: 'myclub@gmail.com' });
   assert.deepEqual(mail.to, [{ email: 'asha@example.com', name: 'Asha Rao' }]);
   assert.ok(mail.htmlContent.includes('Sector 7, Pradhikaran, Nigdi'));
-  assert.ok(mail.htmlContent.includes(`/api/tickets/${done.tickets[0].code}/qr.png`));
+  assert.ok(mail.htmlContent.includes(`/api/tickets/${done.tickets[0].code}/qr"`));
 });
 
 test('email via Brevo: a rejected sender is recorded as failed, the payment still stands', async () => {

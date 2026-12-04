@@ -216,7 +216,7 @@
                 list.forEach(function (t) {
                     nodes.push(el('div', { class: 'ticket' },
                         el('div', { class: 'muted small', text: 'Ticket ' + t.seq + ' of ' + list.length }),
-                        el('img', { class: 'qr', src: '/api/tickets/' + encodeURIComponent(t.code) + '/qr.png', alt: 'QR code for ticket ' + t.code, width: '220', height: '220' }),
+                        el('img', { class: 'qr', src: '/api/tickets/' + encodeURIComponent(t.code) + '/qr', alt: 'QR code for ticket ' + t.code, width: '220', height: '220' }),
                         el('div', { class: 'code', text: t.code }),
                         el('p', { style: 'margin-top:.7rem' }, el('a', { class: 'btn ghost small', href: '/ticket?c=' + encodeURIComponent(t.code), text: 'Open ticket & location' }))));
                 });
