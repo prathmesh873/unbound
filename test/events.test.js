@@ -1,0 +1,626 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as handlers from '../functions/_lib/handlers.js';
+import * as eh from '../functions/_lib/handlers_events.js';
+import { hmacHex } from '../functions/_lib/razorpay.js';
+import { makeEnv, jsonRequest, webhookRequest, NOW, DAY, SECRETS } from './helpers.js';
+
+const START = NOW + 7 * DAY;
+const TOKEN = { authorization: `Bearer ${SECRETS.ADMIN_TOKEN}` };
+const PRICE = 29900; // ₹299 in paise
+
+const rows = (env, sql, ...p) => env.DB.raw.prepare(sql).all(...p).map((r) => ({ ...r }));
+const row = (env, sql, ...p) => ({ ...env.DB.raw.prepare(sql).get(...p) });
+
+/** Stand-in for Razorpay's order API and Resend's email API. */
+function fakeNet({ orderFails = false, emailFails = false } = {}) {
+  const calls = { orders: [], emails: [] };
+  let n = 0;
+  const reply = (status, data) => new Response(JSON.stringify(data), { status });
+  const fn = async (url, init = {}) => {
+    const body = init.body ? JSON.parse(init.body) : null;
+    if (url.endsWith('/v1/orders')) {
+      calls.orders.push(body);
+      if (orderFails) return reply(400, { error: { description: 'The amount must be at least INR 1.00' } });
+      n += 1;
+      return reply(200, { id: `order_TEST${String(n).padStart(6, '0')}`, status: 'created' });
+    }
+    if (url === 'https://api.brevo.com/v3/smtp/email') {
+      calls.brevo = calls.brevo || [];
+      calls.brevo.push({ ...body, key: init.headers['api-key'] });
+      return emailFails ? reply(401, { message: 'Sender is not validated' }) : reply(201, { messageId: '<m1>' });
+    }
+    if (url === 'https://api.resend.com/emails') {
+      calls.emails.push({ ...body, auth: init.headers.Authorization });
+      return emailFails ? reply(403, { message: 'The domain is not verified' }) : reply(200, { id: 'em_1' });
+    }
+    return reply(404, {});
+  };
+  fn.calls = calls;
+  return fn;
+}
+
+const EVENT = {
+  slug: 'run-rave', title: 'Run Rave', description: 'A sunrise 5K with music.', image_url: '/images/events/run-rave.jpg',
+  location_name: 'PCMC, Pune', location_address: 'Sector 7, Pradhikaran, Nigdi, Pune 411044',
+  map_url: 'https://maps.app.goo.gl/abc123', starts_at: START, price_rupees: 299, capacity: 5, max_per_order: 4, status: 'published',
+};
+
+const newEnv = (extra = {}) => makeEnv({ RESEND_API_KEY: 're_test_key', ...extra });
+
+async function admin(env, method, path, body, { token = TOKEN, params = {}, fetchFn } = {}) {
+  const request = new Request(`https://x${path}`, {
+    method, headers: { 'content-type': 'application/json', ...token }, body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const res = await (method === 'GET' ? eh.handleAdminEventsList : eh.handleAdminEventSave)({ request, env, params, now: NOW, fetchFn });
+  return { http: res.status, ...(await res.json()) };
+}
+const createEvent = (env, over = {}) => admin(env, 'POST', '/api/admin/events', { ...EVENT, ...over });
+
+async function checkout(env, net, slug, body, now = NOW) {
+  const res = await eh.handleCheckout({
+    request: jsonRequest(`https://x/api/events/${slug}/checkout`, body), env, params: { slug }, fetchFn: net, now,
+  });
+  return { http: res.status, ...(await res.json()) };
+}
+const buyer = (over = {}) => ({ name: 'Asha Rao', email: 'asha@example.com', phone: '9876543210', quantity: 1, ...over });
+
+async function verify(env, net, orderId, paymentId = 'pay_T1', { secret = SECRETS.RAZORPAY_KEY_SECRET, now = NOW } = {}) {
+  const body = { razorpay_order_id: orderId, razorpay_payment_id: paymentId, razorpay_signature: await hmacHex(secret, `${orderId}|${paymentId}`) };
+  const res = await eh.handleOrderVerify({ request: jsonRequest('https://x/api/orders/verify', body), env, fetchFn: net, now });
+  return { http: res.status, ...(await res.json()) };
+}
+
+const orderPaidHook = (orderId, paymentId = 'pay_T1') => ({
+  event: 'order.paid', created_at: NOW,
+  payload: { order: { entity: { id: orderId } }, payment: { entity: { id: paymentId } } },
+});
+async function hook(env, net, event, opts) {
+  const res = await handlers.handleWebhook({ request: await webhookRequest(event, opts), env, fetchFn: net, now: NOW });
+  return { http: res.status, ...(await res.json()) };
+}
+
+/** An event on sale, plus a buyer who has started (not finished) checkout. */
+async function setup({ event = {}, qty = 1, net = fakeNet(), env = newEnv() } = {}) {
+  await createEvent(env, event);
+  const out = await checkout(env, net, EVENT.slug, buyer({ quantity: qty }));
+  return { env, net, out };
+}
+
+function addActiveMember(env, phone = '9876543210', accessUntil = NOW + 10 * DAY) {
+  env.DB.raw.prepare("INSERT INTO members (phone, name, email, created_at, updated_at) VALUES (?, 'Member', 'm@example.com', ?, ?)").run(phone, NOW, NOW);
+  env.DB.raw.prepare("INSERT INTO subscriptions (id, member_id, status, access_until, created_at, updated_at) VALUES ('sub_M1', 1, 'active', ?, ?, ?)").run(accessUntil, NOW, NOW);
+}
+
+/* ───────────────────────────────── admin: events ───────────────────────────────── */
+
+test('admin: creating an event needs the admin token', async () => {
+  const env = newEnv();
+  assert.equal((await admin(env, 'POST', '/api/admin/events', EVENT, { token: {} })).http, 401);
+  assert.equal((await admin(env, 'POST', '/api/admin/events', EVENT, { token: { authorization: 'Bearer nope-nope-nope-nope-1' } })).http, 401);
+  assert.equal(rows(env, 'SELECT * FROM events').length, 0);
+});
+
+test('admin: create stores rupees as paise and reads an IST date', async () => {
+  const env = newEnv();
+  const out = await createEvent(env, { starts_at: '2026-12-13T05:30:00+05:30' });
+  assert.equal(out.http, 201);
+  assert.equal(out.event.price, PRICE);
+  assert.equal(out.event.starts_at, Date.parse('2026-12-13T05:30:00+05:30') / 1000);
+});
+
+test('admin: bad input is rejected field by field and nothing is saved', async () => {
+  const env = newEnv();
+  const out = await createEvent(env, {
+    slug: 'Bad Slug!', title: '', price_rupees: -5, image_url: 'javascript:alert(1)', map_url: 'http://insecure.example',
+    starts_at: 'not a date', status: 'live', capacity: 2.5, max_per_order: 50,
+  });
+  assert.equal(out.http, 400);
+  for (const f of ['slug', 'title', 'price_rupees', 'image_url', 'map_url', 'starts_at', 'status', 'capacity', 'max_per_order']) {
+    assert.ok(out.fields[f], `expected an error for ${f}`);
+  }
+  assert.equal(rows(env, 'SELECT * FROM events').length, 0);
+});
+
+test('admin: duplicate address is refused', async () => {
+  const env = newEnv();
+  await createEvent(env);
+  assert.equal((await createEvent(env, { title: 'Another' })).http, 409);
+});
+
+test('admin: editing changes only what was sent and never the address', async () => {
+  const env = newEnv();
+  await createEvent(env);
+  const out = await admin(env, 'PUT', '/api/admin/events/run-rave', { slug: 'hijack', description: 'New text', image_url: '/images/events/new.jpg', location_address: 'New place' }, { params: { slug: 'run-rave' } });
+  assert.equal(out.http, 200);
+  assert.equal(out.event.slug, 'run-rave');
+  assert.equal(out.event.description, 'New text');
+  assert.equal(out.event.image_url, '/images/events/new.jpg');
+  assert.equal(out.event.title, 'Run Rave');          // untouched
+  assert.equal(out.event.price, PRICE);               // untouched
+  assert.equal((await admin(env, 'PUT', '/x', { title: 'x' }, { params: { slug: 'ghost' } })).http, 404);
+});
+
+test('admin: list includes drafts and per-event stats', async () => {
+  const { env, net, out } = await setup({ qty: 2 });
+  await verify(env, net, out.order_id);
+  await createEvent(env, { slug: 'draft-run', status: 'draft' });
+  const list = await admin(env, 'GET', '/api/admin/events');
+  const byslug = Object.fromEntries(list.events.map((e) => [e.slug, e]));
+  assert.equal(list.events.length, 2);
+  assert.equal(byslug['run-rave'].stats.tickets, 2);
+  assert.equal(byslug['run-rave'].stats.revenue, 2 * PRICE);
+  assert.equal(byslug['draft-run'].status, 'draft');
+});
+
+/* ───────────────────────────────── public pages ───────────────────────────────── */
+
+test('public: lists published events only and hides the exact address and map', async () => {
+  const env = newEnv();
+  await createEvent(env);
+  await createEvent(env, { slug: 'secret-draft', status: 'draft' });
+  const res = await eh.handleEventsList({ env, now: NOW });
+  const data = await res.json();
+  assert.deepEqual(data.events.map((e) => e.slug), ['run-rave']);
+  const text = JSON.stringify(data);
+  assert.ok(!text.includes('Pradhikaran'));
+  assert.ok(!text.includes('maps.app.goo.gl'));
+  assert.equal(data.events[0].location_name, 'PCMC, Pune');
+  assert.equal(data.events[0].remaining, 5);
+  assert.equal(data.events[0].on_sale, true);
+});
+
+test('public: a draft is a 404; a closed run is visible but not on sale; old runs drop off the list', async () => {
+  const env = newEnv();
+  await createEvent(env, { slug: 'draft-run', status: 'draft' });
+  await createEvent(env, { slug: 'closed-run', status: 'closed' });
+  await createEvent(env, { slug: 'old-run', starts_at: NOW - DAY });
+  assert.equal((await eh.handleEventGet({ env, params: { slug: 'draft-run' }, now: NOW })).status, 404);
+  const closed = await (await eh.handleEventGet({ env, params: { slug: 'closed-run' }, now: NOW })).json();
+  assert.equal(closed.event.on_sale, false);
+  const list = await (await eh.handleEventsList({ env, now: NOW })).json();
+  assert.ok(!list.events.some((e) => e.slug === 'old-run'));
+});
+
+/* ───────────────────────────────────── checkout ───────────────────────────────────── */
+
+test('checkout: creates a Razorpay order for price x quantity and holds the seats', async () => {
+  const { env, net, out } = await setup({ qty: 2 });
+  assert.equal(out.http, 200);
+  assert.equal(net.calls.orders[0].amount, 2 * PRICE);
+  assert.equal(net.calls.orders[0].currency, 'INR');
+  assert.equal(out.amount, 2 * PRICE);
+  assert.equal(out.key_id, SECRETS.RAZORPAY_KEY_ID);
+  assert.deepEqual(out.prefill, { name: 'Asha Rao', email: 'asha@example.com', contact: '+919876543210' });
+  const o = row(env, 'SELECT * FROM orders');
+  assert.equal(o.status, 'created');
+  assert.equal(o.quantity, 2);
+  assert.equal(rows(env, 'SELECT * FROM tickets').length, 0); // nothing issued before payment
+});
+
+test('checkout: rejects bad details, bad quantities, draft, closed and started runs without calling Razorpay', async () => {
+  const env = newEnv(); const net = fakeNet();
+  await createEvent(env);
+  await createEvent(env, { slug: 'draft-run', status: 'draft' });
+  await createEvent(env, { slug: 'closed-run', status: 'closed' });
+  await createEvent(env, { slug: 'started-run', starts_at: NOW - 60 });
+
+  assert.equal((await checkout(env, net, 'run-rave', buyer({ name: 'A', email: 'bad', phone: '1' }))).http, 400);
+  for (const quantity of [0, 5, 1.5, -1, 'two']) {
+    assert.equal((await checkout(env, net, 'run-rave', buyer({ quantity }))).http, 400, String(quantity));
+  }
+  assert.equal((await checkout(env, net, 'draft-run', buyer())).http, 404);
+  assert.equal((await checkout(env, net, 'nope', buyer())).http, 404);
+  assert.equal((await checkout(env, net, 'closed-run', buyer())).http, 409);
+  assert.equal((await checkout(env, net, 'started-run', buyer())).http, 409);
+  assert.equal(net.calls.orders.length, 0);
+  assert.equal(rows(env, 'SELECT * FROM orders').length, 0);
+});
+
+test('checkout: capacity counts paid and recent unpaid orders; stale holds expire', async () => {
+  const env = newEnv(); const net = fakeNet();
+  await createEvent(env, { capacity: 5 });
+  assert.equal((await checkout(env, net, 'run-rave', buyer({ quantity: 4 }))).http, 200);
+
+  const tooMany = await checkout(env, net, 'run-rave', buyer({ quantity: 2, phone: '9123456780', email: 'b@example.com' }));
+  assert.equal(tooMany.http, 409);
+  assert.equal(tooMany.code, 'SOLD_OUT');
+  assert.equal(tooMany.remaining, 1);
+
+  // The unpaid hold lapses after 15 minutes, freeing the seats.
+  const later = await checkout(env, net, 'run-rave', buyer({ quantity: 2, phone: '9123456780', email: 'b@example.com' }), NOW + 16 * 60);
+  assert.equal(later.http, 200);
+});
+
+test('checkout: a paid order keeps its seats forever', async () => {
+  const { env, net, out } = await setup({ event: { capacity: 2 }, qty: 2 });
+  await verify(env, net, out.order_id);
+  const next = await checkout(env, net, 'run-rave', buyer({ phone: '9123456780', email: 'b@example.com' }), NOW + DAY);
+  assert.equal(next.http, 409);
+  assert.equal(next.code, 'SOLD_OUT');
+});
+
+test('checkout: Razorpay refusing the order returns the reason and stores nothing', async () => {
+  const env = newEnv();
+  await createEvent(env);
+  const out = await checkout(env, fakeNet({ orderFails: true }), 'run-rave', buyer());
+  assert.equal(out.http, 500);
+  assert.match(out.detail, /amount must be/);
+  assert.equal(rows(env, 'SELECT * FROM orders').length, 0);
+});
+
+test('checkout: answers 503 when payments are not configured', async () => {
+  const env = newEnv({ RAZORPAY_KEY_SECRET: undefined });
+  await createEvent(env);
+  assert.equal((await checkout(env, fakeNet(), 'run-rave', buyer())).http, 503);
+});
+
+/* ───────────────────────────── members and free runs ───────────────────────────── */
+
+test('member: an active member gets their own ticket free, with no payment and an email', async () => {
+  const env = newEnv(); const net = fakeNet();
+  await createEvent(env);
+  addActiveMember(env);
+  const out = await checkout(env, net, 'run-rave', buyer());
+  assert.equal(out.http, 200);
+  assert.equal(out.free, true);
+  assert.equal(out.member, true);
+  assert.equal(out.tickets.length, 1);
+  assert.equal(net.calls.orders.length, 0);          // Razorpay never involved
+  assert.equal(net.calls.emails.length, 1);
+  assert.equal(row(env, 'SELECT status, amount, member_free FROM orders').amount, 0);
+});
+
+test('member: bringing friends, only the extra tickets are charged', async () => {
+  const { env, net, out } = await setup({ qty: 3, env: (() => { const e = newEnv(); addActiveMember(e); return e; })() });
+  assert.equal(out.free, undefined);
+  assert.equal(out.amount, 2 * PRICE);               // 3 tickets, one covered by the membership
+  assert.equal(net.calls.orders[0].amount, 2 * PRICE);
+  await verify(env, net, out.order_id);
+  assert.equal(rows(env, 'SELECT * FROM tickets').length, 3);
+});
+
+test('member: the free ticket is once per run; a second booking pays full price', async () => {
+  const env = newEnv(); const net = fakeNet();
+  await createEvent(env);
+  addActiveMember(env);
+  await checkout(env, net, 'run-rave', buyer());
+  const second = await checkout(env, net, 'run-rave', buyer());
+  assert.equal(second.amount, PRICE);
+  assert.equal(second.member, false);
+});
+
+test('member: a lapsed membership gets no free ticket', async () => {
+  const env = newEnv(); const net = fakeNet();
+  await createEvent(env);
+  addActiveMember(env, '9876543210', NOW - DAY);
+  const out = await checkout(env, net, 'run-rave', buyer());
+  assert.equal(out.amount, PRICE);
+  assert.equal(out.member, false);
+});
+
+test('free run (price 0): tickets and email are issued immediately', async () => {
+  const env = newEnv(); const net = fakeNet();
+  await createEvent(env, { price_rupees: 0 });
+  const out = await checkout(env, net, 'run-rave', buyer({ quantity: 2 }));
+  assert.equal(out.free, true);
+  assert.equal(out.tickets.length, 2);
+  assert.equal(net.calls.orders.length, 0);
+});
+
+/* ───────────────────────────────── payment → tickets ───────────────────────────────── */
+
+test('verify: a good payment issues one unique ticket per person and emails the details', async () => {
+  const { env, net, out } = await setup({ qty: 3 });
+  const done = await verify(env, net, out.order_id, 'pay_REAL1');
+  assert.equal(done.http, 200);
+  assert.equal(done.tickets.length, 3);
+  const codes = done.tickets.map((t) => t.code);
+  assert.equal(new Set(codes).size, 3);
+  for (const c of codes) assert.match(c, /^UB-[A-HJ-NP-Z2-9]{16}$/);
+
+  const o = row(env, 'SELECT * FROM orders');
+  assert.equal(o.status, 'paid');
+  assert.equal(o.payment_id, 'pay_REAL1');
+  assert.equal(o.email_status, 'sent');
+
+  assert.equal(net.calls.emails.length, 1);
+  const mail = net.calls.emails[0];
+  assert.deepEqual(mail.to, ['asha@example.com']);
+  assert.equal(mail.auth, 'Bearer re_test_key');
+  assert.match(mail.subject, /Run Rave/);
+  assert.ok(mail.html.includes('Sector 7, Pradhikaran, Nigdi'));          // location is in the email
+  assert.ok(mail.html.includes('https://maps.app.goo.gl/abc123'));
+  for (const c of codes) {
+    assert.ok(mail.html.includes(`/api/tickets/${c}/qr.png`), 'QR image for ' + c);
+    assert.ok(mail.text.includes(c));
+  }
+});
+
+test('verify: pressing the button twice never creates extra tickets or a second email', async () => {
+  const { env, net, out } = await setup({ qty: 2 });
+  const a = await verify(env, net, out.order_id);
+  const b = await verify(env, net, out.order_id);
+  assert.deepEqual(a.tickets, b.tickets);
+  assert.equal(rows(env, 'SELECT * FROM tickets').length, 2);
+  assert.equal(net.calls.emails.length, 1);
+});
+
+test('verify: forged, wrong-secret, swapped and unknown payments issue nothing', async () => {
+  const { env, net, out } = await setup();
+  const good = await hmacHex(SECRETS.RAZORPAY_KEY_SECRET, `${out.order_id}|pay_T1`);
+  const attempts = [
+    { razorpay_order_id: out.order_id, razorpay_payment_id: 'pay_T1', razorpay_signature: 'deadbeef' },
+    { razorpay_order_id: out.order_id, razorpay_payment_id: 'pay_OTHER', razorpay_signature: good },
+    { razorpay_order_id: 'order_OTHER', razorpay_payment_id: 'pay_T1', razorpay_signature: good },
+    { razorpay_order_id: out.order_id },
+  ];
+  for (const body of attempts) {
+    const res = await eh.handleOrderVerify({ request: jsonRequest('https://x/v', body), env, fetchFn: net, now: NOW });
+    assert.equal(res.status, 400);
+  }
+  assert.equal((await verify(env, net, out.order_id, 'pay_T1', { secret: 'attacker' })).http, 400);
+  assert.equal((await verify(env, net, 'order_NEVERISSUED')).http, 404);
+  assert.equal(rows(env, 'SELECT * FROM tickets').length, 0);
+  assert.equal(net.calls.emails.length, 0);
+  assert.equal(row(env, 'SELECT status FROM orders').status, 'created');
+});
+
+test('webhook order.paid issues tickets even if the buyer closed the browser', async () => {
+  const { env, net, out } = await setup({ qty: 2 });
+  const r = await hook(env, net, orderPaidHook(out.order_id), { eventId: 'evt_op1' });
+  assert.equal(r.http, 200);
+  assert.equal(r.result, 'order_fulfilled');
+  assert.equal(rows(env, 'SELECT * FROM tickets').length, 2);
+  assert.equal(net.calls.emails.length, 1);
+
+  const again = await hook(env, net, orderPaidHook(out.order_id), { eventId: 'evt_op1' });
+  assert.equal(again.duplicate, true);
+  const late = await verify(env, net, out.order_id);                 // browser finally returns
+  assert.equal(late.tickets.length, 2);
+  assert.equal(rows(env, 'SELECT * FROM tickets').length, 2);
+  assert.equal(net.calls.emails.length, 1);
+});
+
+test('browser and webhook arriving at the same instant still give exactly one set of tickets and one email', async () => {
+  const { env, net, out } = await setup({ qty: 3 });
+  await Promise.all([
+    verify(env, net, out.order_id),
+    hook(env, net, orderPaidHook(out.order_id), { eventId: 'evt_race' }),
+    verify(env, net, out.order_id),
+  ]);
+  assert.equal(rows(env, 'SELECT * FROM tickets').length, 3);
+  assert.equal(net.calls.emails.length, 1);
+  assert.equal(row(env, 'SELECT status FROM orders').status, 'paid');
+});
+
+test('webhook: order.paid for an order we never created is acknowledged and ignored', async () => {
+  const { env, net } = await setup();
+  const r = await hook(env, net, orderPaidHook('order_STRANGER'));
+  assert.equal(r.http, 200);
+  assert.equal(r.result, 'unknown_order');
+});
+
+test('webhook: order.paid with a bad signature is rejected', async () => {
+  const { env, net, out } = await setup();
+  const r = await hook(env, net, orderPaidHook(out.order_id), { secret: 'attacker' });
+  assert.equal(r.http, 401);
+  assert.equal(rows(env, 'SELECT * FROM tickets').length, 0);
+});
+
+/* ───────────────────────────────────── email trouble ───────────────────────────────────── */
+
+test('email down: the payment still succeeds, tickets exist, and the failure is recorded for resending', async () => {
+  const env = newEnv();
+  const bad = fakeNet({ emailFails: true });
+  await createEvent(env);
+  const out = await checkout(env, bad, 'run-rave', buyer());
+  const done = await verify(env, bad, out.order_id);
+  assert.equal(done.http, 200);
+  assert.equal(done.tickets.length, 1);
+  assert.equal(done.email, 'failed');
+  const o = row(env, 'SELECT email_status, email_error FROM orders');
+  assert.equal(o.email_status, 'failed');
+  assert.match(o.email_error, /not verified/);
+
+  // Admin fixes the domain, then resends.
+  const good = fakeNet();
+  const res = await eh.handleAdminResend({
+    request: new Request('https://x/resend', { method: 'POST', headers: TOKEN }), env, params: { id: out.order_id }, fetchFn: good, now: NOW,
+  });
+  assert.equal((await res.json()).ok, true);
+  assert.equal(good.calls.emails.length, 1);
+  assert.equal(row(env, 'SELECT email_status FROM orders').email_status, 'sent');
+});
+
+test('no email key set: tickets are still issued and the order is flagged as skipped', async () => {
+  const env = makeEnv(); // no RESEND_API_KEY
+  const net = fakeNet();
+  await createEvent(env);
+  const out = await checkout(env, net, 'run-rave', buyer());
+  const done = await verify(env, net, out.order_id);
+  assert.equal(done.tickets.length, 1);
+  assert.equal(done.email, 'skipped');
+  assert.equal(net.calls.emails.length, 0);
+});
+
+test('email: hostile names are escaped so they cannot inject markup', async () => {
+  const env = newEnv(); const net = fakeNet();
+  await createEvent(env, { title: 'Run <script>alert(1)</script>' });
+  const out = await checkout(env, net, 'run-rave', buyer({ name: '<img src=x onerror=alert(1)> Asha' }));
+  await verify(env, net, out.order_id);
+  const html = net.calls.emails[0].html;
+  assert.ok(!html.includes('<script>'));
+  assert.ok(!html.includes('<img src=x'));
+  assert.ok(html.includes('&lt;script&gt;'));
+});
+
+test('resend: needs the admin token and a paid order', async () => {
+  const { env, net, out } = await setup();
+  const call = (headers, id) => eh.handleAdminResend({ request: new Request('https://x/r', { method: 'POST', headers }), env, params: { id }, fetchFn: net, now: NOW });
+  assert.equal((await call({}, out.order_id)).status, 401);
+  assert.equal((await call(TOKEN, out.order_id)).status, 404);   // not paid yet
+  assert.equal((await call(TOKEN, 'order_NOPE')).status, 404);
+});
+
+/* ─────────────────────────────────── ticket page and QR ─────────────────────────────────── */
+
+async function paidTicket(qty = 1) {
+  const s = await setup({ qty });
+  const done = await verify(s.env, s.net, s.out.order_id);
+  return { ...s, codes: done.tickets.map((t) => t.code) };
+}
+
+test('ticket page: shows the exact address to the holder of the code, and 404s otherwise', async () => {
+  const { env, codes } = await paidTicket();
+  const res = await eh.handleTicketGet({ env, params: { code: codes[0].toLowerCase() } });
+  const t = await res.json();
+  assert.equal(res.status, 200);
+  assert.equal(t.status, 'valid');
+  assert.equal(t.event.location_address, 'Sector 7, Pradhikaran, Nigdi, Pune 411044');
+  assert.equal((await eh.handleTicketGet({ env, params: { code: 'UB-AAAAAAAAAAAAAAAA' } })).status, 404);
+  assert.equal((await eh.handleTicketGet({ env, params: { code: "x' OR 1=1" } })).status, 404);
+});
+
+test('QR image: a real PNG for a real ticket, 404 for anything else', async () => {
+  const { env, codes } = await paidTicket();
+  const res = await eh.handleTicketQr({ env, params: { code: `${codes[0]}.png` } });
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('content-type'), 'image/png');
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  assert.deepEqual([...bytes.slice(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  assert.ok(bytes.length > 300);
+  assert.equal((await eh.handleTicketQr({ env, params: { code: 'UB-AAAAAAAAAAAAAAAA.png' } })).status, 404);
+});
+
+/* ───────────────────────────────────── door scanner ───────────────────────────────────── */
+
+const scan = async (env, body, headers = TOKEN, now = NOW) => {
+  const res = await eh.handleAdminScan({ request: jsonRequest('https://x/api/admin/scan', body, headers), env, now });
+  return { http: res.status, ...(await res.json()) };
+};
+
+test('scan: needs the admin token', async () => {
+  const { env, codes } = await paidTicket();
+  assert.equal((await scan(env, { code: codes[0] }, {})).http, 401);
+  assert.equal(row(env, 'SELECT status FROM tickets').status, 'valid');
+});
+
+test('scan: first scan lets them in, second says already used', async () => {
+  const { env, codes } = await paidTicket(2);
+  const first = await scan(env, { code: codes[0] });
+  assert.equal(first.result, 'ok');
+  assert.equal(first.holder_name, 'Asha Rao');
+  assert.equal(first.event_title, 'Run Rave');
+  assert.equal(first.seq, 1);
+  assert.equal(first.quantity, 2);
+
+  const again = await scan(env, { code: codes[0] }, TOKEN, NOW + 600);
+  assert.equal(again.result, 'already_used');
+  assert.equal(again.checked_in_at, NOW);                 // when they first came in
+  assert.equal((await scan(env, { code: codes[1] })).result, 'ok'); // the other ticket in the same order is separate
+});
+
+test('scan: unknown, garbage and malformed codes are invalid and change nothing', async () => {
+  const { env, codes } = await paidTicket();
+  for (const code of ['UB-AAAAAAAAAAAAAAAA', 'hello', '', null, 12345, "UB-'; DROP TABLE tickets;--"]) {
+    assert.equal((await scan(env, { code })).result, 'invalid', String(code));
+  }
+  assert.equal(row(env, 'SELECT status FROM tickets').status, 'valid');
+  assert.equal((await scan(env, 'not json')).http, 400);
+});
+
+test('scan: tolerates lowercase, spaces, and a QR that holds a full ticket link', async () => {
+  const { env, codes } = await paidTicket(2);
+  assert.equal((await scan(env, { code: `  ${codes[0].toLowerCase()} ` })).result, 'ok');
+  assert.equal((await scan(env, { code: `https://unboundrunclub.in/ticket.html?c=${codes[1]}` })).result, 'ok');
+});
+
+test('scan: a ticket for another run is refused when the scanner is set to this run', async () => {
+  const { env, codes } = await paidTicket();
+  const wrong = await scan(env, { code: codes[0], event_slug: 'some-other-run' });
+  assert.equal(wrong.result, 'wrong_event');
+  assert.equal(row(env, 'SELECT status FROM tickets').status, 'valid'); // not consumed by the mistake
+  assert.equal((await scan(env, { code: codes[0], event_slug: 'run-rave' })).result, 'ok');
+});
+
+test('scan: a voided ticket is refused', async () => {
+  const { env, codes } = await paidTicket();
+  env.DB.raw.prepare("UPDATE tickets SET status = 'void'").run();
+  assert.equal((await scan(env, { code: codes[0] })).result, 'void');
+});
+
+test('scan: member tickets are flagged so you can see who is a member at the door', async () => {
+  const env = newEnv(); const net = fakeNet();
+  await createEvent(env);
+  addActiveMember(env);
+  const out = await checkout(env, net, 'run-rave', buyer());
+  const s = await scan(env, { code: out.tickets[0].code });
+  assert.equal(s.result, 'ok');
+  assert.equal(s.member, true);
+});
+
+test('scan: two phones scanning the same ticket at once let exactly one person in', async () => {
+  const { env, codes } = await paidTicket();
+  const results = await Promise.all([scan(env, { code: codes[0] }), scan(env, { code: codes[0] }), scan(env, { code: codes[0] })]);
+  const outcomes = results.map((r) => r.result).sort();
+  assert.deepEqual(outcomes, ['already_used', 'already_used', 'ok']);
+});
+
+/* ───────────────────────────────────── attendee list ───────────────────────────────────── */
+
+const attendees = (env, slug, query = '', headers = TOKEN) =>
+  eh.handleAdminAttendees({ request: new Request(`https://x/api/admin/events/${slug}/attendees${query}`, { headers }), env, params: { slug } });
+
+test('attendees: needs the token, lists everyone, and gives stats', async () => {
+  const { env, codes } = await paidTicket(2);
+  await scan(env, { code: codes[0] });
+  assert.equal((await attendees(env, 'run-rave', '', {})).status, 401);
+  assert.equal((await attendees(env, 'ghost')).status, 404);
+  const data = await (await attendees(env, 'run-rave')).json();
+  assert.equal(data.attendees.length, 2);
+  assert.deepEqual(data.stats, { tickets: 2, checked_in: 1, revenue: 2 * PRICE });
+  assert.equal(data.attendees[0].buyer_phone, '9876543210');
+});
+
+test('attendees CSV: formulas in names are neutralised', async () => {
+  const env = newEnv(); const net = fakeNet();
+  await createEvent(env);
+  const out = await checkout(env, net, 'run-rave', buyer({ name: '=HYPERLINK("http://evil","x")' }));
+  await verify(env, net, out.order_id);
+  const res = await attendees(env, 'run-rave', '?format=csv');
+  assert.match(res.headers.get('content-type'), /text\/csv/);
+  const csv = await res.text();
+  assert.ok(csv.startsWith('code,holder_name,status'));
+  assert.ok(csv.includes(`"'=HYPERLINK(""http://evil"",""x"")"`), csv);
+});
+
+/* ───────────────────────────── free email providers ───────────────────────────── */
+
+test('email via Brevo (free, works with a Gmail sender): sent with the ticket details', async () => {
+  const env = makeEnv({ BREVO_API_KEY: 'xkeysib-test', EMAIL_FROM: 'UNBOUND Run Club <myclub@gmail.com>' });
+  const net = fakeNet();
+  await createEvent(env);
+  const out = await checkout(env, net, 'run-rave', buyer());
+  const done = await verify(env, net, out.order_id);
+  assert.equal(done.email, 'sent');
+  assert.equal(net.calls.emails.length, 0);          // not Resend
+  const mail = net.calls.brevo[0];
+  assert.equal(mail.key, 'xkeysib-test');
+  assert.deepEqual(mail.sender, { name: 'UNBOUND Run Club', email: 'myclub@gmail.com' });
+  assert.deepEqual(mail.to, [{ email: 'asha@example.com', name: 'Asha Rao' }]);
+  assert.ok(mail.htmlContent.includes('Sector 7, Pradhikaran, Nigdi'));
+  assert.ok(mail.htmlContent.includes(`/api/tickets/${done.tickets[0].code}/qr.png`));
+});
+
+test('email via Brevo: a rejected sender is recorded as failed, the payment still stands', async () => {
+  const env = makeEnv({ BREVO_API_KEY: 'xkeysib-test', EMAIL_FROM: 'someone@gmail.com' });
+  const net = fakeNet({ emailFails: true });
+  await createEvent(env);
+  const out = await checkout(env, net, 'run-rave', buyer());
+  const done = await verify(env, net, out.order_id);
+  assert.equal(done.http, 200);
+  assert.equal(done.tickets.length, 1);
+  assert.equal(done.email, 'failed');
+  assert.match(row(env, 'SELECT email_error FROM orders').email_error, /not validated/);
+});

@@ -1,7 +1,8 @@
-import { json, readJson, validateMember, normalizePhone, timingSafeEqual, nowSeconds, cleanEnv } from './util.js';
+import { json, readJson, validateMember, normalizePhone, timingSafeEqual, nowSeconds, cleanEnv, csvCell } from './util.js';
 import * as rzp from './razorpay.js';
 import * as db from './db.js';
 import { planWebhookEvent, hasAccess, inactiveReason } from './membership.js';
+import { fulfillOrder } from './tickets.js';
 
 // An unpaid subscription younger than this is reused if the same person retries.
 const REUSE_WINDOW_SECONDS = 30 * 60;
@@ -106,7 +107,7 @@ export async function handleStatus({ request, env, now = nowSeconds() }) {
 
 /* ─────────────────────────── POST /api/webhook ───────────────────────── */
 
-export async function handleWebhook({ request, env, now = nowSeconds() }) {
+export async function handleWebhook({ request, env, fetchFn = fetch, now = nowSeconds() }) {
   env = cleanEnv(env);
   if (!env.RAZORPAY_WEBHOOK_SECRET || !env.DB) return json({ error: 'Webhook not configured' }, 503);
 
@@ -123,6 +124,19 @@ export async function handleWebhook({ request, env, now = nowSeconds() }) {
 
   try {
     if (eventId && (await db.eventSeen(env.DB, eventId))) return json({ ok: true, duplicate: true });
+
+    // One-time ticket payments: issue the tickets even if the buyer closed their browser after paying.
+    if (evt?.event === 'order.paid') {
+      const orderId = evt.payload?.order?.entity?.id;
+      const paymentId = evt.payload?.payment?.entity?.id;
+      let result = 'ignored';
+      if (orderId && paymentId) {
+        const done = await fulfillOrder({ env, orderId, paymentId, now, fetchFn });
+        result = done.found ? 'order_fulfilled' : 'unknown_order';
+      }
+      if (eventId) await db.recordEvent(env.DB, eventId, 'order.paid', now);
+      return json({ ok: true, result });
+    }
 
     const plan = planWebhookEvent(evt);
     let result = 'ignored';
@@ -157,7 +171,7 @@ export async function handleWebhook({ request, env, now = nowSeconds() }) {
 
 /* ───────────────────────────── Admin (token) ─────────────────────────── */
 
-function isAdmin(request, env) {
+export function isAdmin(request, env) {
   // A short or missing token disables admin entirely rather than guarding it weakly.
   if (!env.ADMIN_TOKEN || env.ADMIN_TOKEN.length < 16) return false;
   const header = request.headers.get('authorization') || '';
@@ -177,13 +191,6 @@ function describeMember(row, now) {
     access_until: row.access_until ? new Date(row.access_until * 1000).toISOString() : null,
     joined: new Date(row.created_at * 1000).toISOString(),
   };
-}
-
-// Spreadsheet apps run text starting with = + - @ as a formula; neutralise it.
-function csvCell(value) {
-  let s = value === null || value === undefined ? '' : String(value);
-  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
-  return `"${s.replace(/"/g, '""')}"`;
 }
 
 export async function handleAdminMembers({ request, env, now = nowSeconds() }) {

@@ -23,6 +23,14 @@ export async function verifyPaymentSignature(keySecret, { paymentId, subscriptio
   return timingSafeEqual(expected, signature);
 }
 
+/** One-time order checkout signature: HMAC_SHA256(order_id + "|" + payment_id, key_secret). */
+export async function verifyOrderSignature(keySecret, { orderId, paymentId, signature }) {
+  if (!keySecret) return false;
+  if (![orderId, paymentId, signature].every((v) => typeof v === 'string' && v)) return false;
+  const expected = await hmacHex(keySecret, `${orderId}|${paymentId}`);
+  return timingSafeEqual(expected, signature);
+}
+
 /** Webhook signature: HMAC_SHA256(raw request body, webhook_secret). */
 export async function verifyWebhookSignature(webhookSecret, rawBody, signature) {
   if (!webhookSecret || typeof signature !== 'string' || !signature) return false;
@@ -60,4 +68,8 @@ export function createSubscription(env, fetchFn, notes) {
 
 export function fetchSubscription(env, fetchFn, id) {
   return call(env, fetchFn, 'GET', `/subscriptions/${encodeURIComponent(id)}`);
+}
+
+export function createOrder(env, fetchFn, { amount, receipt, notes }) {
+  return call(env, fetchFn, 'POST', '/orders', { amount, currency: 'INR', receipt, notes });
 }

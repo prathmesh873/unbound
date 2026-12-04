@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Admin | UNBOUND</title>
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#000000">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/ub.css">
+</head>
+<body>
+    <header class="topbar">
+        <a href="/"><img src="/logo.png" alt="UNBOUND Run Club"></a>
+        <span><a href="/scan.html" style="margin-right:1rem">Scanner</a><a href="#" id="logout" class="hidden">Log out</a></span>
+    </header>
+    <main class="wrap wide" id="app"></main>
+
+    <script src="/ub.js"></script>
+    <script>
+    (function () {
+        'use strict';
+        var el = UB.el, app = document.getElementById('app'), logoutLink = document.getElementById('logout');
+        var panelEditor, panelAttendees, listBox;
+
+        function token() { return UB.getToken(); }
+        function show() { app.textContent = ''; for (var i = 0; i < arguments.length; i++) if (arguments[i]) app.appendChild(arguments[i]); }
+        function money(paise) { return UB.rupees(paise || 0); }
+
+        logoutLink.addEventListener('click', function (e) { e.preventDefault(); UB.setToken(''); start(); });
+
+        /* ───────── sign in ───────── */
+        function login(message) {
+            logoutLink.classList.add('hidden');
+            var input = el('input', { class: 'input', type: 'password', autocomplete: 'current-password', placeholder: 'Admin token' });
+            show(el('span', { class: 'tag', text: 'Admin' }), el('h1', { text: 'Runs & tickets' }),
+                el('form', { class: 'card', style: 'max-width:460px', onsubmit: function (e) { e.preventDefault(); UB.setToken(input.value.trim()); start(); } },
+                    el('div', { class: 'field' }, el('label', { text: 'Admin token' }), input),
+                    el('div', { class: 'msg' + (message ? ' show error' : ''), text: message || '' }),
+                    el('button', { class: 'btn block', type: 'submit', text: 'Sign in' })));
+        }
+
+        function start() {
+            if (!token()) return login();
+            UB.api('/api/admin/events', { token: token() }).then(function (r) {
+                if (r.status === 401) { UB.setToken(''); return login('That token was not accepted.'); }
+                if (!r.ok) return show(el('div', { class: 'card' }, el('h2', { text: 'Something went wrong' }), el('p', { class: 'muted', text: 'Refresh and try again.' })));
+                logoutLink.classList.remove('hidden');
+                home(r.data.events || []);
+            }).catch(function () { show(el('div', { class: 'card' }, el('h2', { text: 'No connection' }))); });
+        }
+
+        /* ───────── events list ───────── */
+        function home(events) {
+            panelEditor = el('div'); panelAttendees = el('div');
+            var rows = events.map(function (e) {
+                var cap = e.capacity ? e.stats.tickets + ' / ' + e.capacity : String(e.stats.tickets);
+                return el('tr', null,
+                    el('td', null, el('b', { text: e.title }), el('div', { class: 'muted small', text: '/run.html?e=' + e.slug })),
+                    el('td', { text: UB.fmtWhen(e.starts_at) }),
+                    el('td', null, el('span', { class: 'badge ' + e.status, text: e.status })),
+                    el('td', { text: e.price ? money(e.price) : 'Free' }),
+                    el('td', { text: cap }),
+                    el('td', { text: String(e.stats.checked_in) }),
+                    el('td', { text: money(e.stats.revenue) }),
+                    el('td', { style: 'white-space:nowrap' },
+                        el('button', { class: 'btn small ghost', type: 'button', text: 'Edit', onclick: function () { editor(e); } }), ' ',
+                        el('button', { class: 'btn small ghost', type: 'button', text: 'Attendees', onclick: function () { attendees(e); } }), ' ',
+                        el('a', { class: 'btn small ghost', href: '/scan.html?e=' + encodeURIComponent(e.slug), text: 'Scan' }), ' ',
+                        el('a', { class: 'btn small ghost', href: '/run.html?e=' + encodeURIComponent(e.slug), target: '_blank', rel: 'noopener', text: 'View' })));
+            });
+            show(el('span', { class: 'tag', text: 'Admin' }), el('h1', { text: 'Runs & tickets' }),
+                el('div', { class: 'card' },
+                    el('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap' },
+                        el('h2', { text: 'Your runs', style: 'margin:0' }),
+                        el('button', { class: 'btn small', type: 'button', text: '+ New run', onclick: function () { editor(null); } })),
+                    events.length ? el('div', { class: 'scroll-x', style: 'margin-top:.8rem' }, el('table', { class: 'tbl' },
+                        el('thead', null, el('tr', null, ['Run', 'When', 'Status', 'Price', 'Tickets', 'In', 'Paid', ''].map(function (h) { return el('th', { text: h }); }))),
+                        el('tbody', null, rows)))
+                    : el('p', { class: 'muted', style: 'margin-top:.8rem', text: 'No runs yet. Click "New run" to create your first one.' })),
+                panelEditor, panelAttendees);
+        }
+
+        /* ───────── create / edit a run ───────── */
+        function istInput(ts) { return ts ? new Date((ts + 19800) * 1000).toISOString().slice(0, 16) : ''; }
+        function slugify(t) { return t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60); }
+
+        function editor(ev) {
+            var creating = !ev;
+            ev = ev || { status: 'draft', price_rupees: 299, capacity: 0, max_per_order: 4 };
+            var F = {}, E = {};
+            function field(key, label, node, hint) {
+                F[key] = node; E[key] = el('span', { class: 'err' });
+                return el('div', { class: 'field' }, el('label', { text: label }), node, hint ? el('div', { class: 'muted small', text: hint }) : null, E[key]);
+            }
+            var text = function (v, extra) { var n = el('input', Object.assign({ class: 'input', type: 'text' }, extra || {})); n.value = v || ''; return n; };
+            var area = el('textarea', { class: 'input', maxlength: '4000' }); area.value = ev.description || '';
+            var status = el('select', { class: 'input' }, el('option', { value: 'draft', text: 'Draft (hidden)' }), el('option', { value: 'published', text: 'Published (on sale)' }), el('option', { value: 'closed', text: 'Closed (no more sales)' }));
+            status.value = ev.status;
+            var starts = el('input', { class: 'input', type: 'datetime-local' }); starts.value = istInput(ev.starts_at);
+            var preview = el('img', { class: 'hero-img', alt: '', style: 'max-height:220px;margin-top:.5rem' });
+            var msg = el('div', { class: 'msg', role: 'alert' });
+            var saveBtn = el('button', { class: 'btn', type: 'submit', text: creating ? 'Create run' : 'Save changes' });
+
+            var titleIn = text(ev.title, { maxlength: '120' });
+            var slugIn = text(ev.slug, { maxlength: '60', placeholder: 'run-rave' });
+            if (!creating) slugIn.setAttribute('readonly', 'readonly');
+            titleIn.addEventListener('input', function () { if (creating && !slugIn.dataset.touched) slugIn.value = slugify(titleIn.value); });
+            slugIn.addEventListener('input', function () { slugIn.dataset.touched = '1'; });
+
+            var imageIn = text(ev.image_url, { maxlength: '500', placeholder: '/images/events/run-rave.jpg  or  https://…' });
+            function updatePreview() {
+                var v = imageIn.value.trim();
+                preview.style.display = v ? 'block' : 'none';
+                if (v) preview.src = v;
+            }
+            preview.onerror = function () { preview.style.display = 'none'; };
+            imageIn.addEventListener('input', updatePreview);
+
+            F.status = status; F.starts_at = starts; F.description = area; F.title = titleIn; F.slug = slugIn; F.image_url = imageIn;
+            ['title', 'slug', 'description', 'image_url', 'starts_at', 'status'].forEach(function (k) { E[k] = el('span', { class: 'err' }); });
+            var locName = text(ev.location_name, { maxlength: '120', placeholder: 'PCMC, Pune' });
+            var locAddr = el('textarea', { class: 'input', style: 'min-height:80px', maxlength: '300' }); locAddr.value = ev.location_address || '';
+            var mapIn = text(ev.map_url, { maxlength: '500', placeholder: 'https://maps.app.goo.gl/…' });
+            var price = el('input', { class: 'input', type: 'number', min: '0', step: '1', inputmode: 'decimal' }); price.value = ev.price_rupees;
+            var cap = el('input', { class: 'input', type: 'number', min: '0', step: '1', inputmode: 'numeric' }); cap.value = ev.capacity;
+            var maxo = el('input', { class: 'input', type: 'number', min: '1', max: '10', step: '1', inputmode: 'numeric' }); maxo.value = ev.max_per_order;
+            F.location_name = locName; F.location_address = locAddr; F.map_url = mapIn; F.price_rupees = price; F.capacity = cap; F.max_per_order = maxo;
+            ['location_name', 'location_address', 'map_url', 'price_rupees', 'capacity', 'max_per_order'].forEach(function (k) { E[k] = el('span', { class: 'err' }); });
+
+            function fieldBlock(key, label, node, hint) { return el('div', { class: 'field' }, el('label', { text: label }), node, hint ? el('div', { class: 'muted small', text: hint }) : null, E[key]); }
+
+            var form = el('form', { class: 'card', novalidate: 'novalidate', onsubmit: save },
+                el('h2', { text: creating ? 'New run' : 'Edit: ' + ev.title }),
+                el('div', { class: 'grid2' },
+                    el('div', null,
+                        fieldBlock('title', 'Run name', titleIn),
+                        fieldBlock('slug', 'Page address', slugIn, creating ? 'Becomes unboundrunclub.in/run.html?e=this-name. Cannot be changed later.' : 'Cannot be changed.'),
+                        fieldBlock('starts_at', 'Date & time (India time)', starts),
+                        fieldBlock('status', 'Status', status),
+                        fieldBlock('description', 'Description', area)),
+                    el('div', null,
+                        fieldBlock('image_url', 'Photo', imageIn, 'Copy the photo into the site\'s images/events folder and enter /images/events/yourfile.jpg, or paste any https:// link.'), preview,
+                        fieldBlock('location_name', 'Area (shown publicly)', locName),
+                        fieldBlock('location_address', 'Exact address (emailed to ticket holders only)', locAddr),
+                        fieldBlock('map_url', 'Google Maps link (emailed to ticket holders only)', mapIn))),
+                el('div', { class: 'grid2', style: 'margin-top:.4rem' },
+                    fieldBlock('price_rupees', 'Ticket price in rupees (0 = free)', price),
+                    fieldBlock('capacity', 'Total spots (0 = unlimited)', cap)),
+                fieldBlock('max_per_order', 'Max tickets per booking', maxo),
+                msg,
+                el('div', { style: 'display:flex;gap:.6rem;flex-wrap:wrap' }, saveBtn, el('button', { class: 'btn ghost', type: 'button', text: 'Cancel', onclick: function () { panelEditor.textContent = ''; } })));
+
+            panelEditor.textContent = ''; panelAttendees.textContent = '';
+            panelEditor.appendChild(form);
+            updatePreview();
+            form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+            function save(e) {
+                e.preventDefault();
+                Object.keys(E).forEach(function (k) { E[k].textContent = ''; if (F[k]) F[k].setAttribute('aria-invalid', 'false'); });
+                msg.className = 'msg';
+                var body = {
+                    title: titleIn.value, description: area.value, image_url: imageIn.value, location_name: locName.value,
+                    location_address: locAddr.value, map_url: mapIn.value, price_rupees: price.value === '' ? 0 : Number(price.value),
+                    capacity: cap.value === '' ? 0 : Number(cap.value), max_per_order: maxo.value === '' ? 4 : Number(maxo.value), status: status.value
+                };
+                body.starts_at = starts.value ? starts.value + ':00+05:30' : '';
+                if (creating) body.slug = slugIn.value;
+                saveBtn.disabled = true; saveBtn.textContent = 'Saving…';
+                UB.api(creating ? '/api/admin/events' : '/api/admin/events/' + encodeURIComponent(ev.slug), { method: creating ? 'POST' : 'PUT', token: token(), body: body }).then(function (r) {
+                    saveBtn.disabled = false; saveBtn.textContent = creating ? 'Create run' : 'Save changes';
+                    if (r.status === 401) { UB.setToken(''); return login('Session expired. Sign in again.'); }
+                    if (r.ok) { msg.textContent = 'Saved.'; msg.className = 'msg show ok'; return start2(); }
+                    var fields = r.data.fields || {};
+                    Object.keys(fields).forEach(function (k) { if (E[k]) { E[k].textContent = fields[k]; if (F[k]) F[k].setAttribute('aria-invalid', 'true'); } });
+                    msg.textContent = r.data.error || 'Something went wrong.'; msg.className = 'msg show error';
+                }).catch(function () { saveBtn.disabled = false; saveBtn.textContent = 'Save changes'; msg.textContent = 'Could not reach the server.'; msg.className = 'msg show error'; });
+            }
+            // After saving keep the form open and refresh the list above it.
+            function start2() {
+                UB.api('/api/admin/events', { token: token() }).then(function (r) {
+                    if (!r.ok) return;
+                    var keepForm = panelEditor.firstChild;
+                    home(r.data.events || []);
+                    panelEditor.appendChild(keepForm);
+                    if (creating) panelEditor.textContent = '';
+                });
+            }
+        }
+
+        /* ───────── attendees ───────── */
+        function attendees(ev) {
+            panelEditor.textContent = ''; panelAttendees.textContent = '';
+            var box = el('div', { class: 'card' }, el('div', { class: 'spinner' }));
+            panelAttendees.appendChild(box);
+            box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            UB.api('/api/admin/events/' + encodeURIComponent(ev.slug) + '/attendees', { token: token() }).then(function (r) {
+                if (!r.ok) { box.textContent = ''; box.appendChild(el('p', { class: 'muted', text: 'Could not load attendees.' })); return; }
+                var s = r.data.stats, list = r.data.attendees;
+                var note = el('div', { class: 'msg', role: 'status' });
+                var rows = list.map(function (a) {
+                    return el('tr', null,
+                        el('td', null, el('b', { text: a.holder_name }), a.member_free && a.seq === 1 ? ' ' : null, a.member_free && a.seq === 1 ? el('span', { class: 'badge member', text: 'member' }) : null,
+                            el('div', { class: 'muted small', text: 'Ticket ' + a.seq + ' of ' + a.quantity })),
+                        el('td', { text: a.buyer_phone }),
+                        el('td', { text: a.buyer_email, style: 'word-break:break-all' }),
+                        el('td', null, el('span', { class: 'badge ' + a.status, text: a.status === 'used' ? 'checked in' : a.status })),
+                        el('td', null, el('span', { class: 'badge ' + a.email_status, text: a.email_status }),
+                            a.seq === 1 && a.email_status !== 'sent' ? el('div', null, el('button', { class: 'btn small ghost', type: 'button', style: 'margin-top:.3rem', text: 'Resend email', onclick: function () { resend(a.order_id, note); } })) : null));
+                });
+                box.textContent = '';
+                box.appendChild(el('div', { style: 'display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center' },
+                    el('h2', { text: 'Attendees: ' + ev.title, style: 'margin:0' }),
+                    el('button', { class: 'btn small ghost', type: 'button', text: 'Download CSV', onclick: function () { csv(ev.slug, note); } })));
+                box.appendChild(el('div', { class: 'grid2', style: 'margin-top:.8rem' },
+                    el('div', { class: 'ticket', style: 'margin:0' }, el('div', { class: 'muted small', text: 'Tickets sold' }), el('div', { class: 'big', style: 'font-size:1.8rem;font-family:var(--font-heading);color:var(--neon)', text: String(s.tickets) })),
+                    el('div', { class: 'ticket', style: 'margin:0' }, el('div', { class: 'muted small', text: 'Checked in / Revenue' }), el('div', { style: 'font-size:1.8rem;font-family:var(--font-heading);color:var(--neon)', text: s.checked_in + ' / ' + money(s.revenue) }))));
+                box.appendChild(note);
+                box.appendChild(list.length ? el('div', { class: 'scroll-x' }, el('table', { class: 'tbl' }, el('thead', null, el('tr', null, ['Name', 'Phone', 'Email', 'Ticket', 'Email sent'].map(function (h) { return el('th', { text: h }); }))), el('tbody', null, rows)))
+                    : el('p', { class: 'muted', style: 'margin-top:.8rem', text: 'No tickets yet.' }));
+            });
+        }
+
+        function resend(orderId, note) {
+            note.className = 'msg show info'; note.textContent = 'Sending…';
+            UB.api('/api/admin/orders/' + encodeURIComponent(orderId) + '/resend', { method: 'POST', token: token(), body: {} }).then(function (r) {
+                if (r.ok && r.data.ok) { note.className = 'msg show ok'; note.textContent = 'Email sent.'; }
+                else { note.className = 'msg show error'; note.textContent = 'Email failed: ' + ((r.data && (r.data.error || r.data.email)) || 'unknown error'); }
+            });
+        }
+
+        function csv(slug, note) {
+            fetch('/api/admin/events/' + encodeURIComponent(slug) + '/attendees?format=csv', { headers: { Authorization: 'Bearer ' + token() } })
+                .then(function (res) { if (!res.ok) throw new Error('x'); return res.blob(); })
+                .then(function (blob) {
+                    var a = document.createElement('a');
+                    a.href = URL.createObjectURL(blob); a.download = slug + '-attendees.csv';
+                    document.body.appendChild(a); a.click(); a.remove();
+                    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+                }).catch(function () { note.className = 'msg show error'; note.textContent = 'Could not download the file.'; });
+        }
+
+        start();
+    })();
+    </script>
+</body>
+</html>

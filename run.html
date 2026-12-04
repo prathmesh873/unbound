@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Book a Run | UNBOUND Run Club</title>
+    <meta name="description" content="Book your spot at the next UNBOUND Run Club run in PCMC, Pune.">
+    <meta name="theme-color" content="#000000">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/ub.css">
+</head>
+<body>
+    <header class="topbar">
+        <a href="/"><img src="/logo.png" alt="UNBOUND Run Club"></a>
+        <a href="/">&larr; Back to site</a>
+    </header>
+    <main class="wrap" id="app"><div class="spinner" aria-label="Loading"></div></main>
+
+    <script src="/ub.js"></script>
+    <script>
+    (function () {
+        'use strict';
+        var el = UB.el, app = document.getElementById('app');
+        var slug = new URLSearchParams(location.search).get('e');
+
+        function show() { app.textContent = ''; for (var i = 0; i < arguments.length; i++) if (arguments[i]) app.appendChild(arguments[i]); window.scrollTo(0, 0); }
+        function notice(title, text) { show(el('div', { class: 'card' }, el('h2', { text: title }), el('p', { class: 'muted', text: text }), el('p', { style: 'margin-top:1rem' }, el('a', { class: 'btn ghost', href: '/', text: 'Back to site' })))); }
+
+        /* ───────── list of runs ───────── */
+        function listView() {
+            UB.api('/api/events').then(function (r) {
+                var events = (r.ok && r.data.events) || [];
+                if (!r.ok) return notice('Something went wrong', 'Please refresh and try again.');
+                if (events.length === 1) { location.replace('?e=' + encodeURIComponent(events[0].slug)); return; }
+                if (!events.length) return notice('No runs on sale right now', 'New runs are announced on our Instagram @unbound_runclub. Follow along so you never miss one.');
+                var nodes = [el('span', { class: 'tag', text: 'Upcoming runs' }), el('h1', { text: 'Pick your run' })];
+                events.forEach(function (e) {
+                    nodes.push(el('a', { class: 'event-card', href: '?e=' + encodeURIComponent(e.slug) },
+                        e.image_url ? el('img', { src: e.image_url, alt: '', loading: 'lazy' }) : null,
+                        el('div', { class: 'body' }, el('h2', { text: e.title }),
+                            el('p', { class: 'muted small', text: UB.fmtWhen(e.starts_at) + (e.location_name ? ' · ' + e.location_name : '') }),
+                            el('p', { text: e.price ? UB.rupees(e.price) : 'Free', style: 'margin-top:.4rem;color:var(--neon);font-weight:700' }))));
+                });
+                show.apply(null, nodes);
+            });
+        }
+
+        /* ───────── one run + checkout ───────── */
+        function eventView(slug) {
+            UB.api('/api/events/' + encodeURIComponent(slug)).then(function (r) {
+                if (r.status === 404) return notice('Run not found', 'This link may be old. Check our Instagram for the latest run.');
+                if (!r.ok) return notice('Something went wrong', 'Please refresh and try again.');
+                render(r.data.event);
+            }).catch(function () { notice('No connection', 'Check your internet and refresh.'); });
+        }
+
+        function render(e) {
+            document.title = e.title + ' | UNBOUND Run Club';
+            var qty = 1;
+            var maxQty = Math.max(1, Math.min(e.max_per_order, e.remaining === null ? e.max_per_order : e.remaining));
+            var working = false;
+
+            var qtyOut = el('output', { text: '1' });
+            var totalEl = el('strong'), btn = el('button', { type: 'submit', class: 'btn block' });
+            var msg = el('div', { class: 'msg', role: 'alert' });
+            var f = {
+                name: el('input', { class: 'input', id: 'fName', autocomplete: 'name', maxlength: '80' }),
+                phone: el('input', { class: 'input', id: 'fPhone', type: 'tel', inputmode: 'numeric', autocomplete: 'tel-national', maxlength: '14', placeholder: '98765 43210' }),
+                email: el('input', { class: 'input', id: 'fEmail', type: 'email', autocomplete: 'email', maxlength: '120' })
+            };
+            var errs = { name: el('span', { class: 'err' }), phone: el('span', { class: 'err' }), email: el('span', { class: 'err' }) };
+
+            function setMsg(text, kind) { msg.textContent = text || ''; msg.className = 'msg' + (text ? ' show ' + (kind || 'error') : ''); }
+            function fieldErrors(map) { Object.keys(errs).forEach(function (k) { var t = (map && map[k]) || ''; errs[k].textContent = t; f[k].setAttribute('aria-invalid', t ? 'true' : 'false'); }); }
+            function refresh() {
+                qtyOut.textContent = String(qty);
+                totalEl.textContent = e.price ? UB.rupees(qty * e.price) : 'Free';
+                btn.textContent = working ? 'Please wait…' : (e.price ? 'Pay ' + UB.rupees(qty * e.price) : 'Get my ticket');
+                btn.disabled = working || !e.on_sale;
+            }
+
+            var stepper = el('div', { class: 'stepper' },
+                el('button', { type: 'button', 'aria-label': 'Fewer tickets', text: '−', onclick: function () { if (qty > 1) { qty--; refresh(); } } }),
+                qtyOut,
+                el('button', { type: 'button', 'aria-label': 'More tickets', text: '+', onclick: function () { if (qty < maxQty) { qty++; refresh(); } } }));
+
+            var form = el('form', { novalidate: 'novalidate', class: 'card', onsubmit: submit },
+                el('h2', { text: e.on_sale ? 'Get your ticket' : (e.sold_out ? 'Sold out' : 'Registration closed') }),
+                e.on_sale ? el('div', null,
+                    el('div', { class: 'field' }, el('label', { for: 'fName', text: 'Full name' }), f.name, errs.name),
+                    el('div', { class: 'field' }, el('label', { for: 'fPhone', text: 'Mobile number' }), el('div', { class: 'row' }, el('span', { class: 'cc', text: '+91' }), f.phone), errs.phone),
+                    el('div', { class: 'field' }, el('label', { for: 'fEmail', text: 'Email (we send your ticket here)' }), f.email, errs.email),
+                    el('div', { class: 'field' }, el('label', { text: 'Tickets' }), stepper),
+                    el('p', { class: 'muted small', style: 'margin:-.3rem 0 .8rem', text: 'Monthly members: your own ticket is free. Use the mobile number you joined with.' }),
+                    el('div', { class: 'total' }, el('span', { text: 'Total' }), totalEl),
+                    msg, btn,
+                    el('p', { class: 'muted small', style: 'margin-top:.8rem', text: 'Secure payment by Razorpay. The exact location is emailed to you after booking.' }))
+                : el('p', { class: 'muted', text: e.sold_out ? 'All tickets for this run are taken.' : 'Booking for this run has ended. Follow @unbound_runclub for the next one.' }));
+
+            var left = (e.remaining !== null && e.remaining <= 10 && e.remaining > 0) ? el('p', { class: 'small', style: 'color:var(--amber);margin-top:.5rem', text: 'Only ' + e.remaining + ' spot' + (e.remaining === 1 ? '' : 's') + ' left' }) : null;
+
+            show(
+                e.image_url ? el('img', { class: 'hero-img', src: e.image_url, alt: '' }) : null,
+                el('span', { class: 'tag', text: 'UNBOUND Run Club' }),
+                el('h1', { text: e.title }),
+                el('div', { class: 'facts' },
+                    el('div', { class: 'fact' }, el('span', { class: 'ico', text: '📅' }), el('div', null, el('b', { text: UB.fmtWhen(e.starts_at) }), el('span', { class: 'muted small', text: 'Indian Standard Time' }))),
+                    e.location_name ? el('div', { class: 'fact' }, el('span', { class: 'ico', text: '📍' }), el('div', null, el('b', { text: e.location_name }), el('span', { class: 'muted small', text: 'Exact spot is in your ticket email' }))) : null,
+                    el('div', { class: 'fact' }, el('span', { class: 'ico', text: '🎟️' }), el('div', null, el('b', { text: e.price ? UB.rupees(e.price) + ' per person' : 'Free entry' }), left))),
+                e.description ? el('p', { class: 'desc', text: e.description }) : null,
+                form);
+            if (e.on_sale) refresh();
+
+            function submit(ev) {
+                ev.preventDefault();
+                if (working) return;
+                setMsg(''); fieldErrors(null);
+                var local = UB.validDetails(f.name.value, f.phone.value, f.email.value);
+                if (Object.keys(local).length) { fieldErrors(local); return; }
+                working = true; refresh();
+                var details = { name: f.name.value, phone: f.phone.value, email: f.email.value, quantity: qty };
+
+                UB.api('/api/events/' + encodeURIComponent(e.slug) + '/checkout', { method: 'POST', body: details }).then(function (r) {
+                    var d = r.data;
+                    if (r.status === 409) { setMsg(d.error || 'Sorry, these tickets are no longer available.'); done(); return; }
+                    if (r.status === 400 && d.fields) { fieldErrors(d.fields); if (d.fields.quantity) setMsg(d.fields.quantity); done(); return; }
+                    if (!r.ok) { setMsg(d.error || 'Something went wrong. Please try again.'); done(); return; }
+                    if (d.free) { tickets(d.tickets, d.email, d.member); return; }
+                    return UB.loadRazorpay().then(function () { pay(d); }, function () { setMsg('Could not load the payment window. Check your connection and try again.'); done(); });
+                }).catch(function () { setMsg('Could not reach the server. Check your connection and try again.'); done(); });
+            }
+            function done() { working = false; refresh(); }
+
+            function pay(d) {
+                var rzp = new window.Razorpay({
+                    key: d.key_id, order_id: d.order_id, amount: d.amount, currency: d.currency,
+                    name: 'UNBOUND Run Club', description: d.event_title, image: location.origin + '/logo-circle.png',
+                    prefill: d.prefill, theme: { color: '#CCFF00' },
+                    handler: function (resp) { confirmPayment(resp, d); },
+                    modal: { ondismiss: function () { setMsg('Payment was not completed. You have not been charged.', 'info'); done(); } }
+                });
+                rzp.on('payment.failed', function (resp) {
+                    var why = resp && resp.error && resp.error.description;
+                    setMsg((why ? why + '. ' : '') + 'Your payment did not go through. You can retry in the payment window.');
+                });
+                rzp.open();
+            }
+
+            function confirmPayment(resp, d) {
+                show(el('div', { class: 'card', style: 'text-align:center' }, el('div', { class: 'spinner' }), el('h2', { text: 'Confirming your payment…' }), el('p', { class: 'muted', text: 'Please keep this page open.' })));
+                UB.api('/api/orders/verify', { method: 'POST', body: {
+                    razorpay_order_id: resp.razorpay_order_id, razorpay_payment_id: resp.razorpay_payment_id, razorpay_signature: resp.razorpay_signature
+                } }).then(function (r) {
+                    if (r.ok) return tickets(r.data.tickets, r.data.email, d.member);
+                    problem(resp);
+                }).catch(function () { problem(resp); });
+            }
+            function problem(resp) {
+                show(el('div', { class: 'card' }, el('h2', { text: 'Payment received' }),
+                    el('p', { class: 'muted', text: 'We could not show your ticket right now, but your payment went through. Your ticket will be emailed to you within a few minutes. If it does not arrive, message us on Instagram @unbound_runclub with this payment ID:' }),
+                    el('p', { class: 'code', style: 'font-family:ui-monospace,monospace;color:var(--neon);margin-top:.6rem', text: resp.razorpay_payment_id || '' })));
+            }
+
+            function tickets(list, emailStatus, member) {
+                var sent = emailStatus === 'sent';
+                var nodes = [
+                    el('div', { class: 'card', style: 'text-align:center' },
+                        el('div', { style: 'font-size:2.6rem', text: '🎉' }),
+                        el('h1', { text: "You're in!" }),
+                        el('p', { class: 'muted', text: sent ? 'Your ticket and the exact location have been emailed to you. Show the QR below at the entry.' : 'Screenshot the QR below and show it at the entry. We will also email it with the exact location.' }),
+                        member ? el('p', { style: 'margin-top:.6rem' }, el('span', { class: 'badge member', text: 'Member ticket free' })) : null)
+                ];
+                list.forEach(function (t) {
+                    nodes.push(el('div', { class: 'ticket' },
+                        el('div', { class: 'muted small', text: 'Ticket ' + t.seq + ' of ' + list.length }),
+                        el('img', { class: 'qr', src: '/api/tickets/' + encodeURIComponent(t.code) + '/qr.png', alt: 'QR code for ticket ' + t.code, width: '220', height: '220' }),
+                        el('div', { class: 'code', text: t.code }),
+                        el('p', { style: 'margin-top:.7rem' }, el('a', { class: 'btn ghost small', href: '/ticket.html?c=' + encodeURIComponent(t.code), text: 'Open ticket & location' }))));
+                });
+                show.apply(null, nodes);
+            }
+        }
+
+        if (slug) eventView(slug); else listView();
+    })();
+    </script>
+</body>
+</html>

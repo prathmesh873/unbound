@@ -7,7 +7,7 @@
   X-Permitted-Cross-Domain-Policies: none
   Referrer-Policy: strict-origin-when-cross-origin
   Cross-Origin-Opener-Policy: same-origin-allow-popups
-  Permissions-Policy: accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(self "https://api.razorpay.com" "https://checkout.razorpay.com"), usb=(), bluetooth=(), battery=()
+  Permissions-Policy: accelerometer=(), camera=(self), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(self "https://api.razorpay.com" "https://checkout.razorpay.com"), usb=(), bluetooth=(), battery=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
   Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://connect.facebook.net https://checkout.razorpay.com; frame-src https://api.razorpay.com https://checkout.razorpay.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https: https://www.facebook.com; media-src 'self'; connect-src 'self' https: https://www.facebook.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self';
 
@@ -29,3 +29,17 @@
 
 /*.jpeg
   Cache-Control: public, max-age=31536000, immutable
+
+# Private pages: never cached, never indexed by search engines
+/admin.html
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow
+
+/scan.html
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow
+
+/ticket.html
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow
+  Referrer-Policy: no-referrer

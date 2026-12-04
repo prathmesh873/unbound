@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Scan Tickets | UNBOUND</title>
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#000000">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/ub.css">
+    <style>
+        .viewer { position: relative; border-radius: 18px; overflow: hidden; background: #111; aspect-ratio: 3/4; max-height: 56vh; width: 100%; }
+        .viewer video { width: 100%; height: 100%; object-fit: cover; }
+        .viewer .frame { position: absolute; inset: 18% 14%; border: 3px solid var(--neon); border-radius: 18px; box-shadow: 0 0 0 999px rgba(0,0,0,.38); pointer-events: none; }
+        .result { margin-top: .9rem; border-radius: 18px; padding: 1.3rem; text-align: center; background: var(--dark-3); border: 1px solid var(--line); min-height: 150px; display: flex; flex-direction: column; justify-content: center; }
+        .result .big { font-family: var(--font-heading); font-size: 2rem; font-weight: 700; letter-spacing: .04em; }
+        .result.ok { background: #0f3d22; border-color: var(--green); }
+        .result.ok .big { color: var(--green); }
+        .result.bad { background: #431515; border-color: var(--red); }
+        .result.bad .big { color: #ff8a8a; }
+        .result.warn { background: #43310f; border-color: var(--amber); }
+        .result.warn .big { color: var(--amber); }
+        .result .who { font-size: 1.4rem; margin-top: .3rem; font-weight: 600; }
+        .counter { display: flex; justify-content: space-between; align-items: center; margin: .9rem 0 .2rem; }
+        .counter strong { font-family: var(--font-heading); font-size: 1.6rem; color: var(--neon); }
+        .log { list-style: none; margin-top: .6rem; font-size: .85rem; }
+        .log li { display: flex; justify-content: space-between; gap: .6rem; padding: .4rem 0; border-bottom: 1px solid var(--line); }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <a href="/"><img src="/logo.png" alt="UNBOUND Run Club"></a>
+        <a href="/admin.html">Admin</a>
+    </header>
+    <main class="wrap" id="app"></main>
+
+    <script src="/ub.js"></script>
+    <script src="/vendor/jsqr.js"></script>
+    <script>
+    (function () {
+        'use strict';
+        var el = UB.el, app = document.getElementById('app');
+        var presetEvent = new URLSearchParams(location.search).get('e') || '';
+
+        var stream = null, video, canvas, ctx, raf = 0;
+        var busy = false, lastCode = '', lastAt = 0, audioCtx = null;
+        var checkedIn = 0, eventSlug = '';
+        var resultBox, counterEl, logEl, camMsg;
+
+        function show() { app.textContent = ''; for (var i = 0; i < arguments.length; i++) if (arguments[i]) app.appendChild(arguments[i]); }
+
+        /* ───────── step 1: sign in ───────── */
+        function login(message) {
+            var input = el('input', { class: 'input', type: 'password', autocomplete: 'current-password', placeholder: 'Admin token' });
+            var err = el('div', { class: 'msg' + (message ? ' show error' : ''), text: message || '' });
+            function go(e) {
+                e.preventDefault();
+                UB.setToken(input.value.trim());
+                setup();
+            }
+            show(el('span', { class: 'tag', text: 'Door check-in' }), el('h1', { text: 'Scan tickets' }),
+                el('form', { class: 'card', onsubmit: go }, el('div', { class: 'field' }, el('label', { text: 'Admin token' }), input), err,
+                    el('button', { class: 'btn block', type: 'submit', text: 'Continue' })));
+        }
+
+        /* ───────── step 2: pick the run ───────── */
+        function setup() {
+            var token = UB.getToken();
+            if (!token) return login();
+            show(el('div', { class: 'spinner' }));
+            UB.api('/api/admin/events', { token: token }).then(function (r) {
+                if (r.status === 401) { UB.setToken(''); return login('That token was not accepted.'); }
+                if (!r.ok) return show(el('div', { class: 'card' }, el('h2', { text: 'Something went wrong' }), el('p', { class: 'muted', text: 'Refresh and try again.' })));
+                var events = (r.data.events || []).filter(function (e) { return e.status !== 'draft'; });
+                var select = el('select', { class: 'input' });
+                select.appendChild(el('option', { value: '', text: 'Any run (do not check which run)' }));
+                events.forEach(function (e) { select.appendChild(el('option', { value: e.slug, text: e.title + ' · ' + UB.fmtWhen(e.starts_at) })); });
+                var pick = presetEvent && events.some(function (e) { return e.slug === presetEvent; }) ? presetEvent : (events.length ? events[0].slug : '');
+                select.value = pick;
+                camMsg = el('div', { class: 'msg', role: 'alert' });
+                show(el('span', { class: 'tag', text: 'Door check-in' }), el('h1', { text: 'Scan tickets' }),
+                    el('div', { class: 'card' },
+                        el('div', { class: 'field' }, el('label', { text: 'Which run are you checking in?' }), select),
+                        camMsg,
+                        el('button', { class: 'btn block', type: 'button', text: 'Start camera', onclick: function () { eventSlug = select.value; startScanner(); } }),
+                        el('p', { class: 'muted small', style: 'margin-top:.8rem', text: 'Your browser will ask to use the camera. Allow it. Good light and a steady hand help.' })));
+            });
+        }
+
+        /* ───────── step 3: scan ───────── */
+        function startScanner() {
+            // Unlock audio on this tap so the beep works later.
+            try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); } catch (e) { audioCtx = null; }
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                camMsg.textContent = 'This browser cannot use the camera here. Use the box below the scanner to type a code instead, or open this page in Chrome or Safari.';
+                camMsg.className = 'msg show error';
+                return scannerView(false);
+            }
+            navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } }, audio: false })
+                .then(function (s) { stream = s; scannerView(true); })
+                .catch(function () {
+                    camMsg.textContent = 'Camera is blocked. Allow camera access for this site in your browser settings, then try again. You can still type codes by hand.';
+                    camMsg.className = 'msg show error';
+                    scannerView(false);
+                });
+        }
+
+        function scannerView(withCamera) {
+            resultBox = el('div', { class: 'result' }, el('div', { class: 'muted', text: 'Point the camera at a ticket QR' }));
+            counterEl = el('strong', { text: String(checkedIn) });
+            logEl = el('ul', { class: 'log' });
+            var manual = el('input', { class: 'input', placeholder: 'Or type a code, e.g. UB-ABCD…', autocapitalize: 'characters', autocomplete: 'off' });
+            video = el('video', { playsinline: 'playsinline', muted: 'muted', autoplay: 'autoplay' });
+            video.muted = true;
+            canvas = document.createElement('canvas');
+            ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+            show(
+                withCamera ? el('div', { class: 'viewer' }, video, el('div', { class: 'frame' })) : el('div', { class: 'msg show error', text: camMsg ? camMsg.textContent : 'Camera not available.' }),
+                resultBox,
+                el('div', { class: 'counter' }, el('span', { class: 'muted', text: 'Checked in this session' }), counterEl),
+                el('form', { class: 'row', onsubmit: function (e) { e.preventDefault(); if (manual.value.trim()) { submitCode(manual.value.trim(), true); manual.value = ''; } } },
+                    manual, el('button', { class: 'btn small', style: 'flex:none', type: 'submit', text: 'Check' })),
+                logEl,
+                el('p', { style: 'margin-top:1.2rem' }, el('button', { class: 'btn ghost small', type: 'button', text: 'Stop & change run', onclick: stop })));
+
+            if (withCamera) {
+                video.srcObject = stream;
+                video.play().then(function () { raf = requestAnimationFrame(tick); }).catch(function () {});
+            }
+        }
+
+        function stop() {
+            cancelAnimationFrame(raf);
+            if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
+            stream = null;
+            setup();
+        }
+
+        function tick() {
+            raf = requestAnimationFrame(tick);
+            if (busy || !video || video.readyState < 2 || !video.videoWidth) return;
+            var scale = Math.min(1, 640 / video.videoWidth);
+            var w = Math.floor(video.videoWidth * scale), h = Math.floor(video.videoHeight * scale);
+            if (canvas.width !== w) { canvas.width = w; canvas.height = h; }
+            ctx.drawImage(video, 0, 0, w, h);
+            var found = window.jsQR(ctx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'dontInvert' });
+            if (found && found.data) submitCode(found.data, false);
+        }
+
+        function submitCode(raw, manualEntry) {
+            var now = Date.now();
+            // The same QR still held in front of the camera is ONE scan. It only counts again
+            // once it has been out of view for a moment (so a re-try shows "already used").
+            if (!manualEntry && raw === lastCode && now - lastAt < 1500) { lastAt = now; return; }
+            lastCode = raw; lastAt = now;
+            busy = true;
+            UB.api('/api/admin/scan', { method: 'POST', token: UB.getToken(), body: { code: raw, event_slug: eventSlug || undefined } }).then(function (r) {
+                if (r.status === 401) { stopCamera(); UB.setToken(''); return login('Session expired. Enter the admin token again.'); }
+                if (!r.ok) return outcome('bad', 'ERROR', 'Could not check this ticket', 'Check your internet and try again');
+                var d = r.data, who = d.holder_name || '';
+                var part = d.quantity > 1 ? 'Ticket ' + d.seq + ' of ' + d.quantity : '';
+                if (d.result === 'ok') { checkedIn++; counterEl.textContent = String(checkedIn); outcome('ok', 'ALLOWED', who, [part, d.member ? 'MEMBER' : ''].filter(Boolean).join(' · '), who); }
+                else if (d.result === 'already_used') outcome('bad', 'ALREADY USED', who, d.checked_in_at ? 'Checked in at ' + UB.fmtTime(d.checked_in_at) : '', who);
+                else if (d.result === 'wrong_event') outcome('warn', 'WRONG RUN', who, 'This ticket is for: ' + (d.event_title || 'another run'), who);
+                else if (d.result === 'void') outcome('bad', 'CANCELLED', who, 'This ticket was cancelled', who);
+                else outcome('bad', 'INVALID', 'Not a valid ticket', '', 'invalid');
+            }).catch(function () {
+                outcome('bad', 'NO CONNECTION', 'Could not reach the server', 'Check your internet');
+            }).then(function () { setTimeout(function () { busy = false; }, 900); });
+        }
+        function stopCamera() { cancelAnimationFrame(raf); if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
+
+        function outcome(kind, big, who, sub, logName) {
+            resultBox.className = 'result ' + kind;
+            resultBox.textContent = '';
+            resultBox.appendChild(el('div', { class: 'big', text: big }));
+            if (who) resultBox.appendChild(el('div', { class: 'who', text: who }));
+            if (sub) resultBox.appendChild(el('div', { class: 'muted', style: 'margin-top:.3rem', text: sub }));
+            beep(kind === 'ok');
+            if (navigator.vibrate) navigator.vibrate(kind === 'ok' ? 80 : [120, 80, 120]);
+            if (logName) {
+                logEl.insertBefore(el('li', null, el('span', { text: logName }), el('span', { class: 'badge ' + (kind === 'ok' ? 'ok' : 'failed'), text: big })), logEl.firstChild);
+                while (logEl.children.length > 8) logEl.removeChild(logEl.lastChild);
+            }
+        }
+
+        function beep(good) {
+            if (!audioCtx) return;
+            try {
+                var tones = good ? [[880, 0, .12]] : [[220, 0, .16], [220, .22, .16]];
+                tones.forEach(function (t) {
+                    var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+                    o.frequency.value = t[0]; o.type = 'square'; g.gain.value = 0.08;
+                    o.connect(g); g.connect(audioCtx.destination);
+                    o.start(audioCtx.currentTime + t[1]); o.stop(audioCtx.currentTime + t[1] + t[2]);
+                });
+            } catch (e) { /* no sound is fine */ }
+        }
+
+        window.addEventListener('pagehide', stopCamera);
+        setup();
+    })();
+    </script>
+</body>
+</html>

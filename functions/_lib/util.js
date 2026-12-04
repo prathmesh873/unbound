@@ -68,6 +68,7 @@ export const nowSeconds = () => Math.floor(Date.now() / 1000);
 const TRIMMED_SETTINGS = [
   'RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET', 'RAZORPAY_PLAN_ID',
   'RAZORPAY_WEBHOOK_SECRET', 'ADMIN_TOKEN', 'SUBSCRIPTION_TOTAL_COUNT',
+  'RESEND_API_KEY', 'BREVO_API_KEY', 'EMAIL_FROM', 'SITE_URL',
 ];
 
 /**
@@ -81,3 +82,29 @@ export function cleanEnv(env) {
   }
   return out;
 }
+
+// Spreadsheet apps run text starting with = + - @ as a formula; neutralise it.
+export function csvCell(value) {
+  let s = value === null || value === undefined ? '' : String(value);
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  return `"${s.replace(/"/g, '""')}"`;
+}
+
+export function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+const TICKET_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 symbols, no lookalikes (0/O, 1/I)
+
+/** UB-XXXXXXXXXXXXXXXX: 16 random symbols = 80 bits, so codes cannot be guessed. */
+export function newTicketCode() {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return 'UB-' + [...bytes].map((b) => TICKET_ALPHABET[b & 31]).join('');
+}
+
+export function randomId(prefix, length = 12) {
+  const bytes = crypto.getRandomValues(new Uint8Array(length));
+  return prefix + [...bytes].map((b) => TICKET_ALPHABET[b & 31]).join('').toLowerCase();
+}
+
+export const TICKET_CODE_PATTERN = /UB-[A-HJ-NP-Z2-9]{16}/;

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Your Ticket | UNBOUND Run Club</title>
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="no-referrer">
+    <meta name="theme-color" content="#000000">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/ub.css">
+</head>
+<body>
+    <header class="topbar">
+        <a href="/"><img src="/logo.png" alt="UNBOUND Run Club"></a>
+        <a href="/">unboundrunclub.in</a>
+    </header>
+    <main class="wrap" id="app"><div class="spinner" aria-label="Loading"></div></main>
+
+    <script src="/ub.js"></script>
+    <script>
+    (function () {
+        'use strict';
+        var el = UB.el, app = document.getElementById('app');
+        var code = new URLSearchParams(location.search).get('c') || '';
+
+        function msg(title, text) {
+            app.textContent = '';
+            app.appendChild(el('div', { class: 'card' }, el('h2', { text: title }), el('p', { class: 'muted', text: text })));
+        }
+        if (!code) return msg('No ticket here', 'Open this page from the link in your ticket email.');
+
+        UB.api('/api/tickets/' + encodeURIComponent(code)).then(function (r) {
+            if (r.status === 404) return msg('Ticket not found', 'Please check the link in your email. Still stuck? Message us on Instagram @unbound_runclub.');
+            if (!r.ok) return msg('Something went wrong', 'Please refresh and try again.');
+            var t = r.data, e = t.event;
+            document.title = e.title + ' ticket | UNBOUND Run Club';
+            var statusText = t.status === 'valid' ? 'Valid' : (t.status === 'used' ? 'Already used' : 'Cancelled');
+            app.textContent = '';
+            app.appendChild(el('span', { class: 'tag', text: 'Your ticket' }));
+            app.appendChild(el('h1', { text: e.title }));
+            app.appendChild(el('div', { class: 'ticket', style: 'margin-top:1rem' },
+                el('div', { class: 'muted small', text: t.holder_name + ' · Ticket ' + t.seq + ' of ' + t.quantity }),
+                el('img', { class: 'qr', src: '/api/tickets/' + encodeURIComponent(t.code) + '/qr.png', alt: 'Your entry QR code', width: '220', height: '220' }),
+                el('div', { class: 'code', text: t.code }),
+                el('p', { style: 'margin-top:.6rem' }, el('span', { class: 'badge ' + t.status, text: statusText })),
+                t.status === 'valid' ? el('p', { class: 'muted small', style: 'margin-top:.6rem', text: 'Show this QR at the entry. It works once.' }) : null));
+            app.appendChild(el('div', { class: 'card' },
+                el('div', { class: 'facts' },
+                    el('div', { class: 'fact' }, el('span', { class: 'ico', text: '📅' }), el('div', null, el('b', { text: UB.fmtWhen(e.starts_at) }), el('span', { class: 'muted small', text: 'Indian Standard Time' }))),
+                    el('div', { class: 'fact' }, el('span', { class: 'ico', text: '📍' }), el('div', null, el('b', { text: e.location_name || 'Location coming soon' }), e.location_address ? el('span', { class: 'muted small', text: e.location_address }) : null))),
+                (e.map_url && /^https:\/\//.test(e.map_url)) ? el('a', { class: 'btn block', href: e.map_url, rel: 'noopener noreferrer', target: '_blank', text: 'Open in Maps' }) : null));
+        }).catch(function () { msg('No connection', 'Check your internet and refresh.'); });
+    })();
+    </script>
+</body>
+</html>

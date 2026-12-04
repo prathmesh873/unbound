@@ -49,3 +49,58 @@ CREATE TABLE IF NOT EXISTS webhook_events (
   event        TEXT NOT NULL,
   received_at  INTEGER NOT NULL
 );
+
+-- ───────────────────────── Event tickets (replaces Konfhub) ─────────────────────────
+
+-- One row per run. `slug` is the page address, e.g. "run-rave" → /run.html?e=run-rave
+CREATE TABLE IF NOT EXISTS events (
+  slug              TEXT PRIMARY KEY,
+  title             TEXT NOT NULL,
+  description       TEXT NOT NULL DEFAULT '',
+  image_url         TEXT,                          -- https link or a path like /images/events/run.jpg
+  location_name     TEXT NOT NULL DEFAULT '',      -- PUBLIC, e.g. "PCMC, Pune"
+  location_address  TEXT NOT NULL DEFAULT '',      -- PRIVATE: only in the ticket email / ticket page
+  map_url           TEXT,                          -- PRIVATE: Google Maps link, same as above
+  starts_at         INTEGER NOT NULL,              -- unix seconds
+  price             INTEGER NOT NULL DEFAULT 0,    -- paise per ticket (0 = free)
+  capacity          INTEGER NOT NULL DEFAULT 0,    -- 0 = unlimited
+  max_per_order     INTEGER NOT NULL DEFAULT 4,
+  status            TEXT NOT NULL DEFAULT 'draft', -- draft | published | closed
+  created_at        INTEGER NOT NULL,
+  updated_at        INTEGER NOT NULL
+);
+
+-- One row per checkout. id is Razorpay's order id (order_xxx), or free_xxx when nothing is payable.
+CREATE TABLE IF NOT EXISTS orders (
+  id            TEXT PRIMARY KEY,
+  event_slug    TEXT NOT NULL REFERENCES events(slug),
+  buyer_name    TEXT NOT NULL,
+  buyer_email   TEXT NOT NULL,
+  buyer_phone   TEXT NOT NULL,
+  quantity      INTEGER NOT NULL,
+  amount        INTEGER NOT NULL,                  -- paise actually payable
+  member_free   INTEGER NOT NULL DEFAULT 0,        -- 1 = one ticket covered by an active ₹599 membership
+  status        TEXT NOT NULL DEFAULT 'created',   -- created | paid
+  payment_id    TEXT,
+  email_status  TEXT NOT NULL DEFAULT 'pending',   -- pending | sent | failed | skipped
+  email_error   TEXT,
+  created_at    INTEGER NOT NULL,
+  updated_at    INTEGER NOT NULL,
+  paid_at       INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_orders_event ON orders(event_slug);
+CREATE INDEX IF NOT EXISTS idx_orders_phone ON orders(buyer_phone);
+
+-- One row per person coming. `code` is what the QR contains.
+CREATE TABLE IF NOT EXISTS tickets (
+  code           TEXT PRIMARY KEY,                 -- UB-XXXXXXXXXXXXXXXX
+  order_id       TEXT NOT NULL REFERENCES orders(id),
+  seq            INTEGER NOT NULL,                 -- 1..quantity within the order
+  event_slug     TEXT NOT NULL,
+  holder_name    TEXT NOT NULL,
+  status         TEXT NOT NULL DEFAULT 'valid',    -- valid | used | void
+  checked_in_at  INTEGER,
+  created_at     INTEGER NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_tickets_order_seq ON tickets(order_id, seq);
+CREATE INDEX IF NOT EXISTS idx_tickets_event ON tickets(event_slug);
