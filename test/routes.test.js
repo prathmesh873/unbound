@@ -48,7 +48,9 @@ test('the QR image address used in the ticket email is a real route', () => {
   assert.ok(exists(m[1]), `no route file serves the email QR address ${m[1]}`);
 });
 
-test('both QR addresses resolve (the new one and the .png one already sent in emails)', () => {
+test('the QR address exists, and the old .png address is redirected to it', () => {
   assert.ok(exists('/api/tickets/UB-AAAAAAAAAAAAAAAA/qr'));
-  assert.ok(exists('/api/tickets/UB-AAAAAAAAAAAAAAAA/qr.png'));
+  assert.ok(!exists('/api/tickets/UB-AAAAAAAAAAAAAAAA/qr.png'), 'Cloudflare does not route qr.png.js; use a redirect instead');
+  const redirects = readFileSync(new URL('../_redirects', import.meta.url), 'utf8');
+  assert.match(redirects, /\/api\/tickets\/:code\/qr\.png\s+\/api\/tickets\/:code\/qr\s+302/);
 });
