@@ -35,7 +35,9 @@ export async function handleSubscribe({ request, env, fetchFn = fetch, now = now
       created = await rzp.createSubscription(env, fetchFn, { member_id: String(member.id), phone });
     } catch (err) {
       console.error('razorpay create subscription failed:', err.message);
-      return json({ error: 'Could not start the payment. Please try again.' }, 502);
+      // Not 502/504: Cloudflare swaps those for its own generic error page and hides this body.
+      // `detail` is Razorpay's own error text (e.g. "Authentication failed"); it contains no secrets.
+      return json({ error: 'Could not start the payment. Please try again.', detail: String(err.message).slice(0, 200) }, 500);
     }
     await db.insertSubscription(env.DB, { id: created.id, memberId: member.id, now });
     subscriptionId = created.id;

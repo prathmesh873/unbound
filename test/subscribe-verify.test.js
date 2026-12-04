@@ -86,10 +86,11 @@ test('subscribe: an old abandoned attempt is replaced by a fresh subscription', 
   assert.equal(row(env, 'SELECT COUNT(*) AS n FROM members').n, 1);
 });
 
-test('subscribe: Razorpay outage returns 502 and stores no subscription', async () => {
+test('subscribe: Razorpay outage returns 500 with the reason and stores no subscription', async () => {
   const env = makeEnv();
   const out = await enroll(env, handlers, fakeRazorpay({ createFails: true }));
-  assert.equal(out.status, 502);
+  assert.equal(out.status, 500);
+  assert.equal(out.detail, 'Razorpay is down');
   assert.equal(row(env, 'SELECT COUNT(*) AS n FROM subscriptions').n, 0);
 });
 
