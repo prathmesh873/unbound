@@ -62,10 +62,11 @@ CREATE TABLE IF NOT EXISTS events (
   location_address  TEXT NOT NULL DEFAULT '',      -- PRIVATE: only in the ticket email / ticket page
   map_url           TEXT,                          -- PRIVATE: Google Maps link, same as above
   starts_at         INTEGER NOT NULL,              -- unix seconds
-  price             INTEGER NOT NULL DEFAULT 0,    -- paise per ticket (0 = free)
+  price             INTEGER NOT NULL DEFAULT 0,    -- paise: the lowest ticket price (shown as "from")
+  ticket_types      TEXT NOT NULL DEFAULT '[]',    -- JSON [{id,name,price}] e.g. Standard 30000, Basic 20000; empty = one type at `price`
   capacity          INTEGER NOT NULL DEFAULT 0,    -- 0 = unlimited
   max_per_order     INTEGER NOT NULL DEFAULT 4,
-  status            TEXT NOT NULL DEFAULT 'draft', -- draft | published | closed
+  status            TEXT NOT NULL DEFAULT 'draft', -- draft | published | unlisted (link only) | closed
   created_at        INTEGER NOT NULL,
   updated_at        INTEGER NOT NULL
 );
@@ -80,6 +81,7 @@ CREATE TABLE IF NOT EXISTS orders (
   quantity      INTEGER NOT NULL,
   amount        INTEGER NOT NULL,                  -- paise actually payable
   member_free   INTEGER NOT NULL DEFAULT 0,        -- 1 = one ticket covered by an active ₹599 membership
+  items         TEXT NOT NULL DEFAULT '[]',        -- JSON [{id,name,price,qty}] snapshot of what was bought
   status        TEXT NOT NULL DEFAULT 'created',   -- created | paid
   payment_id    TEXT,
   email_status  TEXT NOT NULL DEFAULT 'pending',   -- pending | sent | failed | skipped
@@ -98,6 +100,7 @@ CREATE TABLE IF NOT EXISTS tickets (
   seq            INTEGER NOT NULL,                 -- 1..quantity within the order
   event_slug     TEXT NOT NULL,
   holder_name    TEXT NOT NULL,
+  type_name      TEXT,                             -- e.g. "Standard" / "Basic"
   status         TEXT NOT NULL DEFAULT 'valid',    -- valid | used | void
   checked_in_at  INTEGER,
   created_at     INTEGER NOT NULL

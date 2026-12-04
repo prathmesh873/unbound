@@ -61,7 +61,7 @@
                     el('td', null, el('b', { text: e.title }), el('div', { class: 'muted small', text: '/run.html?e=' + e.slug })),
                     el('td', { text: UB.fmtWhen(e.starts_at) }),
                     el('td', null, el('span', { class: 'badge ' + e.status, text: e.status })),
-                    el('td', { text: e.price ? money(e.price) : 'Free' }),
+                    el('td', { text: e.ticket_types.map(function (t) { return t.name + ' ' + (t.price ? money(t.price) : 'Free'); }).join(' / ') }),
                     el('td', { text: cap }),
                     el('td', { text: String(e.stats.checked_in) }),
                     el('td', { text: money(e.stats.revenue) }),
@@ -89,7 +89,7 @@
 
         function editor(ev) {
             var creating = !ev;
-            ev = ev || { status: 'draft', price_rupees: 299, capacity: 0, max_per_order: 4 };
+            ev = ev || { status: 'draft', ticket_types: [{ name: 'Standard', price_rupees: 300 }, { name: 'Basic', price_rupees: 200 }], capacity: 0, max_per_order: 4 };
             var F = {}, E = {};
             function field(key, label, node, hint) {
                 F[key] = node; E[key] = el('span', { class: 'err' });
@@ -97,7 +97,7 @@
             }
             var text = function (v, extra) { var n = el('input', Object.assign({ class: 'input', type: 'text' }, extra || {})); n.value = v || ''; return n; };
             var area = el('textarea', { class: 'input', maxlength: '4000' }); area.value = ev.description || '';
-            var status = el('select', { class: 'input' }, el('option', { value: 'draft', text: 'Draft (hidden)' }), el('option', { value: 'published', text: 'Published (on sale)' }), el('option', { value: 'closed', text: 'Closed (no more sales)' }));
+            var status = el('select', { class: 'input' }, el('option', { value: 'draft', text: 'Draft (hidden)' }), el('option', { value: 'published', text: 'Published (on sale, listed on the site)' }), el('option', { value: 'unlisted', text: 'Link only (on sale, not listed: for testing)' }), el('option', { value: 'closed', text: 'Closed (no more sales)' }));
             status.value = ev.status;
             var starts = el('input', { class: 'input', type: 'datetime-local' }); starts.value = istInput(ev.starts_at);
             var preview = el('img', { class: 'hero-img', alt: '', style: 'max-height:220px;margin-top:.5rem' });
@@ -124,11 +124,22 @@
             var locName = text(ev.location_name, { maxlength: '120', placeholder: 'PCMC, Pune' });
             var locAddr = el('textarea', { class: 'input', style: 'min-height:80px', maxlength: '300' }); locAddr.value = ev.location_address || '';
             var mapIn = text(ev.map_url, { maxlength: '500', placeholder: 'https://maps.app.goo.gl/…' });
-            var price = el('input', { class: 'input', type: 'number', min: '0', step: '1', inputmode: 'decimal' }); price.value = ev.price_rupees;
+            var typeRows = [], typesWrap = el('div'), addBtn;
+            function syncTypes() { addBtn.disabled = typeRows.length >= 4; }
+            function addType(t) {
+                var name = el('input', { class: 'input', type: 'text', maxlength: '40', placeholder: 'Name, e.g. Standard', 'aria-label': 'Ticket name' }); name.value = t.name || '';
+                var pr = el('input', { class: 'input', type: 'number', min: '0', step: '1', inputmode: 'decimal', placeholder: 'Price \u20B9', 'aria-label': 'Ticket price in rupees' }); pr.value = t.price_rupees === undefined ? '' : t.price_rupees;
+                var rec = { name: name, pr: pr };
+                rec.row = el('div', { class: 'row', style: 'margin-bottom:.5rem;align-items:center' }, name, pr,
+                    el('button', { class: 'btn small danger', type: 'button', style: 'flex:none', 'aria-label': 'Remove this ticket type', text: '\u2715', onclick: function () { typeRows.splice(typeRows.indexOf(rec), 1); rec.row.remove(); syncTypes(); } }));
+                typeRows.push(rec); typesWrap.appendChild(rec.row); syncTypes();
+            }
+            addBtn = el('button', { class: 'btn small ghost', type: 'button', text: '+ Add ticket type', onclick: function () { addType({}); } });
+            (ev.ticket_types || []).forEach(addType);
             var cap = el('input', { class: 'input', type: 'number', min: '0', step: '1', inputmode: 'numeric' }); cap.value = ev.capacity;
             var maxo = el('input', { class: 'input', type: 'number', min: '1', max: '10', step: '1', inputmode: 'numeric' }); maxo.value = ev.max_per_order;
-            F.location_name = locName; F.location_address = locAddr; F.map_url = mapIn; F.price_rupees = price; F.capacity = cap; F.max_per_order = maxo;
-            ['location_name', 'location_address', 'map_url', 'price_rupees', 'capacity', 'max_per_order'].forEach(function (k) { E[k] = el('span', { class: 'err' }); });
+            F.location_name = locName; F.location_address = locAddr; F.map_url = mapIn; F.ticket_types = typesWrap; F.capacity = cap; F.max_per_order = maxo;
+            ['location_name', 'location_address', 'map_url', 'ticket_types', 'capacity', 'max_per_order'].forEach(function (k) { E[k] = el('span', { class: 'err' }); });
 
             function fieldBlock(key, label, node, hint) { return el('div', { class: 'field' }, el('label', { text: label }), node, hint ? el('div', { class: 'muted small', text: hint }) : null, E[key]); }
 
@@ -146,10 +157,11 @@
                         fieldBlock('location_name', 'Area (shown publicly)', locName),
                         fieldBlock('location_address', 'Exact address (emailed to ticket holders only)', locAddr),
                         fieldBlock('map_url', 'Google Maps link (emailed to ticket holders only)', mapIn))),
-                el('div', { class: 'grid2', style: 'margin-top:.4rem' },
-                    fieldBlock('price_rupees', 'Ticket price in rupees (0 = free)', price),
-                    fieldBlock('capacity', 'Total spots (0 = unlimited)', cap)),
-                fieldBlock('max_per_order', 'Max tickets per booking', maxo),
+                el('div', { style: 'margin-top:.4rem' },
+                    fieldBlock('ticket_types', 'Ticket types and prices (in rupees, 1 to 4)', typesWrap, '0 = free. Members always get their own cheapest ticket free.'), addBtn),
+                el('div', { class: 'grid2', style: 'margin-top:.8rem' },
+                    fieldBlock('capacity', 'Total spots across all ticket types (0 = unlimited)', cap),
+                    fieldBlock('max_per_order', 'Max tickets per booking', maxo)),
                 msg,
                 el('div', { style: 'display:flex;gap:.6rem;flex-wrap:wrap' }, saveBtn, el('button', { class: 'btn ghost', type: 'button', text: 'Cancel', onclick: function () { panelEditor.textContent = ''; } })));
 
@@ -164,7 +176,8 @@
                 msg.className = 'msg';
                 var body = {
                     title: titleIn.value, description: area.value, image_url: imageIn.value, location_name: locName.value,
-                    location_address: locAddr.value, map_url: mapIn.value, price_rupees: price.value === '' ? 0 : Number(price.value),
+                    location_address: locAddr.value, map_url: mapIn.value,
+                    ticket_types: typeRows.map(function (r) { return { name: r.name.value, price_rupees: r.pr.value }; }),
                     capacity: cap.value === '' ? 0 : Number(cap.value), max_per_order: maxo.value === '' ? 4 : Number(maxo.value), status: status.value
                 };
                 body.starts_at = starts.value ? starts.value + ':00+05:30' : '';

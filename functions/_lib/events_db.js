@@ -21,19 +21,20 @@ export async function listAllEvents(DB) {
 export function insertEvent(DB, e, now) {
   return DB.prepare(
     `INSERT INTO events (slug, title, description, image_url, location_name, location_address, map_url,
-                         starts_at, price, capacity, max_per_order, status, created_at, updated_at)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?13)`,
+                         starts_at, price, ticket_types, capacity, max_per_order, status, created_at, updated_at)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?14)`,
   ).bind(e.slug, e.title, e.description, e.image_url, e.location_name, e.location_address, e.map_url,
-    e.starts_at, e.price, e.capacity, e.max_per_order, e.status, now).run();
+    e.starts_at, e.price, e.ticket_types, e.capacity, e.max_per_order, e.status, now).run();
 }
 
 export function updateEvent(DB, e, now) {
   return DB.prepare(
     `UPDATE events SET title = ?2, description = ?3, image_url = ?4, location_name = ?5, location_address = ?6,
-       map_url = ?7, starts_at = ?8, price = ?9, capacity = ?10, max_per_order = ?11, status = ?12, updated_at = ?13
+       map_url = ?7, starts_at = ?8, price = ?9, ticket_types = ?10, capacity = ?11, max_per_order = ?12,
+       status = ?13, updated_at = ?14
      WHERE slug = ?1`,
   ).bind(e.slug, e.title, e.description, e.image_url, e.location_name, e.location_address, e.map_url,
-    e.starts_at, e.price, e.capacity, e.max_per_order, e.status, now).run();
+    e.starts_at, e.price, e.ticket_types, e.capacity, e.max_per_order, e.status, now).run();
 }
 
 /** Seats taken: paid orders plus recent unpaid checkouts still holding seats. */
@@ -68,9 +69,9 @@ export async function memberFreeTaken(DB, slug, phone, now) {
 export function insertOrder(DB, o, now) {
   return DB.prepare(
     `INSERT INTO orders (id, event_slug, buyer_name, buyer_email, buyer_phone, quantity, amount, member_free,
-                         status, created_at, updated_at)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 'created', ?9, ?9)`,
-  ).bind(o.id, o.event_slug, o.buyer_name, o.buyer_email, o.buyer_phone, o.quantity, o.amount, o.member_free ? 1 : 0, now).run();
+                         items, status, created_at, updated_at)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?10, 'created', ?9, ?9)`,
+  ).bind(o.id, o.event_slug, o.buyer_name, o.buyer_email, o.buyer_phone, o.quantity, o.amount, o.member_free ? 1 : 0, now, o.items || '[]').run();
 }
 
 export const getOrder = (DB, id) => DB.prepare('SELECT * FROM orders WHERE id = ?1').bind(id).first();
@@ -82,7 +83,7 @@ export const getOrder = (DB, id) => DB.prepare('SELECT * FROM orders WHERE id = 
  *  - tickets are INSERT OR IGNORE on (order, seq), so repeats never add extras
  *  - a crashed earlier attempt is healed by the next call filling in missing tickets
  */
-export async function markPaidAndIssueTickets(DB, order, paymentId, codes, now) {
+export async function markPaidAndIssueTickets(DB, order, paymentId, codes, typeNames, now) {
   const stmts = [
     DB.prepare(
       `UPDATE orders SET status = 'paid', payment_id = ?2, paid_at = ?3, updated_at = ?3
@@ -91,10 +92,10 @@ export async function markPaidAndIssueTickets(DB, order, paymentId, codes, now) 
   ];
   codes.forEach((code, i) => {
     stmts.push(DB.prepare(
-      `INSERT OR IGNORE INTO tickets (code, order_id, seq, event_slug, holder_name, status, created_at)
-       SELECT ?1, ?2, ?3, ?4, ?5, 'valid', ?6
+      `INSERT OR IGNORE INTO tickets (code, order_id, seq, event_slug, holder_name, type_name, status, created_at)
+       SELECT ?1, ?2, ?3, ?4, ?5, ?7, 'valid', ?6
        WHERE EXISTS (SELECT 1 FROM orders WHERE id = ?2 AND status = 'paid')`,
-    ).bind(code, order.id, i + 1, order.event_slug, order.buyer_name, now));
+    ).bind(code, order.id, i + 1, order.event_slug, order.buyer_name, now, (typeNames && typeNames[i]) || null));
   });
   const results = await DB.batch(stmts);
   return results[0].meta.changes === 1; // true = this call is the one that marked it paid
@@ -102,7 +103,7 @@ export async function markPaidAndIssueTickets(DB, order, paymentId, codes, now) 
 
 export async function ticketsForOrder(DB, orderId) {
   const { results } = await DB.prepare(
-    'SELECT code, seq, holder_name, status, checked_in_at FROM tickets WHERE order_id = ?1 ORDER BY seq',
+    'SELECT code, seq, holder_name, type_name, status, checked_in_at FROM tickets WHERE order_id = ?1 ORDER BY seq',
   ).bind(orderId).all();
   return results;
 }
@@ -123,7 +124,7 @@ export function setEmailResult(DB, orderId, status, error, now) {
 
 export function getTicketDetail(DB, code) {
   return DB.prepare(
-    `SELECT t.code, t.seq, t.status, t.checked_in_at, t.holder_name, t.event_slug,
+    `SELECT t.code, t.seq, t.status, t.checked_in_at, t.holder_name, t.type_name, t.event_slug,
             o.quantity, o.member_free, o.buyer_phone,
             e.title, e.starts_at, e.image_url, e.location_name, e.location_address, e.map_url
      FROM tickets t JOIN orders o ON o.id = t.order_id JOIN events e ON e.slug = t.event_slug
@@ -142,11 +143,19 @@ export async function useTicket(DB, code, eventSlug, now) {
 
 export async function attendees(DB, slug) {
   const { results } = await DB.prepare(
-    `SELECT t.code, t.seq, t.holder_name, t.status, t.checked_in_at,
+    `SELECT t.code, t.seq, t.holder_name, t.type_name, t.status, t.checked_in_at,
             o.id AS order_id, o.buyer_name, o.buyer_email, o.buyer_phone, o.member_free, o.amount,
             o.quantity, o.email_status, o.paid_at
      FROM tickets t JOIN orders o ON o.id = t.order_id
      WHERE t.event_slug = ?1 ORDER BY o.paid_at ASC, t.seq ASC`,
   ).bind(slug).all();
   return results;
+}
+
+/** The ticket types a run sells. A run with none configured sells one "General" ticket at its base price. */
+export function effectiveTypes(event) {
+  let types = [];
+  try { types = JSON.parse(event.ticket_types || '[]'); } catch { types = []; }
+  if (Array.isArray(types) && types.length) return types;
+  return [{ id: 'general', name: 'General', price: event.price }];
 }

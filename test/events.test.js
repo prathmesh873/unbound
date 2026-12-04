@@ -591,7 +591,7 @@ test('attendees CSV: formulas in names are neutralised', async () => {
   const res = await attendees(env, 'run-rave', '?format=csv');
   assert.match(res.headers.get('content-type'), /text\/csv/);
   const csv = await res.text();
-  assert.ok(csv.startsWith('code,holder_name,status'));
+  assert.ok(csv.startsWith('code,holder_name,type_name,status'));
   assert.ok(csv.includes(`"'=HYPERLINK(""http://evil"",""x"")"`), csv);
 });
 
@@ -623,4 +623,141 @@ test('email via Brevo: a rejected sender is recorded as failed, the payment stil
   assert.equal(done.tickets.length, 1);
   assert.equal(done.email, 'failed');
   assert.match(row(env, 'SELECT email_error FROM orders').email_error, /not validated/);
+});
+
+/* ───────────────────────────── ticket types: Standard 300 / Basic 200 ───────────────────────────── */
+
+const TYPES = [{ name: 'Standard', price_rupees: 300 }, { name: 'Basic', price_rupees: 200 }];
+const typedEvent = (env, over = {}) => createEvent(env, { ticket_types: TYPES, ...over });
+
+async function typedCheckout(env, net, items, over = {}) {
+  return checkout(env, net, 'run-rave', { ...buyer(), quantity: undefined, items, ...over });
+}
+
+test('types: an event can sell two ticket types; the lowest price is the "from" price', async () => {
+  const env = newEnv();
+  const out = await typedEvent(env);
+  assert.equal(out.http, 201);
+  assert.deepEqual(out.event.ticket_types.map((t) => [t.id, t.name, t.price]), [['t1', 'Standard', 30000], ['t2', 'Basic', 20000]]);
+  assert.equal(out.event.price, 20000);
+
+  const pub = await (await eh.handleEventGet({ env, params: { slug: 'run-rave' }, now: NOW })).json();
+  assert.deepEqual(pub.event.ticket_types.map((t) => t.price_rupees), [300, 200]);
+  assert.equal(pub.event.price_rupees, 200);
+});
+
+test('types: bad ticket-type lists are refused', async () => {
+  const env = newEnv();
+  const bads = [[], 'nope', Array(5).fill({ name: 'X', price_rupees: 100 }), [{ name: '', price_rupees: 100 }],
+    [{ name: 'A', price_rupees: -1 }], [{ name: 'A', price_rupees: 'free' }], [{ name: 'A', price_rupees: '' }], [{ name: 'A', price_rupees: null }], [{ name: 'A' }], [{ name: 'x'.repeat(41), price_rupees: 1 }]];
+  for (const ticket_types of bads) {
+    const out = await createEvent(env, { ticket_types });
+    assert.equal(out.http, 400, JSON.stringify(ticket_types).slice(0, 50));
+    assert.ok(out.fields.ticket_types);
+  }
+  assert.equal(rows(env, 'SELECT * FROM events').length, 0);
+});
+
+test('types: editing swaps the types; sending only a single price goes back to one ticket type', async () => {
+  const env = newEnv();
+  await typedEvent(env);
+  const edited = await admin(env, 'PUT', '/x', { ticket_types: [{ name: 'Early', price_rupees: 150 }] }, { params: { slug: 'run-rave' } });
+  assert.deepEqual(edited.event.ticket_types.map((t) => t.name), ['Early']);
+  assert.equal(edited.event.price, 15000);
+  const single = await admin(env, 'PUT', '/x', { price_rupees: 250 }, { params: { slug: 'run-rave' } });
+  assert.deepEqual(single.event.ticket_types.map((t) => [t.name, t.price]), [['General', 25000]]);
+});
+
+test('types: a mixed basket is priced per type and ticketed with the right type names', async () => {
+  const env = newEnv(); const net = fakeNet();
+  await typedEvent(env);
+  const out = await typedCheckout(env, net, [{ id: 't1', quantity: 1 }, { id: 't2', quantity: 2 }]);
+  assert.equal(out.http, 200);
+  assert.equal(out.amount, 30000 + 2 * 20000);                  // 1 x 300 + 2 x 200 = 700
+  assert.equal(net.calls.orders[0].amount, 70000);
+  const items = JSON.parse(row(env, 'SELECT items FROM orders').items);
+  assert.deepEqual(items.map((i) => [i.name, i.qty, i.price]), [['Basic', 2, 20000], ['Standard', 1, 30000]]); // cheapest first
+
+  const done = await verify(env, net, out.order_id);
+  assert.deepEqual(rows(env, 'SELECT seq, type_name FROM tickets ORDER BY seq').map((t) => t.type_name), ['Basic', 'Basic', 'Standard']);
+  const mail = net.calls.emails[0];
+  assert.ok(mail.html.includes('Basic'));
+  assert.ok(mail.html.includes('Standard'));
+  assert.equal(done.tickets.length, 3);
+});
+
+test('types: only the chosen types count; unknown types, negative and empty baskets are refused', async () => {
+  const env = newEnv(); const net = fakeNet();
+  await typedEvent(env);
+  assert.equal((await typedCheckout(env, net, [{ id: 't9', quantity: 1 }])).http, 400);          // type does not exist
+  assert.equal((await typedCheckout(env, net, [{ id: 't1', quantity: -1 }])).http, 400);
+  assert.equal((await typedCheckout(env, net, [{ id: 't1', quantity: 1.5 }])).http, 400);
+  assert.equal((await typedCheckout(env, net, [{ id: 't1', quantity: 0 }, { id: 't2', quantity: 0 }])).http, 400); // nothing chosen
+  assert.equal((await typedCheckout(env, net, [{ id: 't1', quantity: 3 }, { id: 't2', quantity: 2 }])).http, 400);  // 5 > max 4
+  assert.equal((await typedCheckout(env, net, 'oops')).http, 200);                                // not a list: falls back to 1 ticket
+  assert.equal(net.calls.orders.length, 1);
+});
+
+test('types: the same type listed twice is added together, not double counted wrongly', async () => {
+  const env = newEnv(); const net = fakeNet();
+  await typedEvent(env);
+  const out = await typedCheckout(env, net, [{ id: 't2', quantity: 1 }, { id: 't2', quantity: 1 }]);
+  assert.equal(out.amount, 40000);
+});
+
+test('types + member: the member\'s free ticket is the cheapest one they chose', async () => {
+  const env = newEnv(); const net = fakeNet();
+  await typedEvent(env);
+  addActiveMember(env);
+  const out = await typedCheckout(env, net, [{ id: 't1', quantity: 1 }, { id: 't2', quantity: 1 }]);
+  assert.equal(out.amount, 30000);                                // 300 + 200, minus the free 200 ticket
+  assert.equal(out.member, true);
+  const done = await verify(env, net, out.order_id);
+  const first = rows(env, 'SELECT type_name FROM tickets WHERE seq = 1')[0];
+  assert.equal(first.type_name, 'Basic');                          // seq 1 = the free, cheapest ticket
+  const s = await scan(env, { code: done.tickets[0].code });
+  assert.equal(s.member, true);
+  assert.equal(s.ticket_type, 'Basic');
+  assert.equal((await scan(env, { code: done.tickets[1].code })).member, false);
+});
+
+test('types + member: a member buying one Standard ticket gets it entirely free', async () => {
+  const env = newEnv(); const net = fakeNet();
+  await typedEvent(env);
+  addActiveMember(env);
+  const out = await typedCheckout(env, net, [{ id: 't1', quantity: 1 }]);
+  assert.equal(out.free, true);
+  assert.equal(rows(env, 'SELECT type_name FROM tickets')[0].type_name, 'Standard');
+  assert.equal(net.calls.orders.length, 0);
+});
+
+test('types: the scanner and ticket page tell you which type of ticket it is', async () => {
+  const env = newEnv(); const net = fakeNet();
+  await typedEvent(env);
+  const out = await typedCheckout(env, net, [{ id: 't1', quantity: 1 }]);
+  const done = await verify(env, net, out.order_id);
+  const page = await (await eh.handleTicketGet({ env, params: { code: done.tickets[0].code } })).json();
+  assert.equal(page.ticket_type, 'Standard');
+  assert.equal((await scan(env, { code: done.tickets[0].code })).ticket_type, 'Standard');
+  const csv = await (await attendees(env, 'run-rave', '?format=csv')).text();
+  assert.ok(csv.includes('"Standard"'));
+});
+
+/* ───────────────────────────── link-only (unlisted) runs ───────────────────────────── */
+
+test('unlisted: hidden from the public list, but its link works and tickets can be bought', async () => {
+  const env = newEnv(); const net = fakeNet();
+  await typedEvent(env, { status: 'unlisted' });
+  const list = await (await eh.handleEventsList({ env, now: NOW })).json();
+  assert.equal(list.events.length, 0);
+  const one = await (await eh.handleEventGet({ env, params: { slug: 'run-rave' }, now: NOW })).json();
+  assert.equal(one.event.on_sale, true);
+  assert.equal((await typedCheckout(env, net, [{ id: 't1', quantity: 1 }])).http, 200);
+});
+
+test('unlisted: a draft is still fully hidden and unbuyable', async () => {
+  const env = newEnv(); const net = fakeNet();
+  await typedEvent(env, { status: 'draft' });
+  assert.equal((await eh.handleEventGet({ env, params: { slug: 'run-rave' }, now: NOW })).status, 404);
+  assert.equal((await typedCheckout(env, net, [{ id: 't1', quantity: 1 }])).http, 404);
 });

@@ -11,7 +11,7 @@ export async function fulfillOrder({ env, orderId, paymentId, now, fetchFn }) {
   if (!order) return { found: false };
 
   const codes = Array.from({ length: order.quantity }, () => newTicketCode());
-  await ev.markPaidAndIssueTickets(env.DB, order, paymentId, codes, now);
+  await ev.markPaidAndIssueTickets(env.DB, order, paymentId, codes, ticketTypeNames(order), now);
 
   const tickets = await ev.ticketsForOrder(env.DB, orderId);
 
@@ -35,4 +35,11 @@ export async function resendTicketEmail({ env, orderId, now, fetchFn }) {
   const result = await sendTicketEmail(env, fetchFn, { event, order, tickets });
   await ev.setEmailResult(env.DB, orderId, result.status, result.error, now);
   return { found: true, email: result.status, error: result.error };
+}
+
+/** Cheapest first, so ticket #1 (the one a member gets free) is always the cheapest type bought. */
+function ticketTypeNames(order) {
+  let items = [];
+  try { items = JSON.parse(order.items || '[]'); } catch { items = []; }
+  return items.flatMap((i) => Array(i.qty).fill(i.name));
 }

@@ -162,8 +162,8 @@
                 if (!r.ok) return outcome('bad', 'ERROR', 'Could not check this ticket', 'Check your internet and try again');
                 var d = r.data, who = d.holder_name || '';
                 var part = d.quantity > 1 ? 'Ticket ' + d.seq + ' of ' + d.quantity : '';
-                if (d.result === 'ok') { checkedIn++; counterEl.textContent = String(checkedIn); outcome('ok', 'ALLOWED', who, [part, d.member ? 'MEMBER' : ''].filter(Boolean).join(' · '), who); }
-                else if (d.result === 'already_used') outcome('bad', 'ALREADY USED', who, d.checked_in_at ? 'Checked in at ' + UB.fmtTime(d.checked_in_at) : '', who);
+                if (d.result === 'ok') { checkedIn++; counterEl.textContent = String(checkedIn); outcome('ok', 'ALLOWED', who, [d.ticket_type, part, d.member ? 'MEMBER' : ''].filter(Boolean).join(' · '), who); }
+                else if (d.result === 'already_used') outcome('bad', 'ALREADY USED', who, [d.ticket_type, d.checked_in_at ? 'Checked in at ' + UB.fmtTime(d.checked_in_at) : ''].filter(Boolean).join(' · '), who);
                 else if (d.result === 'wrong_event') outcome('warn', 'WRONG RUN', who, 'This ticket is for: ' + (d.event_title || 'another run'), who);
                 else if (d.result === 'void') outcome('bad', 'CANCELLED', who, 'This ticket was cancelled', who);
                 else outcome('bad', 'INVALID', 'Not a valid ticket', '', 'invalid');

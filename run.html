@@ -10,6 +10,21 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/ub.css">
+    <style>
+        .lp-hero { position: relative; border-radius: 20px; overflow: hidden; margin-bottom: 1.1rem; background: var(--dark-3); }
+        .lp-hero img { width: 100%; aspect-ratio: 4/3; object-fit: cover; }
+        .lp-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 30%, rgba(0,0,0,.92) 100%); }
+        .lp-hero .lp-text { position: absolute; left: 1.2rem; right: 1.2rem; bottom: 1.1rem; z-index: 2; }
+        .lp-hero h1 { margin: 0; text-shadow: 0 2px 20px rgba(0,0,0,.6); }
+        .lp-plain { margin-bottom: .6rem; }
+        .jump { display: inline-flex; margin-top: .4rem; }
+        .types { display: grid; gap: .7rem; margin-bottom: 1rem; }
+        .type { display: flex; align-items: center; justify-content: space-between; gap: .8rem; padding: .9rem 1rem; border: 1px solid var(--line); border-radius: 14px; background: var(--black); }
+        .type.on { border-color: var(--neon); box-shadow: 0 0 0 3px var(--neon-dim); }
+        .type .name { font-family: var(--font-heading); font-weight: 700; font-size: 1.05rem; }
+        .type .price { color: var(--neon); font-family: var(--font-heading); font-weight: 700; font-size: 1.25rem; }
+        .stepper button:disabled { opacity: .35; cursor: not-allowed; }
+    </style>
 </head>
 <body>
     <header class="topbar">
@@ -27,27 +42,33 @@
 
         function show() { app.textContent = ''; for (var i = 0; i < arguments.length; i++) if (arguments[i]) app.appendChild(arguments[i]); window.scrollTo(0, 0); }
         function notice(title, text) { show(el('div', { class: 'card' }, el('h2', { text: title }), el('p', { class: 'muted', text: text }), el('p', { style: 'margin-top:1rem' }, el('a', { class: 'btn ghost', href: '/', text: 'Back to site' })))); }
+        function priceText(types) {
+            var prices = types.map(function (t) { return t.price; });
+            var low = Math.min.apply(null, prices), high = Math.max.apply(null, prices);
+            if (!high) return 'Free entry';
+            return low === high ? UB.rupees(low) + ' per person' : UB.rupees(low) + ' – ' + UB.rupees(high);
+        }
 
         /* ───────── list of runs ───────── */
         function listView() {
             UB.api('/api/events').then(function (r) {
                 var events = (r.ok && r.data.events) || [];
                 if (!r.ok) return notice('Something went wrong', 'Please refresh and try again.');
-                if (events.length === 1) { location.replace('?e=' + encodeURIComponent(events[0].slug)); return; }
+                if (events.length === 1) { location.replace('/run?e=' + encodeURIComponent(events[0].slug)); return; }
                 if (!events.length) return notice('No runs on sale right now', 'New runs are announced on our Instagram @unbound_runclub. Follow along so you never miss one.');
                 var nodes = [el('span', { class: 'tag', text: 'Upcoming runs' }), el('h1', { text: 'Pick your run' })];
                 events.forEach(function (e) {
-                    nodes.push(el('a', { class: 'event-card', href: '?e=' + encodeURIComponent(e.slug) },
+                    nodes.push(el('a', { class: 'event-card', href: '/run?e=' + encodeURIComponent(e.slug) },
                         e.image_url ? el('img', { src: e.image_url, alt: '', loading: 'lazy' }) : null,
                         el('div', { class: 'body' }, el('h2', { text: e.title }),
                             el('p', { class: 'muted small', text: UB.fmtWhen(e.starts_at) + (e.location_name ? ' · ' + e.location_name : '') }),
-                            el('p', { text: e.price ? UB.rupees(e.price) : 'Free', style: 'margin-top:.4rem;color:var(--neon);font-weight:700' }))));
+                            el('p', { text: priceText(e.ticket_types), style: 'margin-top:.4rem;color:var(--neon);font-weight:700' }))));
                 });
                 show.apply(null, nodes);
-            });
+            }).catch(function () { notice('No connection', 'Check your internet and refresh.'); });
         }
 
-        /* ───────── one run + checkout ───────── */
+        /* ───────── one run: the landing page + checkout ───────── */
         function eventView(slug) {
             UB.api('/api/events/' + encodeURIComponent(slug)).then(function (r) {
                 if (r.status === 404) return notice('Run not found', 'This link may be old. Check our Instagram for the latest run.');
@@ -58,11 +79,13 @@
 
         function render(e) {
             document.title = e.title + ' | UNBOUND Run Club';
-            var qty = 1;
-            var maxQty = Math.max(1, Math.min(e.max_per_order, e.remaining === null ? e.max_per_order : e.remaining));
+            var types = e.ticket_types;
+            var counts = {};
+            types.forEach(function (t) { counts[t.id] = 0; });
+            if (types.length === 1) counts[types[0].id] = 1;
+            var cap = Math.max(1, Math.min(e.max_per_order, e.remaining === null ? e.max_per_order : e.remaining));
             var working = false;
 
-            var qtyOut = el('output', { text: '1' });
             var totalEl = el('strong'), btn = el('button', { type: 'submit', class: 'btn block' });
             var msg = el('div', { class: 'msg', role: 'alert' });
             var f = {
@@ -71,44 +94,60 @@
                 email: el('input', { class: 'input', id: 'fEmail', type: 'email', autocomplete: 'email', maxlength: '120' })
             };
             var errs = { name: el('span', { class: 'err' }), phone: el('span', { class: 'err' }), email: el('span', { class: 'err' }) };
+            var rows = {};
 
+            function count() { return types.reduce(function (n, t) { return n + counts[t.id]; }, 0); }
+            function total() { return types.reduce(function (n, t) { return n + counts[t.id] * t.price; }, 0); }
             function setMsg(text, kind) { msg.textContent = text || ''; msg.className = 'msg' + (text ? ' show ' + (kind || 'error') : ''); }
             function fieldErrors(map) { Object.keys(errs).forEach(function (k) { var t = (map && map[k]) || ''; errs[k].textContent = t; f[k].setAttribute('aria-invalid', t ? 'true' : 'false'); }); }
             function refresh() {
-                qtyOut.textContent = String(qty);
-                totalEl.textContent = e.price ? UB.rupees(qty * e.price) : 'Free';
-                btn.textContent = working ? 'Please wait…' : (e.price ? 'Pay ' + UB.rupees(qty * e.price) : 'Get my ticket');
-                btn.disabled = working || !e.on_sale;
+                var n = count();
+                types.forEach(function (t) {
+                    var r = rows[t.id];
+                    r.out.textContent = String(counts[t.id]);
+                    r.minus.disabled = counts[t.id] === 0;
+                    r.plus.disabled = n >= cap;
+                    r.box.className = 'type' + (counts[t.id] > 0 ? ' on' : '');
+                });
+                totalEl.textContent = total() ? UB.rupees(total()) : (n ? 'Free' : '₹0');
+                btn.textContent = working ? 'Please wait…' : (n === 0 ? 'Choose your tickets' : (total() ? 'Pay ' + UB.rupees(total()) : 'Get my ticket'));
+                btn.disabled = working || !e.on_sale || n === 0;
             }
 
-            var stepper = el('div', { class: 'stepper' },
-                el('button', { type: 'button', 'aria-label': 'Fewer tickets', text: '−', onclick: function () { if (qty > 1) { qty--; refresh(); } } }),
-                qtyOut,
-                el('button', { type: 'button', 'aria-label': 'More tickets', text: '+', onclick: function () { if (qty < maxQty) { qty++; refresh(); } } }));
+            var typeRows = types.map(function (t) {
+                var out = el('output', { text: '0' });
+                var minus = el('button', { type: 'button', 'aria-label': 'Fewer ' + t.name + ' tickets', text: '−', onclick: function () { if (counts[t.id] > 0) { counts[t.id]--; refresh(); } } });
+                var plus = el('button', { type: 'button', 'aria-label': 'More ' + t.name + ' tickets', text: '+', onclick: function () { if (count() < cap) { counts[t.id]++; refresh(); } } });
+                var box = el('div', { class: 'type' },
+                    el('div', null, el('div', { class: 'name', text: t.name }), el('div', { class: 'price', text: t.price ? UB.rupees(t.price) : 'Free' })),
+                    el('div', { class: 'stepper' }, minus, out, plus));
+                rows[t.id] = { out: out, minus: minus, plus: plus, box: box };
+                return box;
+            });
 
-            var form = el('form', { novalidate: 'novalidate', class: 'card', onsubmit: submit },
-                el('h2', { text: e.on_sale ? 'Get your ticket' : (e.sold_out ? 'Sold out' : 'Registration closed') }),
+            var form = el('form', { novalidate: 'novalidate', class: 'card', id: 'tickets', onsubmit: submit },
+                el('h2', { text: e.on_sale ? 'Get your tickets' : (e.sold_out ? 'Sold out' : 'Registration closed') }),
                 e.on_sale ? el('div', null,
+                    el('div', { class: 'types' }, typeRows),
                     el('div', { class: 'field' }, el('label', { for: 'fName', text: 'Full name' }), f.name, errs.name),
                     el('div', { class: 'field' }, el('label', { for: 'fPhone', text: 'Mobile number' }), el('div', { class: 'row' }, el('span', { class: 'cc', text: '+91' }), f.phone), errs.phone),
                     el('div', { class: 'field' }, el('label', { for: 'fEmail', text: 'Email (we send your ticket here)' }), f.email, errs.email),
-                    el('div', { class: 'field' }, el('label', { text: 'Tickets' }), stepper),
-                    el('p', { class: 'muted small', style: 'margin:-.3rem 0 .8rem', text: 'Monthly members: your own ticket is free. Use the mobile number you joined with.' }),
+                    el('p', { class: 'muted small', style: 'margin:-.2rem 0 .8rem', text: 'Monthly members: your own ticket is free. Use the mobile number you joined with.' }),
                     el('div', { class: 'total' }, el('span', { text: 'Total' }), totalEl),
                     msg, btn,
                     el('p', { class: 'muted small', style: 'margin-top:.8rem', text: 'Secure payment by Razorpay. The exact location is emailed to you after booking.' }))
                 : el('p', { class: 'muted', text: e.sold_out ? 'All tickets for this run are taken.' : 'Booking for this run has ended. Follow @unbound_runclub for the next one.' }));
 
-            var left = (e.remaining !== null && e.remaining <= 10 && e.remaining > 0) ? el('p', { class: 'small', style: 'color:var(--amber);margin-top:.5rem', text: 'Only ' + e.remaining + ' spot' + (e.remaining === 1 ? '' : 's') + ' left' }) : null;
+            var left = (e.remaining !== null && e.remaining <= 10 && e.remaining > 0) ? el('p', { class: 'small', style: 'color:var(--amber);margin-top:.3rem', text: 'Only ' + e.remaining + ' spot' + (e.remaining === 1 ? '' : 's') + ' left' }) : null;
 
+            var heading = [el('span', { class: 'tag', text: 'UNBOUND Run Club' }), el('h1', { text: e.title })];
             show(
-                e.image_url ? el('img', { class: 'hero-img', src: e.image_url, alt: '' }) : null,
-                el('span', { class: 'tag', text: 'UNBOUND Run Club' }),
-                el('h1', { text: e.title }),
+                e.image_url ? el('div', { class: 'lp-hero' }, el('img', { src: e.image_url, alt: '' }), el('div', { class: 'lp-text' }, heading)) : el('div', { class: 'lp-plain' }, heading),
                 el('div', { class: 'facts' },
                     el('div', { class: 'fact' }, el('span', { class: 'ico', text: '📅' }), el('div', null, el('b', { text: UB.fmtWhen(e.starts_at) }), el('span', { class: 'muted small', text: 'Indian Standard Time' }))),
                     e.location_name ? el('div', { class: 'fact' }, el('span', { class: 'ico', text: '📍' }), el('div', null, el('b', { text: e.location_name }), el('span', { class: 'muted small', text: 'Exact spot is in your ticket email' }))) : null,
-                    el('div', { class: 'fact' }, el('span', { class: 'ico', text: '🎟️' }), el('div', null, el('b', { text: e.price ? UB.rupees(e.price) + ' per person' : 'Free entry' }), left))),
+                    el('div', { class: 'fact' }, el('span', { class: 'ico', text: '🎟️' }), el('div', null, el('b', { text: priceText(types) }), left))),
+                e.on_sale ? el('a', { class: 'btn jump', href: '#tickets', text: 'Get tickets ↓' }) : null,
                 e.description ? el('p', { class: 'desc', text: e.description }) : null,
                 form);
             if (e.on_sale) refresh();
@@ -119,8 +158,10 @@
                 setMsg(''); fieldErrors(null);
                 var local = UB.validDetails(f.name.value, f.phone.value, f.email.value);
                 if (Object.keys(local).length) { fieldErrors(local); return; }
+                if (count() === 0) { setMsg('Choose at least one ticket.'); return; }
                 working = true; refresh();
-                var details = { name: f.name.value, phone: f.phone.value, email: f.email.value, quantity: qty };
+                var items = types.filter(function (t) { return counts[t.id] > 0; }).map(function (t) { return { id: t.id, quantity: counts[t.id] }; });
+                var details = { name: f.name.value, phone: f.phone.value, email: f.email.value, items: items };
 
                 UB.api('/api/events/' + encodeURIComponent(e.slug) + '/checkout', { method: 'POST', body: details }).then(function (r) {
                     var d = r.data;
@@ -160,7 +201,7 @@
             function problem(resp) {
                 show(el('div', { class: 'card' }, el('h2', { text: 'Payment received' }),
                     el('p', { class: 'muted', text: 'We could not show your ticket right now, but your payment went through. Your ticket will be emailed to you within a few minutes. If it does not arrive, message us on Instagram @unbound_runclub with this payment ID:' }),
-                    el('p', { class: 'code', style: 'font-family:ui-monospace,monospace;color:var(--neon);margin-top:.6rem', text: resp.razorpay_payment_id || '' })));
+                    el('p', { style: 'font-family:ui-monospace,monospace;color:var(--neon);margin-top:.6rem', text: resp.razorpay_payment_id || '' })));
             }
 
             function tickets(list, emailStatus, member) {
@@ -177,7 +218,7 @@
                         el('div', { class: 'muted small', text: 'Ticket ' + t.seq + ' of ' + list.length }),
                         el('img', { class: 'qr', src: '/api/tickets/' + encodeURIComponent(t.code) + '/qr.png', alt: 'QR code for ticket ' + t.code, width: '220', height: '220' }),
                         el('div', { class: 'code', text: t.code }),
-                        el('p', { style: 'margin-top:.7rem' }, el('a', { class: 'btn ghost small', href: '/ticket.html?c=' + encodeURIComponent(t.code), text: 'Open ticket & location' }))));
+                        el('p', { style: 'margin-top:.7rem' }, el('a', { class: 'btn ghost small', href: '/ticket?c=' + encodeURIComponent(t.code), text: 'Open ticket & location' }))));
                 });
                 show.apply(null, nodes);
             }

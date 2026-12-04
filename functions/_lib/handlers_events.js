@@ -15,7 +15,7 @@ const bad = (error, status = 400, extra = {}) => json({ error, ...extra }, statu
 /* ──────────────────────────── event validation (admin input) ──────────────────────────── */
 
 const SLUG = /^[a-z0-9][a-z0-9-]{2,59}$/;
-const STATUSES = ['draft', 'published', 'closed'];
+const STATUSES = ['draft', 'published', 'unlisted', 'closed']; // unlisted = on sale, but only via its direct link
 
 function parseStart(value) {
   if (typeof value === 'number' && Number.isFinite(value)) return Math.floor(value);
@@ -55,12 +55,30 @@ export function validateEvent(input, base = {}) {
   let starts_at = 'starts_at' in input ? parseStart(input.starts_at) : base.starts_at;
   if (!Number.isInteger(starts_at) || starts_at < 1_000_000_000) errors.starts_at = 'Enter a valid date and time';
 
-  // Admin works in rupees; we store paise.
+  // Admin works in rupees; we store paise. A run sells 1 to 4 ticket types (e.g. Standard 300, Basic 200).
   let price = base.price ?? 0;
-  if ('price_rupees' in input) {
+  let ticket_types = base.ticket_types ?? '[]';
+  if ('ticket_types' in input) {
+    const list = Array.isArray(input.ticket_types) ? input.ticket_types : null;
+    if (!list || list.length < 1 || list.length > 4) errors.ticket_types = 'Add 1 to 4 ticket types';
+    else {
+      const types = [];
+      let problem = '';
+      list.forEach((t, i) => {
+        const name = String(t?.name ?? '').trim();
+        const raw = t?.price_rupees;
+        const rupees = (raw === null || raw === undefined || String(raw).trim() === '') ? NaN : Number(raw); // empty is NOT free
+        if (!name || name.length > 40) problem = 'Each ticket needs a name (up to 40 letters)';
+        else if (!Number.isFinite(rupees) || rupees < 0 || rupees > 50000) problem = 'Each price must be from 0 to 50000';
+        else types.push({ id: `t${i + 1}`, name, price: Math.round(rupees * 100) });
+      });
+      if (problem) errors.ticket_types = problem;
+      else { ticket_types = JSON.stringify(types); price = Math.min(...types.map((t) => t.price)); }
+    }
+  } else if ('price_rupees' in input) {
     const rupees = Number(input.price_rupees);
     if (!Number.isFinite(rupees) || rupees < 0 || rupees > 50000) errors.price_rupees = 'Enter 0 to 50000';
-    else price = Math.round(rupees * 100);
+    else { price = Math.round(rupees * 100); ticket_types = '[]'; }
   }
 
   const int = (k, def, min, max) => {
@@ -78,23 +96,31 @@ export function validateEvent(input, base = {}) {
   return {
     ok: true,
     value: { slug, title, description, image_url: image || null, location_name, location_address,
-      map_url: map || null, starts_at, price, capacity, max_per_order, status },
+      map_url: map || null, starts_at, price, ticket_types, capacity, max_per_order, status },
   };
 }
 
 /* ───────────────────────────────────── public views ───────────────────────────────────── */
 
+const typeView = (t) => ({ id: t.id, name: t.name, price: t.price, price_rupees: t.price / 100 });
+const lowestPrice = (types) => Math.min(...types.map((t) => t.price));
+
 async function publicEvent(env, e, now) {
   const taken = await ev.seatsTaken(env.DB, e.slug, now);
   const remaining = e.capacity > 0 ? Math.max(0, e.capacity - taken) : null;
+  const types = ev.effectiveTypes(e);
   return {
     slug: e.slug, title: e.title, description: e.description, image_url: e.image_url,
     location_name: e.location_name,            // exact address and map link stay private until purchase
-    starts_at: e.starts_at, price: e.price, price_rupees: e.price / 100,
+    starts_at: e.starts_at, ticket_types: types.map(typeView),
+    price: lowestPrice(types), price_rupees: lowestPrice(types) / 100,
     max_per_order: e.max_per_order, remaining, sold_out: remaining === 0,
-    on_sale: e.status === 'published' && now < e.starts_at && remaining !== 0,
+    on_sale: ['published', 'unlisted'].includes(e.status) && now < e.starts_at && remaining !== 0,
   };
 }
+
+/** What the admin screens see: the same event, with ticket types spelled out in rupees. */
+const adminView = (e) => ({ ...e, price_rupees: e.price / 100, ticket_types: ev.effectiveTypes(e).map(typeView) });
 
 export async function handleEventsList({ env, now = nowSeconds() }) {
   const events = await ev.listPublishedEvents(env.DB, now);
@@ -124,8 +150,21 @@ export async function handleCheckout({ request, env, params, fetchFn = fetch, no
   if (!parsed.ok) return bad('Please check your details', 400, { fields: parsed.errors });
   const { name, email, phone } = parsed.value;
 
-  const quantity = Number(body.quantity ?? 1);
-  if (!Number.isInteger(quantity) || quantity < 1 || quantity > e.max_per_order) {
+  // What they want: a list of {id, quantity} per ticket type (or a plain `quantity` of the first type).
+  const types = ev.effectiveTypes(e);
+  const byId = new Map(types.map((t) => [t.id, t]));
+  const wanted = Array.isArray(body.items) ? body.items : [{ id: types[0].id, quantity: body.quantity ?? 1 }];
+  const picked = new Map();
+  for (const it of wanted) {
+    const type = byId.get(String(it?.id));
+    const qty = Number(it?.quantity ?? 0);
+    if (!type || !Number.isInteger(qty) || qty < 0) return bad('Please choose your tickets again.', 400, { fields: { quantity: 'Invalid selection' } });
+    if (qty > 0) picked.set(type.id, (picked.get(type.id) || 0) + qty);
+  }
+  const items = [...picked].map(([id, qty]) => ({ id, name: byId.get(id).name, price: byId.get(id).price, qty }))
+    .sort((a, b) => a.price - b.price);               // cheapest first: ticket #1 is the one a member gets free
+  const quantity = items.reduce((n, i) => n + i.qty, 0);
+  if (quantity < 1 || quantity > e.max_per_order) {
     return bad(`You can book 1 to ${e.max_per_order} tickets at a time.`, 400, { fields: { quantity: `Choose 1 to ${e.max_per_order}` } });
   }
 
@@ -141,9 +180,12 @@ export async function handleCheckout({ request, env, params, fetchFn = fetch, no
   const isMember = !!memberRow && hasAccess(memberRow.access_until, now);
   const memberFree = isMember && !(await ev.memberFreeTaken(env.DB, e.slug, phone, now));
 
-  const payable = quantity - (memberFree ? 1 : 0);
-  const amount = payable * e.price;
-  const order = { event_slug: e.slug, buyer_name: name, buyer_email: email, buyer_phone: phone, quantity, amount, member_free: memberFree };
+  const gross = items.reduce((sum, i) => sum + i.qty * i.price, 0);
+  const amount = gross - (memberFree ? items[0].price : 0);   // the member's own ticket is the cheapest one chosen
+  const order = {
+    event_slug: e.slug, buyer_name: name, buyer_email: email, buyer_phone: phone, quantity, amount,
+    member_free: memberFree, items: JSON.stringify(items),
+  };
 
   // Nothing to pay (free run, or the member's own ticket): issue tickets straight away.
   if (amount === 0) {
@@ -201,7 +243,7 @@ export async function handleTicketGet({ env, params }) {
   const t = code && (await ev.getTicketDetail(env.DB, code));
   if (!t) return bad('Ticket not found', 404);
   return json({
-    code: t.code, seq: t.seq, quantity: t.quantity, status: t.status, holder_name: t.holder_name,
+    code: t.code, seq: t.seq, quantity: t.quantity, status: t.status, holder_name: t.holder_name, ticket_type: t.type_name,
     event: { title: t.title, starts_at: t.starts_at, image_url: t.image_url, location_name: t.location_name,
       location_address: t.location_address, map_url: t.map_url },
   });
@@ -224,7 +266,7 @@ export async function handleAdminEventsList({ request, env }) {
   env = cleanEnv(env);
   if (!isAdmin(request, env)) return unauthorized();
   const events = await ev.listAllEvents(env.DB);
-  const withStats = await Promise.all(events.map(async (e) => ({ ...e, price_rupees: e.price / 100, stats: await ev.eventStats(env.DB, e.slug) })));
+  const withStats = await Promise.all(events.map(async (e) => ({ ...adminView(e), stats: await ev.eventStats(env.DB, e.slug) })));
   return json({ events: withStats });
 }
 
@@ -249,7 +291,7 @@ export async function handleAdminEventSave({ request, env, params, now = nowSeco
     await ev.updateEvent(env.DB, checked.value, now);
   }
   const saved = await ev.getEvent(env.DB, checked.value.slug);
-  return json({ event: { ...saved, price_rupees: saved.price / 100 } }, creating ? 201 : 200);
+  return json({ event: adminView(saved) }, creating ? 201 : 200);
 }
 
 export async function handleAdminAttendees({ request, env, params }) {
@@ -261,7 +303,7 @@ export async function handleAdminAttendees({ request, env, params }) {
   const rows = await ev.attendees(env.DB, slug);
   const url = new URL(request.url);
   if (url.searchParams.get('format') === 'csv') {
-    const cols = ['code', 'holder_name', 'status', 'checked_in_at', 'buyer_name', 'buyer_phone', 'buyer_email', 'member_free', 'amount', 'email_status'];
+    const cols = ['code', 'holder_name', 'type_name', 'status', 'checked_in_at', 'buyer_name', 'buyer_phone', 'buyer_email', 'member_free', 'amount', 'email_status'];
     const lines = [cols.join(',')].concat(rows.map((r) => cols.map((c) => csvCell(c === 'checked_in_at' && r[c] ? new Date(r[c] * 1000).toISOString() : r[c])).join(',')));
     return new Response(lines.join('\n'), { headers: { 'content-type': 'text/csv; charset=utf-8', 'cache-control': 'no-store' } });
   }
@@ -302,7 +344,7 @@ export async function handleAdminScan({ request, env, now = nowSeconds() }) {
     else result = t.status; // 'void'
   }
   return json({
-    result, holder_name: t.holder_name, seq: t.seq, quantity: t.quantity, member: !!t.member_free && t.seq === 1,
+    result, holder_name: t.holder_name, ticket_type: t.type_name, seq: t.seq, quantity: t.quantity, member: !!t.member_free && t.seq === 1,
     event_title: t.title, checked_in_at: t.checked_in_at,
   });
 }
