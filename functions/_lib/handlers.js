@@ -1,4 +1,4 @@
-import { json, readJson, validateMember, normalizePhone, timingSafeEqual, nowSeconds } from './util.js';
+import { json, readJson, validateMember, normalizePhone, timingSafeEqual, nowSeconds, cleanEnv } from './util.js';
 import * as rzp from './razorpay.js';
 import * as db from './db.js';
 import { planWebhookEvent, hasAccess, inactiveReason } from './membership.js';
@@ -12,6 +12,7 @@ const payConfigured = (env) =>
 /* ───────────────────────── POST /api/subscribe ───────────────────────── */
 
 export async function handleSubscribe({ request, env, fetchFn = fetch, now = nowSeconds() }) {
+  env = cleanEnv(env);
   if (!payConfigured(env)) return json({ error: 'Memberships are not available right now.' }, 503);
 
   let body;
@@ -56,6 +57,7 @@ export async function handleSubscribe({ request, env, fetchFn = fetch, now = now
 // access is only recorded if Razorpay itself confirms the charge.
 
 export async function handleVerify({ request, env, fetchFn = fetch, now = nowSeconds() }) {
+  env = cleanEnv(env);
   if (!payConfigured(env)) return json({ error: 'Memberships are not available right now.' }, 503);
 
   let body;
@@ -105,6 +107,7 @@ export async function handleStatus({ request, env, now = nowSeconds() }) {
 /* ─────────────────────────── POST /api/webhook ───────────────────────── */
 
 export async function handleWebhook({ request, env, now = nowSeconds() }) {
+  env = cleanEnv(env);
   if (!env.RAZORPAY_WEBHOOK_SECRET || !env.DB) return json({ error: 'Webhook not configured' }, 503);
 
   const raw = await request.text(); // must be the exact bytes Razorpay signed
@@ -184,6 +187,7 @@ function csvCell(value) {
 }
 
 export async function handleAdminMembers({ request, env, now = nowSeconds() }) {
+  env = cleanEnv(env);
   if (!isAdmin(request, env)) return json({ error: 'Unauthorized' }, 401);
 
   const url = new URL(request.url);
@@ -209,6 +213,7 @@ export async function handleAdminMembers({ request, env, now = nowSeconds() }) {
 }
 
 export async function handleAdminLookup({ request, env, now = nowSeconds() }) {
+  env = cleanEnv(env);
   if (!isAdmin(request, env)) return json({ error: 'Unauthorized' }, 401);
 
   const phone = normalizePhone(new URL(request.url).searchParams.get('phone'));

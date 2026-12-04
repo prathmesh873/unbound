@@ -64,3 +64,20 @@ export function timingSafeEqual(a, b) {
 }
 
 export const nowSeconds = () => Math.floor(Date.now() / 1000);
+
+const TRIMMED_SETTINGS = [
+  'RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET', 'RAZORPAY_PLAN_ID',
+  'RAZORPAY_WEBHOOK_SECRET', 'ADMIN_TOKEN', 'SUBSCRIPTION_TOTAL_COUNT',
+];
+
+/**
+ * Pasting into a dashboard box often adds a trailing space or newline, which makes
+ * a key silently wrong. Trim our settings once so that can never break payments.
+ */
+export function cleanEnv(env) {
+  const out = Object.create(env);
+  for (const name of TRIMMED_SETTINGS) {
+    if (typeof env[name] === 'string') out[name] = env[name].trim();
+  }
+  return out;
+}

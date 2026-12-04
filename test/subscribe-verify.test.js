@@ -220,3 +220,33 @@ test('status: reports only status and active, and validates the id', async () =>
   assert.equal((await status(env, 'garbage')).http, 400);
   assert.equal((await status(env, "sub_x'%20OR%201=1")).http, 400);
 });
+
+/* ───────────── pasted settings with stray spaces/newlines must still work ───────────── */
+
+test('settings pasted with trailing spaces or newlines are trimmed and still work', async () => {
+  const padded = {};
+  for (const k of Object.keys(SECRETS)) padded[k] = `\n${SECRETS[k]} \n`;
+  const env = makeEnv(padded);
+  const rz = fakeRazorpay();
+
+  const out = await enroll(env, handlers, rz);
+  assert.equal(out.status, 200);
+  assert.equal(out.key_id, SECRETS.RAZORPAY_KEY_ID);                 // trimmed in the response too
+  assert.equal(rz.calls[0].body.plan_id, SECRETS.RAZORPAY_PLAN_ID);  // plan id trimmed
+  assert.equal(rz.calls[0].auth, `Basic ${btoa(`${SECRETS.RAZORPAY_KEY_ID}:${SECRETS.RAZORPAY_KEY_SECRET}`)}`);
+
+  const verified = await handlers.handleVerify({
+    request: jsonRequest('https://x/api/verify', await signedCheckout(out.subscription_id)),
+    env, fetchFn: rz, now: NOW,
+  });
+  assert.equal(verified.status, 200);                                 // checkout signature uses trimmed secret
+
+  const hook = await handlers.handleWebhook({ request: await webhookRequest(charged(out.subscription_id)), env, now: NOW });
+  assert.equal(hook.status, 200);                                     // webhook signature uses trimmed secret
+
+  const admin = await handlers.handleAdminMembers({
+    request: new Request('https://x/api/admin/members', { headers: { authorization: `Bearer ${SECRETS.ADMIN_TOKEN}` } }),
+    env, now: NOW,
+  });
+  assert.equal(admin.status, 200);                                    // admin token trimmed
+});
