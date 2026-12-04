@@ -30,7 +30,9 @@ export async function fulfillOrder({ env, orderId, paymentId, now, fetchFn }) {
 export async function resendTicketEmail({ env, orderId, now, fetchFn }) {
   const order = await ev.getOrder(env.DB, orderId);
   if (!order || order.status !== 'paid') return { found: false };
-  const tickets = await ev.ticketsForOrder(env.DB, orderId);
+  // Never email a QR that no longer works: leave cancelled tickets out.
+  const tickets = (await ev.ticketsForOrder(env.DB, orderId)).filter((t) => t.status !== 'void');
+  if (!tickets.length) return { found: true, email: 'skipped', error: 'All tickets in this order are cancelled' };
   const event = await ev.getEvent(env.DB, order.event_slug);
   const result = await sendTicketEmail(env, fetchFn, { event, order, tickets });
   await ev.setEmailResult(env.DB, orderId, result.status, result.error, now);

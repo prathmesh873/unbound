@@ -23,7 +23,7 @@
     (function () {
         'use strict';
         var el = UB.el, app = document.getElementById('app'), logoutLink = document.getElementById('logout');
-        var panelEditor, panelAttendees, listBox;
+        var panelEditor, panelAttendees, stuckBox, logBox, pendingFlash = null;
 
         function token() { return UB.getToken(); }
         function show() { app.textContent = ''; for (var i = 0; i < arguments.length; i++) if (arguments[i]) app.appendChild(arguments[i]); }
@@ -54,7 +54,7 @@
 
         /* ───────── events list ───────── */
         function home(events) {
-            panelEditor = el('div'); panelAttendees = el('div');
+            panelEditor = el('div'); panelAttendees = el('div'); stuckBox = el('div'); logBox = el('div');
             var rows = events.map(function (e) {
                 var cap = e.capacity ? e.stats.tickets + ' / ' + e.capacity : String(e.stats.tickets);
                 return el('tr', null,
@@ -71,16 +71,21 @@
                         el('a', { class: 'btn small ghost', href: '/scan.html?e=' + encodeURIComponent(e.slug), text: 'Scan' }), ' ',
                         el('a', { class: 'btn small ghost', href: '/run.html?e=' + encodeURIComponent(e.slug), target: '_blank', rel: 'noopener', text: 'View' })));
             });
-            show(el('span', { class: 'tag', text: 'Admin' }), el('h1', { text: 'Runs & tickets' }),
+            var flashNode = null;
+            if (pendingFlash) { flashNode = el('div', { class: 'msg show ' + pendingFlash.kind, role: 'status', text: pendingFlash.text }); pendingFlash = null; }
+            show(el('span', { class: 'tag', text: 'Admin' }), el('h1', { text: 'Runs & tickets' }), flashNode,
                 el('div', { class: 'card' },
                     el('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap' },
                         el('h2', { text: 'Your runs', style: 'margin:0' }),
-                        el('button', { class: 'btn small', type: 'button', text: '+ New run', onclick: function () { editor(null); } })),
+                        el('span', null,
+                            el('button', { class: 'btn small ghost', type: 'button', text: 'Activity log', onclick: showLog }), ' ',
+                            el('button', { class: 'btn small', type: 'button', text: '+ New run', onclick: function () { editor(null); } }))),
                     events.length ? el('div', { class: 'scroll-x', style: 'margin-top:.8rem' }, el('table', { class: 'tbl' },
                         el('thead', null, el('tr', null, ['Run', 'When', 'Status', 'Price', 'Tickets', 'In', 'Paid', ''].map(function (h) { return el('th', { text: h }); }))),
                         el('tbody', null, rows)))
                     : el('p', { class: 'muted', style: 'margin-top:.8rem', text: 'No runs yet. Click "New run" to create your first one.' })),
-                panelEditor, panelAttendees);
+                stuckBox, panelEditor, panelAttendees, logBox);
+            loadStuck();
         }
 
         /* ───────── create / edit a run ───────── */
@@ -204,56 +209,295 @@
             }
         }
 
-        /* ───────── attendees ───────── */
+        /* ───────── shared helpers ───────── */
+        function enc(x) { return encodeURIComponent(x); }
+        function post(path, body) { return UB.api(path, { method: 'POST', token: token(), body: body === undefined ? {} : body }); }
+        function expired(r) { if (r.status === 401) { UB.setToken(''); login('Session expired. Sign in again.'); return true; } return false; }
+        function badge(text, cls) { return el('span', { class: 'badge ' + (cls || text), text: text }); }
+        function fmtDay(ts) { return ts ? UB.fmtWhen(ts) : ''; }
+
+        /* ───────── payments to check ("paid but no ticket") ───────── */
+        function loadStuck() {
+            UB.api('/api/admin/orders/stuck', { token: token() }).then(function (r) {
+                stuckBox.textContent = '';
+                if (!r.ok || !r.data.orders || !r.data.orders.length) return;
+                var note = el('div', { class: 'msg', role: 'status' });
+                stuckBox.appendChild(el('div', { class: 'card' },
+                    el('h2', { text: 'Payments to check (' + r.data.orders.length + ')' }),
+                    el('p', { class: 'muted small', text: 'These people started paying but we never got confirmation. If a customer says they paid and has no ticket, click "Check payment": we ask Razorpay and issue the ticket if the money arrived.' }),
+                    note,
+                    el('div', { class: 'scroll-x' }, el('table', { class: 'tbl' },
+                        el('thead', null, el('tr', null, ['Started', 'Run', 'Name', 'Phone', 'Amount', ''].map(function (h) { return el('th', { text: h }); }))),
+                        el('tbody', null, r.data.orders.map(function (o) {
+                            return el('tr', null, el('td', { text: fmtDay(o.created_at) }), el('td', { text: o.title }), el('td', { text: o.buyer_name }), el('td', { text: o.buyer_phone }),
+                                el('td', { text: money(o.amount) }),
+                                el('td', null, el('button', { class: 'btn small ghost', type: 'button', text: 'Check payment', onclick: function () { checkPayment(o.id, note); } })));
+                        }))))));
+            });
+        }
+        function checkPayment(orderId, note, done) {
+            note.className = 'msg show info'; note.textContent = 'Asking Razorpay…';
+            post('/api/admin/orders/' + enc(orderId) + '/reconcile').then(function (r) {
+                if (expired(r)) return;
+                if (!r.ok) { note.className = 'msg show error'; note.textContent = (r.data.error || 'Failed') + (r.data.detail ? ' (' + r.data.detail + ')' : ''); return; }
+                if (r.data.paid) { pendingFlash = { kind: 'ok', text: r.data.already ? 'That order was already confirmed.' : 'Payment confirmed with Razorpay. ' + r.data.tickets + ' ticket(s) issued' + (r.data.email === 'sent' ? ' and emailed.' : '. Email: ' + r.data.email + '.') }; start(); }
+                else { note.className = 'msg show error'; note.textContent = 'Razorpay has no successful payment for this order (' + (r.data.payments.length ? r.data.payments.join(', ') : 'no attempts') + '). Nothing was issued.'; }
+            });
+        }
+
+        /* ───────── activity log ───────── */
+        function showLog() {
+            logBox.textContent = '';
+            UB.api('/api/admin/log', { token: token() }).then(function (r) {
+                if (expired(r)) return;
+                var items = (r.data && r.data.log) || [];
+                logBox.appendChild(el('div', { class: 'card' }, el('h2', { text: 'Activity log' }),
+                    items.length ? el('div', { class: 'scroll-x' }, el('table', { class: 'tbl' },
+                        el('thead', null, el('tr', null, ['When', 'What', 'Who/which', 'Details'].map(function (h) { return el('th', { text: h }); }))),
+                        el('tbody', null, items.map(function (i) { return el('tr', null, el('td', { text: fmtDay(i.at) }), el('td', { text: i.action }), el('td', { text: i.target || '' }), el('td', { text: i.detail || '' })); }))))
+                    : el('p', { class: 'muted', text: 'Nothing yet.' })));
+                logBox.scrollIntoView({ behavior: 'smooth' });
+            });
+        }
+
+        /* ───────── attendees: tick people, act on them ───────── */
         function attendees(ev) {
             panelEditor.textContent = ''; panelAttendees.textContent = '';
-            var box = el('div', { class: 'card' }, el('div', { class: 'spinner' }));
-            panelAttendees.appendChild(box);
-            box.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            UB.api('/api/admin/events/' + encodeURIComponent(ev.slug) + '/attendees', { token: token() }).then(function (r) {
-                if (!r.ok) { box.textContent = ''; box.appendChild(el('p', { class: 'muted', text: 'Could not load attendees.' })); return; }
-                var s = r.data.stats, list = r.data.attendees;
-                var note = el('div', { class: 'msg', role: 'status' });
-                var rows = list.map(function (a) {
-                    return el('tr', null,
-                        el('td', null, el('b', { text: a.holder_name }), a.member_free && a.seq === 1 ? ' ' : null, a.member_free && a.seq === 1 ? el('span', { class: 'badge member', text: 'member' }) : null,
-                            el('div', { class: 'muted small', text: 'Ticket ' + a.seq + ' of ' + a.quantity })),
-                        el('td', { text: a.buyer_phone }),
-                        el('td', { text: a.buyer_email, style: 'word-break:break-all' }),
-                        el('td', null, el('span', { class: 'badge ' + a.status, text: a.status === 'used' ? 'checked in' : a.status })),
-                        el('td', null, el('span', { class: 'badge ' + a.email_status, text: a.email_status }),
-                            a.seq === 1 && a.email_status !== 'sent' ? el('div', null, el('button', { class: 'btn small ghost', type: 'button', style: 'margin-top:.3rem', text: 'Resend email', onclick: function () { resend(a.order_id, note); } })) : null));
-                });
-                box.textContent = '';
-                box.appendChild(el('div', { style: 'display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center' },
+            var st = { rows: [], stats: null, picked: {}, q: '', status: 'all' };
+            var note = el('div', { class: 'msg', role: 'status' });
+            function say(text, kind) { note.textContent = text || ''; note.className = 'msg' + (text ? ' show ' + (kind || 'info') : ''); }
+
+            var statsBox = el('div'), formBox = el('div'), bulkBar = el('div'), tableBox = el('div');
+            var search = el('input', { class: 'input', type: 'search', placeholder: 'Search name, phone, email or code', 'aria-label': 'Search attendees' });
+            var filter = el('select', { class: 'input', 'aria-label': 'Filter by status' },
+                el('option', { value: 'all', text: 'All tickets' }), el('option', { value: 'valid', text: 'Not checked in' }),
+                el('option', { value: 'used', text: 'Checked in' }), el('option', { value: 'void', text: 'Cancelled' }));
+            search.addEventListener('input', function () { st.q = search.value.trim().toLowerCase(); renderTable(); });
+            filter.addEventListener('change', function () { st.status = filter.value; renderTable(); });
+
+            var card = el('div', { class: 'card' },
+                el('div', { style: 'display:flex;justify-content:space-between;gap:.6rem;flex-wrap:wrap;align-items:center' },
                     el('h2', { text: 'Attendees: ' + ev.title, style: 'margin:0' }),
-                    el('button', { class: 'btn small ghost', type: 'button', text: 'Download CSV', onclick: function () { csv(ev.slug, note); } })));
-                box.appendChild(el('div', { class: 'grid2', style: 'margin-top:.8rem' },
-                    el('div', { class: 'ticket', style: 'margin:0' }, el('div', { class: 'muted small', text: 'Tickets sold' }), el('div', { class: 'big', style: 'font-size:1.8rem;font-family:var(--font-heading);color:var(--neon)', text: String(s.tickets) })),
-                    el('div', { class: 'ticket', style: 'margin:0' }, el('div', { class: 'muted small', text: 'Checked in / Revenue' }), el('div', { style: 'font-size:1.8rem;font-family:var(--font-heading);color:var(--neon)', text: s.checked_in + ' / ' + money(s.revenue) }))));
-                box.appendChild(note);
-                box.appendChild(list.length ? el('div', { class: 'scroll-x' }, el('table', { class: 'tbl' }, el('thead', null, el('tr', null, ['Name', 'Phone', 'Email', 'Ticket', 'Email sent'].map(function (h) { return el('th', { text: h }); }))), el('tbody', null, rows)))
-                    : el('p', { class: 'muted', style: 'margin-top:.8rem', text: 'No tickets yet.' }));
-            });
+                    el('span', { style: 'display:flex;gap:.4rem;flex-wrap:wrap' },
+                        el('button', { class: 'btn small', type: 'button', text: '+ Add ticket', onclick: function () { addForm(); } }),
+                        el('button', { class: 'btn small ghost', type: 'button', text: 'Message everyone', onclick: function () { messageForm(null); } }),
+                        el('button', { class: 'btn small ghost', type: 'button', text: 'Download CSV', onclick: function () { csv(ev.slug, say); } }),
+                        el('button', { class: 'btn small ghost', type: 'button', text: 'Refresh', onclick: load }))),
+                statsBox, note, formBox,
+                el('div', { class: 'row', style: 'margin:.8rem 0 .4rem' }, search, filter),
+                bulkBar, tableBox);
+            panelAttendees.appendChild(card);
+            card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+            function load() {
+                return UB.api('/api/admin/events/' + enc(ev.slug) + '/attendees', { token: token() }).then(function (r) {
+                    if (expired(r)) return;
+                    if (!r.ok) { say('Could not load attendees.', 'error'); return; }
+                    st.rows = r.data.attendees; st.stats = r.data.stats;
+                    var alive = {}; st.rows.forEach(function (a) { alive[a.code] = true; });
+                    Object.keys(st.picked).forEach(function (c) { if (!alive[c]) delete st.picked[c]; });
+                    renderStats(); renderTable();
+                });
+            }
+            function renderStats() {
+                statsBox.textContent = '';
+                var s2 = st.stats;
+                statsBox.appendChild(el('div', { class: 'grid2', style: 'margin:.8rem 0' },
+                    el('div', { class: 'ticket', style: 'margin:0' }, el('div', { class: 'muted small', text: 'Tickets (not cancelled)' }), el('div', { style: 'font-size:1.8rem;font-family:var(--font-heading);color:var(--neon)', text: String(s2.tickets) })),
+                    el('div', { class: 'ticket', style: 'margin:0' }, el('div', { class: 'muted small', text: 'Checked in / Revenue' }), el('div', { style: 'font-size:1.8rem;font-family:var(--font-heading);color:var(--neon)', text: s2.checked_in + ' / ' + money(s2.revenue) }))));
+            }
+            function visible() {
+                return st.rows.filter(function (a) {
+                    if (st.status !== 'all' && a.status !== st.status) return false;
+                    if (!st.q) return true;
+                    return [a.holder_name, a.buyer_name, a.buyer_phone, a.buyer_email, a.code].join(' ').toLowerCase().indexOf(st.q) !== -1;
+                });
+            }
+            function pickedRows() { return st.rows.filter(function (a) { return st.picked[a.code]; }); }
+
+            function renderBulk() {
+                bulkBar.textContent = '';
+                var n = pickedRows().length;
+                if (!n) return;
+                bulkBar.appendChild(el('div', { class: 'ticket', style: 'margin:.4rem 0;text-align:left;display:flex;gap:.5rem;flex-wrap:wrap;align-items:center' },
+                    el('b', { text: n + ' selected' }),
+                    el('button', { class: 'btn small', type: 'button', text: 'Resend email', onclick: bulkResend }),
+                    el('button', { class: 'btn small ghost', type: 'button', text: 'Message selected', onclick: function () { messageForm(uniqueOrders(pickedRows())); } }),
+                    el('button', { class: 'btn small danger', type: 'button', text: 'Cancel tickets', onclick: bulkCancel }),
+                    el('button', { class: 'btn small ghost', type: 'button', text: 'Clear', onclick: function () { st.picked = {}; renderTable(); } })));
+            }
+            function uniqueOrders(list) { var seen = {}, out = []; list.forEach(function (a) { if (!seen[a.order_id]) { seen[a.order_id] = 1; out.push(a.order_id); } }); return out; }
+
+            function renderTable() {
+                renderBulk();
+                tableBox.textContent = '';
+                var list = visible();
+                if (!list.length) { tableBox.appendChild(el('p', { class: 'muted', text: st.rows.length ? 'Nobody matches that search.' : 'No tickets yet.' })); return; }
+                var all = el('input', { type: 'checkbox', 'aria-label': 'Select everyone shown' });
+                all.checked = list.every(function (a) { return st.picked[a.code]; });
+                all.addEventListener('change', function () { list.forEach(function (a) { if (all.checked) st.picked[a.code] = true; else delete st.picked[a.code]; }); renderTable(); });
+                var body = list.map(function (a) {
+                    var box = el('input', { type: 'checkbox', 'aria-label': 'Select ' + a.holder_name });
+                    box.checked = !!st.picked[a.code];
+                    box.addEventListener('change', function () { if (box.checked) st.picked[a.code] = true; else delete st.picked[a.code]; renderBulk(); });
+                    var tags = [badge(a.status === 'used' ? 'checked in' : (a.status === 'void' ? 'cancelled' : 'valid'), a.status === 'used' ? 'used' : a.status)];
+                    if (a.member_free && a.seq === 1) tags.push(badge('member', 'member'));
+                    if (a.source === 'manual') tags.push(badge('added by hand', 'draft'));
+                    return el('tr', null,
+                        el('td', null, box),
+                        el('td', null, el('b', { text: a.holder_name }), el('div', { class: 'muted small', text: [a.type_name, 'Ticket ' + a.seq + ' of ' + a.quantity].filter(Boolean).join(' · ') }),
+                            a.status === 'void' && a.void_reason ? el('div', { class: 'muted small', text: 'Reason: ' + a.void_reason }) : null,
+                            a.note ? el('div', { class: 'muted small', text: 'Note: ' + a.note }) : null),
+                        el('td', { text: a.buyer_phone }),
+                        el('td', { style: 'word-break:break-all' }, a.buyer_email, ' ', el('button', { class: 'btn small ghost', type: 'button', style: 'min-height:28px;padding:0 .6rem;white-space:nowrap;margin-top:.2rem', text: 'Edit', 'aria-label': 'Fix email for ' + a.holder_name, onclick: function () { fixEmail(a); } })),
+                        el('td', null, el('div', { style: 'display:flex;gap:.3rem;flex-wrap:wrap' }, tags), el('div', { class: 'muted small', style: 'margin-top:.2rem', text: a.checked_in_at ? 'In at ' + UB.fmtTime(a.checked_in_at) : '' })),
+                        el('td', null, badge(a.email_status), a.email_status === 'failed' || a.email_status === 'skipped' ? el('div', { class: 'muted small', text: 'not delivered' }) : null),
+                        el('td', { style: 'white-space:nowrap' }, rowButtons(a)));
+                });
+                tableBox.appendChild(el('div', { class: 'scroll-x' }, el('table', { class: 'tbl' },
+                    el('thead', null, el('tr', null, [el('th', null, all), el('th', { text: 'Ticket holder' }), el('th', { text: 'Phone' }), el('th', { text: 'Buyer email' }), el('th', { text: 'Status' }), el('th', { text: 'Email' }), el('th', { text: 'Actions' })])),
+                    el('tbody', null, body))));
+            }
+
+            function rowButtons(a) {
+                var b = [];
+                function btn(text, fn, cls) { b.push(el('button', { class: 'btn small ' + (cls || 'ghost'), type: 'button', style: 'margin:0 .25rem .25rem 0', text: text, onclick: fn })); }
+                if (a.status === 'valid') { btn('Check in', function () { ticketAct(a, 'checkin', {}, 'Checked in ' + a.holder_name + '.'); }); }
+                if (a.status === 'used') { btn('Undo check-in', function () { if (confirm('Undo the check-in for ' + a.holder_name + '?')) ticketAct(a, 'undo-checkin', {}, 'Check-in undone.'); }); }
+                if (a.status === 'void') { btn('Restore', function () { ticketAct(a, 'restore', {}, 'Ticket restored.'); }); }
+                if (a.status === 'valid') { btn('Cancel', function () { cancelOne(a); }, 'danger'); }
+                btn('Resend', function () { resendOrders([a.order_id]); });
+                btn('Rename', function () { var n = prompt('Name on this ticket:', a.holder_name); if (n && n.trim() !== a.holder_name) ticketAct(a, 'rename', { holder_name: n }, 'Name changed.'); });
+                return b;
+            }
+
+            function ticketAct(a, action, body, okText) {
+                say('Working…');
+                return post('/api/admin/tickets/' + enc(a.code) + '/' + action, body).then(function (r) {
+                    if (expired(r)) return;
+                    if (!r.ok) { say(r.data.error || 'That did not work.', 'error'); return; }
+                    say(okText, 'ok'); return load();
+                });
+            }
+            function cancelOne(a) {
+                if (!confirm('Cancel the ticket for ' + a.holder_name + '? Their QR will stop working and the seat is freed.')) return;
+                var reason = prompt('Reason (optional, shown only to you and in the cancel email):', '') || '';
+                var notify = confirm('Also email ' + a.buyer_email + ' to tell them it was cancelled?');
+                ticketAct(a, 'cancel', { reason: reason, notify: notify }, 'Ticket cancelled.' + (notify ? ' Email sent.' : ''));
+            }
+            function bulkCancel() {
+                var targets = pickedRows().filter(function (a) { return a.status === 'valid'; });
+                var skipped = pickedRows().length - targets.length;
+                if (!targets.length) { say('None of the selected tickets can be cancelled (already checked in or cancelled).', 'error'); return; }
+                if (!confirm('Cancel ' + targets.length + ' ticket(s)? Their QR codes will stop working.' + (skipped ? ' (' + skipped + ' selected ticket(s) are skipped: already checked in or cancelled.)' : ''))) return;
+                var reason = prompt('Reason (optional):', '') || '';
+                var notify = confirm('Also email each buyer to tell them?');
+                say('Cancelling…');
+                var done = 0, failed = 0;
+                targets.reduce(function (chain, a) {
+                    return chain.then(function () { return post('/api/admin/tickets/' + enc(a.code) + '/cancel', { reason: reason, notify: notify }).then(function (r) { if (r.ok) done++; else failed++; }); });
+                }, Promise.resolve()).then(function () { st.picked = {}; say(done + ' cancelled' + (failed ? ', ' + failed + ' failed' : '') + '.', failed ? 'error' : 'ok'); load(); });
+            }
+
+            function fixEmail(a) {
+                var e = prompt('Correct email for ' + a.buyer_name + ' (this changes it for the whole order):', a.buyer_email);
+                if (!e || e.trim().toLowerCase() === a.buyer_email.toLowerCase()) return;
+                say('Saving…');
+                post('/api/admin/orders/' + enc(a.order_id) + '/update', { buyer_email: e }).then(function (r) {
+                    if (expired(r)) return;
+                    if (!r.ok) { say((r.data.fields && r.data.fields.email) || r.data.error || 'Not saved.', 'error'); return; }
+                    load().then(function () { if (confirm('Email updated to ' + r.data.buyer_email + '. Send the ticket there now?')) resendOrders([a.order_id]); else say('Email updated.', 'ok'); });
+                });
+            }
+
+            function bulkResend() { resendOrders(uniqueOrders(pickedRows())); }
+            function resendOrders(ids) {
+                if (!ids.length) return;
+                say('Sending ' + ids.length + ' email(s)… about one every second.');
+                post('/api/admin/orders/bulk-resend', { order_ids: ids }).then(function (r) {
+                    if (expired(r)) return;
+                    if (!r.ok) { say(r.data.error || 'Could not send.', 'error'); return; }
+                    var bad = r.data.results.filter(function (x) { return x.email !== 'sent'; });
+                    say(r.data.sent + ' sent' + (bad.length ? '. ' + bad.length + ' not sent: ' + bad.map(function (x) { return x.error || x.email; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join('; ') : '.'), bad.length ? 'error' : 'ok');
+                    load();
+                });
+            }
+
+            /* ----- add a ticket by hand ----- */
+            function addForm() {
+                formBox.textContent = '';
+                var types = ev.ticket_types || [];
+                var f = {
+                    name: el('input', { class: 'input', type: 'text', maxlength: '80', 'aria-label': 'Name' }),
+                    phone: el('input', { class: 'input', type: 'tel', inputmode: 'numeric', maxlength: '14', 'aria-label': 'Mobile number' }),
+                    email: el('input', { class: 'input', type: 'email', maxlength: '120', 'aria-label': 'Email' }),
+                    type: el('select', { class: 'input', 'aria-label': 'Ticket type' }, types.map(function (t) { return el('option', { value: t.id, text: t.name + ' (' + (t.price ? money(t.price) : 'Free') + ')' }); })),
+                    qty: el('input', { class: 'input', type: 'number', min: '1', max: '20', value: '1', inputmode: 'numeric', 'aria-label': 'How many' }),
+                    pay: el('select', { class: 'input', 'aria-label': 'Payment' }, el('option', { value: 'comp', text: 'Complimentary (free: volunteer, sponsor, guest)' }), el('option', { value: 'cash', text: 'Paid in cash / UPI directly to you' })),
+                    note: el('input', { class: 'input', type: 'text', maxlength: '200', placeholder: 'Optional note, e.g. Volunteer, paid cash at gate', 'aria-label': 'Note' }),
+                    send: el('input', { type: 'checkbox' })
+                };
+                f.send.checked = true;
+                var msg = el('div', { class: 'msg', role: 'alert' });
+                function field(label, node) { return el('div', { class: 'field' }, el('label', { text: label }), node); }
+                formBox.appendChild(el('form', { class: 'ticket', style: 'text-align:left', novalidate: 'novalidate', onsubmit: function (e) {
+                    e.preventDefault();
+                    msg.className = 'msg';
+                    post('/api/admin/events/' + enc(ev.slug) + '/tickets', { name: f.name.value, phone: f.phone.value, email: f.email.value,
+                        items: [{ id: f.type.value, quantity: Number(f.qty.value) || 0 }], payment: f.pay.value, note: f.note.value, send_email: f.send.checked }).then(function (r) {
+                        if (expired(r)) return;
+                        if (!r.ok) { var fe = r.data.fields ? Object.keys(r.data.fields).map(function (k) { return r.data.fields[k]; }).join('. ') : ''; msg.textContent = (r.data.error || 'Failed') + (fe ? ' ' + fe : ''); msg.className = 'msg show error'; return; }
+                        formBox.textContent = ''; say('Ticket added for ' + f.name.value + '.' + (r.data.email === 'sent' ? ' Email sent.' : (r.data.email === 'none' ? '' : ' Email: ' + r.data.email + '.')), 'ok'); load();
+                    });
+                } },
+                    el('h3', { text: 'Add a ticket by hand', style: 'margin-bottom:.6rem' }),
+                    el('div', { class: 'grid2' }, field('Name', f.name), field('Mobile number', f.phone)),
+                    field('Email', f.email),
+                    el('div', { class: 'grid2' }, field('Ticket type', f.type), field('How many', f.qty)),
+                    field('Payment', f.pay), field('Note', f.note),
+                    el('label', { style: 'display:flex;gap:.5rem;align-items:center;margin-bottom:.8rem' }, f.send, 'Email the ticket to them'),
+                    msg,
+                    el('div', { style: 'display:flex;gap:.5rem' }, el('button', { class: 'btn', type: 'submit', text: 'Add ticket' }), el('button', { class: 'btn ghost', type: 'button', text: 'Cancel', onclick: function () { formBox.textContent = ''; } }))));
+                f.name.focus();
+            }
+
+            /* ----- message people (rain, new start time, venue change) ----- */
+            function messageForm(orderIds) {
+                formBox.textContent = '';
+                var subject = el('input', { class: 'input', type: 'text', maxlength: '120', placeholder: 'e.g. Start time moved to 6 AM', 'aria-label': 'Subject' });
+                var text = el('textarea', { class: 'input', maxlength: '5000', placeholder: 'Write your message. Each person gets one email.', 'aria-label': 'Message' });
+                var msg = el('div', { class: 'msg', role: 'alert' });
+                var who = orderIds ? orderIds.length + ' selected order(s)' : 'everyone with a valid ticket (one email per buyer)';
+                formBox.appendChild(el('form', { class: 'ticket', style: 'text-align:left', novalidate: 'novalidate', onsubmit: function (e) {
+                    e.preventDefault();
+                    if (!confirm('Send this to ' + who + '?')) return;
+                    msg.className = 'msg show info'; msg.textContent = 'Sending… about one email per second.';
+                    post('/api/admin/events/' + enc(ev.slug) + '/message', { subject: subject.value, message: text.value, order_ids: orderIds || undefined }).then(function (r) {
+                        if (expired(r)) return;
+                        if (!r.ok) { msg.textContent = r.data.error || 'Failed'; msg.className = 'msg show error'; return; }
+                        formBox.textContent = ''; say(r.data.sent + ' sent' + (r.data.failed ? ', ' + r.data.failed + ' failed (see Email column and try again)' : '') + '.', r.data.failed ? 'error' : 'ok'); load();
+                    });
+                } },
+                    el('h3', { text: 'Message ' + who, style: 'margin-bottom:.6rem' }),
+                    el('div', { class: 'field' }, el('label', { text: 'Subject' }), subject),
+                    el('div', { class: 'field' }, el('label', { text: 'Message' }), text),
+                    msg,
+                    el('div', { style: 'display:flex;gap:.5rem' }, el('button', { class: 'btn', type: 'submit', text: 'Send' }), el('button', { class: 'btn ghost', type: 'button', text: 'Cancel', onclick: function () { formBox.textContent = ''; } }))));
+                subject.focus();
+            }
+
+            load();
         }
 
-        function resend(orderId, note) {
-            note.className = 'msg show info'; note.textContent = 'Sending…';
-            UB.api('/api/admin/orders/' + encodeURIComponent(orderId) + '/resend', { method: 'POST', token: token(), body: {} }).then(function (r) {
-                if (r.ok && r.data.ok) { note.className = 'msg show ok'; note.textContent = 'Email sent.'; }
-                else { note.className = 'msg show error'; note.textContent = 'Email failed: ' + ((r.data && (r.data.error || r.data.email)) || 'unknown error'); }
-            });
-        }
-
-        function csv(slug, note) {
-            fetch('/api/admin/events/' + encodeURIComponent(slug) + '/attendees?format=csv', { headers: { Authorization: 'Bearer ' + token() } })
+        function csv(slug, say) {
+            fetch('/api/admin/events/' + enc(slug) + '/attendees?format=csv', { headers: { Authorization: 'Bearer ' + token() } })
                 .then(function (res) { if (!res.ok) throw new Error('x'); return res.blob(); })
                 .then(function (blob) {
                     var a = document.createElement('a');
                     a.href = URL.createObjectURL(blob); a.download = slug + '-attendees.csv';
                     document.body.appendChild(a); a.click(); a.remove();
                     setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
-                }).catch(function () { note.className = 'msg show error'; note.textContent = 'Could not download the file.'; });
+                }).catch(function () { say('Could not download the file.', 'error'); });
         }
 
         start();

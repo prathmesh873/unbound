@@ -40,10 +40,12 @@ export function updateEvent(DB, e, now) {
 /** Seats taken: paid orders plus recent unpaid checkouts still holding seats. */
 export async function seatsTaken(DB, slug, now) {
   const row = await DB.prepare(
-    `SELECT COALESCE(SUM(quantity), 0) AS n FROM orders
-     WHERE event_slug = ?1 AND (status = 'paid' OR (status = 'created' AND created_at > ?2))`,
+    `SELECT
+       COALESCE((SELECT SUM(quantity) FROM orders
+                 WHERE event_slug = ?1 AND (status = 'paid' OR (status = 'created' AND created_at > ?2))), 0) AS booked,
+       (SELECT COUNT(*) FROM tickets WHERE event_slug = ?1 AND status = 'void') AS cancelled`,
   ).bind(slug, now - HOLD_SECONDS).first();
-  return Number(row.n);
+  return Math.max(0, Number(row.booked) - Number(row.cancelled));   // a cancelled ticket frees its seat
 }
 
 export async function eventStats(DB, slug) {
@@ -69,9 +71,10 @@ export async function memberFreeTaken(DB, slug, phone, now) {
 export function insertOrder(DB, o, now) {
   return DB.prepare(
     `INSERT INTO orders (id, event_slug, buyer_name, buyer_email, buyer_phone, quantity, amount, member_free,
-                         items, status, created_at, updated_at)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?10, 'created', ?9, ?9)`,
-  ).bind(o.id, o.event_slug, o.buyer_name, o.buyer_email, o.buyer_phone, o.quantity, o.amount, o.member_free ? 1 : 0, now, o.items || '[]').run();
+                         items, source, note, email_status, status, created_at, updated_at)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?10, ?11, ?12, ?13, 'created', ?9, ?9)`,
+  ).bind(o.id, o.event_slug, o.buyer_name, o.buyer_email, o.buyer_phone, o.quantity, o.amount, o.member_free ? 1 : 0, now,
+    o.items || '[]', o.source || 'online', o.note ?? null, o.email_status || 'pending').run();
 }
 
 export const getOrder = (DB, id) => DB.prepare('SELECT * FROM orders WHERE id = ?1').bind(id).first();
@@ -125,7 +128,7 @@ export function setEmailResult(DB, orderId, status, error, now) {
 export function getTicketDetail(DB, code) {
   return DB.prepare(
     `SELECT t.code, t.seq, t.status, t.checked_in_at, t.holder_name, t.type_name, t.event_slug,
-            o.quantity, o.member_free, o.buyer_phone,
+            o.quantity, o.member_free, o.buyer_phone, o.buyer_name, o.buyer_email, o.id AS order_id,
             e.title, e.starts_at, e.image_url, e.location_name, e.location_address, e.map_url
      FROM tickets t JOIN orders o ON o.id = t.order_id JOIN events e ON e.slug = t.event_slug
      WHERE t.code = ?1`,
@@ -143,9 +146,9 @@ export async function useTicket(DB, code, eventSlug, now) {
 
 export async function attendees(DB, slug) {
   const { results } = await DB.prepare(
-    `SELECT t.code, t.seq, t.holder_name, t.type_name, t.status, t.checked_in_at,
+    `SELECT t.code, t.seq, t.holder_name, t.type_name, t.status, t.checked_in_at, t.void_reason,
             o.id AS order_id, o.buyer_name, o.buyer_email, o.buyer_phone, o.member_free, o.amount,
-            o.quantity, o.email_status, o.paid_at
+            o.quantity, o.email_status, o.paid_at, o.source, o.note
      FROM tickets t JOIN orders o ON o.id = t.order_id
      WHERE t.event_slug = ?1 ORDER BY o.paid_at ASC, t.seq ASC`,
   ).bind(slug).all();
@@ -158,4 +161,70 @@ export function effectiveTypes(event) {
   try { types = JSON.parse(event.ticket_types || '[]'); } catch { types = []; }
   if (Array.isArray(types) && types.length) return types;
   return [{ id: 'general', name: 'General', price: event.price }];
+}
+
+/* ───────────── admin actions on tickets and orders ───────────── */
+
+const changed = (r) => r.meta.changes === 1;
+
+export async function voidTicket(DB, code, reason, now) {
+  return changed(await DB.prepare(
+    `UPDATE tickets SET status = 'void', void_reason = ?2 WHERE code = ?1 AND status = 'valid'`,
+  ).bind(code, reason ?? null).run());
+}
+export async function restoreTicket(DB, code) {
+  return changed(await DB.prepare(
+    `UPDATE tickets SET status = 'valid', void_reason = NULL WHERE code = ?1 AND status = 'void'`,
+  ).bind(code).run());
+}
+export async function undoCheckIn(DB, code) {
+  return changed(await DB.prepare(
+    `UPDATE tickets SET status = 'valid', checked_in_at = NULL WHERE code = ?1 AND status = 'used'`,
+  ).bind(code).run());
+}
+export function renameTicket(DB, code, name) {
+  return DB.prepare('UPDATE tickets SET holder_name = ?2 WHERE code = ?1').bind(code, name).run();
+}
+export function updateOrderBuyer(DB, id, { name, email }, now) {
+  return DB.prepare('UPDATE orders SET buyer_name = ?2, buyer_email = ?3, updated_at = ?4 WHERE id = ?1').bind(id, name, email, now).run();
+}
+
+/** Orders that were started but never confirmed paid: possible "paid but no ticket" cases. */
+export async function stuckOrders(DB, now, minAgeSeconds = 10 * 60) {
+  const { results } = await DB.prepare(
+    `SELECT o.id, o.event_slug, e.title, o.buyer_name, o.buyer_email, o.buyer_phone, o.quantity, o.amount, o.created_at
+     FROM orders o JOIN events e ON e.slug = o.event_slug
+     WHERE o.status = 'created' AND o.amount > 0 AND o.created_at < ?1 AND o.created_at > ?2
+     ORDER BY o.created_at DESC LIMIT 100`,
+  ).bind(now - minAgeSeconds, now - 7 * 86400).all();
+  return results;
+}
+
+/** Every paid order of a run with at least one live ticket, one row per buyer email. */
+export async function buyersForMessage(DB, slug, orderIds) {
+  const { results } = await DB.prepare(
+    `SELECT o.id, o.buyer_name, o.buyer_email
+     FROM orders o
+     WHERE o.event_slug = ?1 AND o.status = 'paid'
+       AND EXISTS (SELECT 1 FROM tickets t WHERE t.order_id = o.id AND t.status != 'void')
+     ORDER BY o.paid_at ASC`,
+  ).bind(slug).all();
+  const wanted = orderIds ? new Set(orderIds) : null;
+  const seen = new Set();
+  return results.filter((r) => {
+    if (wanted && !wanted.has(r.id)) return false;
+    const key = String(r.buyer_email).toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+export function logAdmin(DB, action, target, detail, now) {
+  return DB.prepare('INSERT INTO admin_log (at, action, target, detail) VALUES (?1, ?2, ?3, ?4)')
+    .bind(now, action, target ?? null, detail ? String(detail).slice(0, 500) : null).run();
+}
+export async function listLog(DB, limit = 100) {
+  const { results } = await DB.prepare('SELECT at, action, target, detail FROM admin_log ORDER BY id DESC LIMIT ?1').bind(limit).all();
+  return results;
 }

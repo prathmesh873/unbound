@@ -82,17 +82,14 @@ async function viaBrevo(env, fetchFn, { to, subject, html, text }) {
 }
 
 /**
- * Send the ticket email with whichever free provider is configured (Brevo if its key is set, else Resend).
- * Returns {status, error?}; never throws, because a failed email must not undo a successful payment
- * (admins can resend from the dashboard).
+ * Hand one email to whichever free provider is configured (Brevo if its key is set, else Resend).
+ * Returns {status, error?}; never throws, because a failed email must not undo a payment or an admin action.
  */
-export async function sendTicketEmail(env, fetchFn, { event, order, tickets }) {
+export async function deliver(env, fetchFn, { to, subject, html, text }) {
   if (!env.BREVO_API_KEY && !env.RESEND_API_KEY) return { status: 'skipped', error: 'No email key is set (BREVO_API_KEY or RESEND_API_KEY)' };
-  const siteUrl = (env.SITE_URL || DEFAULT_SITE).replace(/\/+$/, '');
-  const { subject, html, text } = buildTicketEmail({ event, order, tickets, siteUrl });
   try {
     const send = env.BREVO_API_KEY ? viaBrevo : viaResend;
-    const res = await send(env, fetchFn, { to: { email: order.buyer_email, name: order.buyer_name }, subject, html, text });
+    const res = await send(env, fetchFn, { to, subject, html, text });
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
       return { status: 'failed', error: String(body?.message || `Email provider error ${res.status}`).slice(0, 300) };
@@ -101,4 +98,32 @@ export async function sendTicketEmail(env, fetchFn, { event, order, tickets }) {
   } catch (err) {
     return { status: 'failed', error: String(err.message).slice(0, 300) };
   }
+}
+
+export function sendTicketEmail(env, fetchFn, { event, order, tickets }) {
+  const siteUrl = (env.SITE_URL || DEFAULT_SITE).replace(/\/+$/, '');
+  const { subject, html, text } = buildTicketEmail({ event, order, tickets, siteUrl });
+  return deliver(env, fetchFn, { to: { email: order.buyer_email, name: order.buyer_name }, subject, html, text });
+}
+
+/** A plain branded message: used for "your ticket was cancelled" and for announcements to attendees. */
+export function buildNoticeEmail({ heading, body, eventTitle }) {
+  const paragraphs = String(body).split(/\n{2,}/).map((p) => `<p style="margin:0 0 14px;color:#ddd;line-height:1.55">${esc(p).replace(/\n/g, '<br>')}</p>`).join('');
+  const html = `<!doctype html><html><body style="margin:0;background:#000;font-family:Arial,Helvetica,sans-serif">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#000"><tr><td align="center" style="padding:24px 12px">
+   <table width="100%" style="max-width:520px;background:#0e0e0e;border:1px solid #2a2a2a;border-radius:16px;color:#fff" cellpadding="0" cellspacing="0"><tr><td style="padding:28px">
+    <div style="color:#CCFF00;font-weight:700;letter-spacing:2px;font-size:12px">UNBOUND RUN CLUB</div>
+    <h1 style="margin:8px 0 6px;font-size:24px">${esc(heading)}</h1>
+    ${eventTitle ? `<div style="color:#aaa;margin-bottom:16px">${esc(eventTitle)}</div>` : ''}
+    ${paragraphs}
+    <p style="color:#777;font-size:12px;margin:18px 0 0">Questions? Message us on Instagram @unbound_runclub.</p>
+   </td></tr></table>
+  </td></tr></table></body></html>`;
+  const text = [heading, eventTitle || '', '', body].filter((l, i) => l || i > 1).join('\n');
+  return { html, text };
+}
+
+export function sendNoticeEmail(env, fetchFn, { to, subject, heading, body, eventTitle }) {
+  const { html, text } = buildNoticeEmail({ heading, body, eventTitle });
+  return deliver(env, fetchFn, { to, subject, html, text });
 }

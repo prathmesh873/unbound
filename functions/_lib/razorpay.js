@@ -73,3 +73,8 @@ export function fetchSubscription(env, fetchFn, id) {
 export function createOrder(env, fetchFn, { amount, receipt, notes }) {
   return call(env, fetchFn, 'POST', '/orders', { amount, currency: 'INR', receipt, notes });
 }
+
+/** What Razorpay itself says about an order's payments (used to rescue "paid but no ticket"). */
+export function fetchOrderPayments(env, fetchFn, orderId) {
+  return call(env, fetchFn, 'GET', `/orders/${encodeURIComponent(orderId)}/payments`);
+}

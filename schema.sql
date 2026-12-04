@@ -82,9 +82,11 @@ CREATE TABLE IF NOT EXISTS orders (
   amount        INTEGER NOT NULL,                  -- paise actually payable
   member_free   INTEGER NOT NULL DEFAULT 0,        -- 1 = one ticket covered by an active ₹599 membership
   items         TEXT NOT NULL DEFAULT '[]',        -- JSON [{id,name,price,qty}] snapshot of what was bought
+  source        TEXT NOT NULL DEFAULT 'online',    -- online | manual (added by an admin: cash, comp, volunteer)
+  note          TEXT,                              -- admin note for manual orders
   status        TEXT NOT NULL DEFAULT 'created',   -- created | paid
   payment_id    TEXT,
-  email_status  TEXT NOT NULL DEFAULT 'pending',   -- pending | sent | failed | skipped
+  email_status  TEXT NOT NULL DEFAULT 'pending',   -- pending | sending | sent | failed | skipped | none
   email_error   TEXT,
   created_at    INTEGER NOT NULL,
   updated_at    INTEGER NOT NULL,
@@ -101,9 +103,19 @@ CREATE TABLE IF NOT EXISTS tickets (
   event_slug     TEXT NOT NULL,
   holder_name    TEXT NOT NULL,
   type_name      TEXT,                             -- e.g. "Standard" / "Basic"
+  void_reason    TEXT,                             -- why an admin cancelled it
   status         TEXT NOT NULL DEFAULT 'valid',    -- valid | used | void
   checked_in_at  INTEGER,
   created_at     INTEGER NOT NULL
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_tickets_order_seq ON tickets(order_id, seq);
 CREATE INDEX IF NOT EXISTS idx_tickets_event ON tickets(event_slug);
+
+-- What admins did (cancel, manual ticket, check-in override, ...), newest last.
+CREATE TABLE IF NOT EXISTS admin_log (
+  id      INTEGER PRIMARY KEY AUTOINCREMENT,
+  at      INTEGER NOT NULL,
+  action  TEXT NOT NULL,
+  target  TEXT,
+  detail  TEXT
+);
