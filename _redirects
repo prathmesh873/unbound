@@ -1,2 +1,0 @@
-# QR links in ticket emails sent earlier end in .png; the image itself lives at /qr
-/api/tickets/:code/qr.png  /api/tickets/:code/qr  302
