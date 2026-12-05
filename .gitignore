@@ -15,3 +15,8 @@ videos/A9E5C228-9B48-4632-A44B-F7D90FF78663.mp4
 videos/copy_*
 background/
 run videos/
+
+# Local secrets must never be committed (real secrets live in Cloudflare)
+.env
+.env.*
+.dev.vars
