@@ -23,7 +23,7 @@
     (function () {
         'use strict';
         var el = UB.el, app = document.getElementById('app'), logoutLink = document.getElementById('logout');
-        var panelEditor, panelAttendees, stuckBox, logBox, pendingFlash = null;
+        var panelEditor, panelAttendees, stuckBox, logBox, membersBox, pendingFlash = null;
 
         function token() { return UB.getToken(); }
         function show() { app.textContent = ''; for (var i = 0; i < arguments.length; i++) if (arguments[i]) app.appendChild(arguments[i]); }
@@ -54,7 +54,7 @@
 
         /* ───────── events list ───────── */
         function home(events) {
-            panelEditor = el('div'); panelAttendees = el('div'); stuckBox = el('div'); logBox = el('div');
+            panelEditor = el('div'); panelAttendees = el('div'); stuckBox = el('div'); logBox = el('div'); membersBox = el('div');
             var rows = events.map(function (e) {
                 var cap = e.capacity ? e.stats.tickets + ' / ' + e.capacity : String(e.stats.tickets);
                 return el('tr', null,
@@ -78,13 +78,14 @@
                     el('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap' },
                         el('h2', { text: 'Your runs', style: 'margin:0' }),
                         el('span', null,
+                            el('button', { class: 'btn small ghost', type: 'button', text: 'Members', onclick: showMembers }), ' ',
                             el('button', { class: 'btn small ghost', type: 'button', text: 'Activity log', onclick: showLog }), ' ',
                             el('button', { class: 'btn small', type: 'button', text: '+ New run', onclick: function () { editor(null); } }))),
                     events.length ? el('div', { class: 'scroll-x', style: 'margin-top:.8rem' }, el('table', { class: 'tbl' },
                         el('thead', null, el('tr', null, ['Run', 'When', 'Status', 'Price', 'Tickets', 'In', 'Paid', ''].map(function (h) { return el('th', { text: h }); }))),
                         el('tbody', null, rows)))
                     : el('p', { class: 'muted', style: 'margin-top:.8rem', text: 'No runs yet. Click "New run" to create your first one.' })),
-                stuckBox, panelEditor, panelAttendees, logBox);
+                stuckBox, panelEditor, panelAttendees, membersBox, logBox);
             loadStuck();
         }
 
@@ -243,6 +244,73 @@
                 if (r.data.paid) { pendingFlash = { kind: 'ok', text: r.data.already ? 'That order was already confirmed.' : 'Payment confirmed with Razorpay. ' + r.data.tickets + ' ticket(s) issued' + (r.data.email === 'sent' ? ' and emailed.' : '. Email: ' + r.data.email + '.') }; start(); }
                 else { note.className = 'msg show error'; note.textContent = 'Razorpay has no successful payment for this order (' + (r.data.payments.length ? r.data.payments.join(', ') : 'no attempts') + '). Nothing was issued.'; }
             });
+        }
+
+        /* ───────── monthly members (the Rs 599 membership) ───────── */
+        function showMembers() {
+            membersBox.textContent = ''; panelEditor.textContent = ''; panelAttendees.textContent = ''; logBox.textContent = '';
+            var card = el('div', { class: 'card' }, el('div', { class: 'spinner' }));
+            membersBox.appendChild(card);
+            card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            UB.api('/api/admin/members', { token: token() }).then(function (r) {
+                if (expired(r)) return;
+                card.textContent = '';
+                if (!r.ok) { card.appendChild(el('p', { class: 'muted', text: 'Could not load members.' })); return; }
+                var all = r.data.members || [], counts = r.data.counts || { total: 0, active: 0, inactive: 0 };
+                var state = { q: '', status: 'all' };
+                var note = el('div', { class: 'msg', role: 'status' });
+                var tableBox = el('div');
+                var search = el('input', { class: 'input', type: 'search', placeholder: 'Search name, phone or email', 'aria-label': 'Search members' });
+                var filter = el('select', { class: 'input', 'aria-label': 'Filter members' },
+                    el('option', { value: 'all', text: 'Everyone' }), el('option', { value: 'active', text: 'Active members' }), el('option', { value: 'inactive', text: 'Not active' }));
+                search.addEventListener('input', function () { state.q = search.value.trim().toLowerCase(); render(); });
+                filter.addEventListener('change', function () { state.status = filter.value; render(); });
+                var reasons = { never_paid: 'Never paid', never_subscribed: 'Never subscribed', expired: 'Month ended', cancelled: 'Cancelled' };
+
+                function render() {
+                    tableBox.textContent = '';
+                    var list = all.filter(function (m) {
+                        if (state.status === 'active' && !m.active) return false;
+                        if (state.status === 'inactive' && m.active) return false;
+                        return !state.q || [m.name, m.phone, m.email].join(' ').toLowerCase().indexOf(state.q) !== -1;
+                    });
+                    if (!list.length) { tableBox.appendChild(el('p', { class: 'muted', text: all.length ? 'Nobody matches.' : 'No members yet. People appear here when they use "Become a Member" on the site.' })); return; }
+                    tableBox.appendChild(el('div', { class: 'scroll-x' }, el('table', { class: 'tbl' },
+                        el('thead', null, el('tr', null, ['Name', 'Phone', 'Email', 'Status', 'Paid until', 'Joined'].map(function (h) { return el('th', { text: h }); }))),
+                        el('tbody', null, list.map(function (m) {
+                            return el('tr', null,
+                                el('td', null, el('b', { text: m.name })),
+                                el('td', { text: m.phone }),
+                                el('td', { style: 'word-break:break-all', text: m.email }),
+                                el('td', null, badge(m.active ? 'active' : 'not active', m.active ? 'published' : 'closed'), m.active ? null : el('div', { class: 'muted small', text: reasons[m.reason] || '' })),
+                                el('td', { text: m.access_until ? UB.fmtWhen(Date.parse(m.access_until) / 1000) : '' }),
+                                el('td', { text: UB.fmtWhen(Date.parse(m.joined) / 1000) }));
+                        })))));
+                }
+
+                card.appendChild(el('div', { style: 'display:flex;justify-content:space-between;gap:.6rem;flex-wrap:wrap;align-items:center' },
+                    el('h2', { text: 'Monthly members', style: 'margin:0' }),
+                    el('span', { style: 'display:flex;gap:.4rem' },
+                        el('button', { class: 'btn small ghost', type: 'button', text: 'Download CSV', onclick: function () { membersCsv(filter.value, note); } }),
+                        el('button', { class: 'btn small ghost', type: 'button', text: 'Close', onclick: function () { membersBox.textContent = ''; } }))));
+                card.appendChild(el('div', { class: 'grid2', style: 'margin:.8rem 0' },
+                    el('div', { class: 'ticket', style: 'margin:0' }, el('div', { class: 'muted small', text: 'Active members' }), el('div', { style: 'font-size:1.8rem;font-family:var(--font-heading);color:var(--neon)', text: String(counts.active) })),
+                    el('div', { class: 'ticket', style: 'margin:0' }, el('div', { class: 'muted small', text: 'Not active / total ever' }), el('div', { style: 'font-size:1.8rem;font-family:var(--font-heading);color:var(--neon)', text: counts.inactive + ' / ' + counts.total }))));
+                card.appendChild(note);
+                card.appendChild(el('div', { class: 'row', style: 'margin-bottom:.6rem' }, search, filter));
+                card.appendChild(tableBox);
+                render();
+            });
+        }
+        function membersCsv(status, note) {
+            fetch('/api/admin/members?format=csv&status=' + enc(status), { headers: { Authorization: 'Bearer ' + token() } })
+                .then(function (res) { if (!res.ok) throw new Error('x'); return res.blob(); })
+                .then(function (blob) {
+                    var a = document.createElement('a');
+                    a.href = URL.createObjectURL(blob); a.download = 'members-' + status + '.csv';
+                    document.body.appendChild(a); a.click(); a.remove();
+                    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+                }).catch(function () { note.className = 'msg show error'; note.textContent = 'Could not download the file.'; });
         }
 
         /* ───────── activity log ───────── */
