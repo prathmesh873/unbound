@@ -119,3 +119,9 @@ CREATE TABLE IF NOT EXISTS admin_log (
   target  TEXT,
   detail  TEXT
 );
+
+-- Small key/value settings (e.g. the shared secret the daily-summary timer uses).
+CREATE TABLE IF NOT EXISTS settings (
+  key    TEXT PRIMARY KEY,
+  value  TEXT NOT NULL
+);

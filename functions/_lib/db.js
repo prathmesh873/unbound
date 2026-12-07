@@ -149,3 +149,9 @@ export async function recentPayments(DB, memberId, limit = 5) {
   ).bind(memberId, limit).all();
   return results;
 }
+
+export function memberForSubscription(DB, subscriptionId) {
+  return DB.prepare(
+    `SELECT m.name, m.phone, m.email FROM subscriptions s JOIN members m ON m.id = s.member_id WHERE s.id = ?1`,
+  ).bind(subscriptionId).first();
+}

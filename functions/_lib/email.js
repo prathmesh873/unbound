@@ -29,7 +29,7 @@ export function buildTicketEmail({ event, order, tickets, siteUrl = DEFAULT_SITE
     ? `<p style="margin:16px 0"><a href="${esc(event.map_url)}" style="background:#CCFF00;color:#000;padding:12px 22px;border-radius:6px;text-decoration:none;font-weight:700;display:inline-block">Open location in Maps</a></p>`
     : '';
 
-  const html = `<!doctype html><html><body style="margin:0;background:#000;font-family:Arial,Helvetica,sans-serif">
+  const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#000;font-family:Arial,Helvetica,sans-serif">
   <table width="100%" cellpadding="0" cellspacing="0" style="background:#000"><tr><td align="center" style="padding:24px 12px">
    <table width="100%" style="max-width:520px;background:#0e0e0e;border:1px solid #2a2a2a;border-radius:16px;color:#fff" cellpadding="0" cellspacing="0"><tr><td style="padding:28px">
     <div style="color:#CCFF00;font-weight:700;letter-spacing:2px;font-size:12px">UNBOUND RUN CLUB</div>
@@ -107,16 +107,16 @@ export function sendTicketEmail(env, fetchFn, { event, order, tickets }) {
 }
 
 /** A plain branded message: used for "your ticket was cancelled" and for announcements to attendees. */
-export function buildNoticeEmail({ heading, body, eventTitle }) {
+export function buildNoticeEmail({ heading, body, eventTitle, footer = 'Questions? Message us on Instagram @unbound_runclub.' }) {
   const paragraphs = String(body).split(/\n{2,}/).map((p) => `<p style="margin:0 0 14px;color:#ddd;line-height:1.55">${esc(p).replace(/\n/g, '<br>')}</p>`).join('');
-  const html = `<!doctype html><html><body style="margin:0;background:#000;font-family:Arial,Helvetica,sans-serif">
+  const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#000;font-family:Arial,Helvetica,sans-serif">
   <table width="100%" cellpadding="0" cellspacing="0" style="background:#000"><tr><td align="center" style="padding:24px 12px">
    <table width="100%" style="max-width:520px;background:#0e0e0e;border:1px solid #2a2a2a;border-radius:16px;color:#fff" cellpadding="0" cellspacing="0"><tr><td style="padding:28px">
     <div style="color:#CCFF00;font-weight:700;letter-spacing:2px;font-size:12px">UNBOUND RUN CLUB</div>
     <h1 style="margin:8px 0 6px;font-size:24px">${esc(heading)}</h1>
     ${eventTitle ? `<div style="color:#aaa;margin-bottom:16px">${esc(eventTitle)}</div>` : ''}
     ${paragraphs}
-    <p style="color:#777;font-size:12px;margin:18px 0 0">Questions? Message us on Instagram @unbound_runclub.</p>
+    <p style="color:#777;font-size:12px;margin:18px 0 0">${esc(footer)}</p>
    </td></tr></table>
   </td></tr></table></body></html>`;
   const text = [heading, eventTitle || '', '', body].filter((l, i) => l || i > 1).join('\n');

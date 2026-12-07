@@ -3,6 +3,7 @@ import * as rzp from './razorpay.js';
 import * as db from './db.js';
 import { planWebhookEvent, hasAccess, inactiveReason } from './membership.js';
 import { fulfillOrder } from './tickets.js';
+import { notifyOwner, instantAlertsOn, membershipAlert, ownerAddress } from './owner.js';
 
 // An unpaid subscription younger than this is reused if the same person retries.
 const REUSE_WINDOW_SECONDS = 30 * 60;
@@ -146,6 +147,12 @@ export async function handleWebhook({ request, env, fetchFn = fetch, now = nowSe
       if (sub) {
         await db.applyWebhookPlan(env.DB, plan, sub.member_id, now);
         result = 'applied';
+        if (instantAlertsOn(env) && ownerAddress(env)) {
+          try {
+            const alert = membershipAlert(plan, await db.memberForSubscription(env.DB, plan.subscriptionId));
+            if (alert) await notifyOwner(env, fetchFn, alert);
+          } catch (err) { console.error('owner alert failed:', err.message); }
+        }
       } else {
         console.error('webhook for unknown subscription', plan.subscriptionId);
         result = 'unknown_subscription';

@@ -78,6 +78,7 @@
                     el('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap' },
                         el('h2', { text: 'Your runs', style: 'margin:0' }),
                         el('span', null,
+                            el('button', { class: 'btn small ghost', type: 'button', text: 'Email me a summary', onclick: emailSummary }), ' ',
                             el('button', { class: 'btn small ghost', type: 'button', text: 'Members', onclick: showMembers }), ' ',
                             el('button', { class: 'btn small ghost', type: 'button', text: 'Activity log', onclick: showLog }), ' ',
                             el('button', { class: 'btn small', type: 'button', text: '+ New run', onclick: function () { editor(null); } }))),
@@ -243,6 +244,18 @@
                 if (!r.ok) { note.className = 'msg show error'; note.textContent = (r.data.error || 'Failed') + (r.data.detail ? ' (' + r.data.detail + ')' : ''); return; }
                 if (r.data.paid) { pendingFlash = { kind: 'ok', text: r.data.already ? 'That order was already confirmed.' : 'Payment confirmed with Razorpay. ' + r.data.tickets + ' ticket(s) issued' + (r.data.email === 'sent' ? ' and emailed.' : '. Email: ' + r.data.email + '.') }; start(); }
                 else { note.className = 'msg show error'; note.textContent = 'Razorpay has no successful payment for this order (' + (r.data.payments.length ? r.data.payments.join(', ') : 'no attempts') + '). Nothing was issued.'; }
+            });
+        }
+
+        /* ───────── email me today's summary now ───────── */
+        function emailSummary() {
+            post('/api/admin/summary').then(function (r) {
+                if (expired(r)) return;
+                var d = r.data || {};
+                if (r.ok && d.sent) pendingFlash = { kind: 'ok', text: 'Summary sent to ' + d.to + ': ' + d.tickets + ' ticket(s) and ₹' + (d.revenue / 100) + ' today. Check your inbox (and spam).' };
+                else if (r.ok) pendingFlash = { kind: 'info', text: d.reason || 'Nothing was sent.' };
+                else pendingFlash = { kind: 'error', text: (d.reason || d.error || 'Could not send.') + (d.error && d.reason ? ' (' + d.error + ')' : '') };
+                start();
             });
         }
 
