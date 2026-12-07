@@ -11,13 +11,59 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/ub.css">
+    <style>
+        body { background: radial-gradient(1200px 500px at 50% -10%, rgba(204,255,0,.10), transparent 60%), #000; }
+        .pass-wrap { max-width: 400px; margin: 0 auto; padding: .4rem 1rem 3rem; }
+        .chip { display: inline-flex; align-items: center; gap: .45rem; padding: .35rem .85rem; border-radius: 99px; background: var(--neon-dim); color: var(--neon); border: 1px solid rgba(204,255,0,.3); font-family: var(--font-heading); font-weight: 600; font-size: .82rem; }
+        .chip.dim { background: rgba(255,255,255,.07); color: var(--gray-light); border-color: var(--line); }
+        .chip .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; box-shadow: 0 0 10px currentColor; }
+        .center { text-align: center; margin: .6rem 0 1rem; }
+
+        .pass { position: relative; border-radius: 26px; overflow: hidden; background: linear-gradient(160deg, #161616, #0b0b0b); border: 1px solid rgba(204,255,0,.35); box-shadow: 0 0 0 1px rgba(0,0,0,.6), 0 24px 70px rgba(0,0,0,.6), 0 0 60px rgba(204,255,0,.10); }
+        .pass-head { position: relative; min-height: 150px; background: #111; }
+        .pass-head img.cover { width: 100%; height: 190px; object-fit: cover; display: block; }
+        .pass-head::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.15) 0%, rgba(11,11,11,.55) 55%, #0b0b0b 100%); }
+        .pass-head.plain { background: linear-gradient(135deg, #1b2200, #0b0b0b); height: 120px; }
+        .pass-title { position: absolute; left: 1.2rem; right: 1.2rem; bottom: .9rem; z-index: 2; }
+        .pass-title .brand { font-family: var(--font-heading); font-size: .68rem; letter-spacing: .22em; text-transform: uppercase; color: var(--neon); }
+        .pass-title h1 { font-size: 1.55rem; margin: .15rem 0 0; line-height: 1.1; text-shadow: 0 2px 18px rgba(0,0,0,.7); }
+
+        .grid-info { display: grid; grid-template-columns: 1fr 1fr; gap: .95rem 1rem; padding: 1.1rem 1.3rem 1.3rem; }
+        .info .k { font-size: .66rem; letter-spacing: .16em; text-transform: uppercase; color: var(--gray); font-weight: 600; }
+        .info .v { font-family: var(--font-heading); font-weight: 700; font-size: 1.12rem; line-height: 1.2; margin-top: .15rem; }
+        .info .v.big { font-size: 1.5rem; color: #fff; }
+        .info.wide { grid-column: 1 / -1; }
+
+        .perf { position: relative; margin: 0 1.2rem; border-top: 2px dashed rgba(255,255,255,.18); }
+        .perf::before, .perf::after { content: ''; position: absolute; top: -15px; width: 28px; height: 28px; border-radius: 50%; background: #050505; border: 1px solid rgba(204,255,0,.35); }
+        .perf::before { left: -2.1rem; border-left-color: transparent; border-top-color: transparent; transform: rotate(45deg); }
+        .perf::after { right: -2.1rem; border-right-color: transparent; border-bottom-color: transparent; transform: rotate(45deg); }
+
+        .stub { padding: 1.3rem 1.3rem 1.5rem; text-align: center; }
+        .qr-frame { position: relative; width: 248px; max-width: 100%; margin: 0 auto; padding: 14px; border-radius: 20px; background: #fff; box-shadow: 0 0 40px rgba(204,255,0,.18); }
+        .qr-frame img { width: 100%; height: auto; aspect-ratio: 1; display: block; image-rendering: pixelated; }
+        .code { font-family: ui-monospace, Menlo, monospace; color: var(--neon); letter-spacing: .09em; font-size: .88rem; margin-top: .9rem; word-break: break-all; }
+        .hint { color: var(--gray-light); font-size: .82rem; margin-top: .5rem; line-height: 1.45; }
+
+        .pass.used .qr-frame img, .pass.void .qr-frame img { opacity: .18; filter: grayscale(1); }
+        .stamp { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-14deg); padding: .45rem 1rem; border: 3px solid currentColor; border-radius: 10px; font-family: var(--font-heading); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; font-size: 1.15rem; background: rgba(0,0,0,.78); text-align: center; white-space: nowrap; }
+        .stamp small { display: block; font-size: .68rem; letter-spacing: .08em; font-weight: 500; }
+        .stamp.used { color: var(--amber); }
+        .stamp.void { color: var(--red); }
+
+        .actions { display: grid; gap: .6rem; margin-top: 1rem; }
+        .where { margin-top: 1rem; border: 1px solid var(--line); border-radius: 18px; padding: 1rem 1.1rem; background: rgba(255,255,255,.03); }
+        .where .v { font-family: var(--font-heading); font-weight: 700; }
+        .foot { text-align: center; color: var(--gray); font-size: .78rem; margin-top: 1.2rem; }
+        @media (prefers-reduced-motion: no-preference) { .pass { animation: rise .5s ease-out both; } @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } } }
+    </style>
 </head>
 <body>
     <header class="topbar">
         <a href="/"><img src="/logo.png" alt="UNBOUND Run Club"></a>
         <a href="/">unboundrunclub.in</a>
     </header>
-    <main class="wrap" id="app"><div class="spinner" aria-label="Loading"></div></main>
+    <main class="pass-wrap" id="app"><div class="spinner" aria-label="Loading"></div></main>
 
     <script src="/ub.js"></script>
     <script>
@@ -25,33 +71,96 @@
         'use strict';
         var el = UB.el, app = document.getElementById('app');
         var code = new URLSearchParams(location.search).get('c') || '';
+        var IST = { timeZone: 'Asia/Kolkata' };
 
         function msg(title, text) {
             app.textContent = '';
             app.appendChild(el('div', { class: 'card' }, el('h2', { text: title }), el('p', { class: 'muted', text: text })));
         }
+        function dateParts(ts) {
+            var d = new Date(ts * 1000);
+            return {
+                day: new Intl.DateTimeFormat('en-IN', Object.assign({ weekday: 'short', day: 'numeric', month: 'short' }, IST)).format(d),
+                time: new Intl.DateTimeFormat('en-IN', Object.assign({ hour: 'numeric', minute: '2-digit' }, IST)).format(d).toUpperCase()
+            };
+        }
+        function countdown(ts) {
+            var s = ts - Math.floor(Date.now() / 1000);
+            if (s <= -6 * 3600) return { text: 'This run is over. Thanks for coming!', dim: true };
+            if (s <= 0) return { text: 'Happening now', dim: false };
+            var days = Math.floor(s / 86400), hours = Math.floor((s % 86400) / 3600), mins = Math.floor((s % 3600) / 60);
+            if (days >= 1) return { text: 'Starts in ' + days + (days === 1 ? ' day ' : ' days ') + hours + 'h', dim: false };
+            if (hours >= 1) return { text: 'Starts in ' + hours + 'h ' + mins + 'm', dim: false };
+            return { text: 'Starts in ' + mins + ' min', dim: false };
+        }
+
+        /* ───────── add to calendar (.ics file, works on iPhone and Android) ───────── */
+        function icsText(s) { return String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n'); }
+        function icsStamp(ts) { return new Date(ts * 1000).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, ''); }
+        function addToCalendar(t) {
+            var e = t.event;
+            var where = [e.location_name, e.location_address].filter(Boolean).join(', ');
+            var lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//UNBOUND Run Club//Ticket//EN', 'BEGIN:VEVENT',
+                'UID:' + t.code + '@unboundrunclub.in', 'DTSTAMP:' + icsStamp(Math.floor(Date.now() / 1000)),
+                'DTSTART:' + icsStamp(e.starts_at), 'DTEND:' + icsStamp(e.starts_at + 2 * 3600),
+                'SUMMARY:' + icsText(e.title), 'LOCATION:' + icsText(where),
+                'DESCRIPTION:' + icsText('Your ticket: ' + location.origin + '/ticket?c=' + t.code),
+                'BEGIN:VALARM', 'TRIGGER:-PT60M', 'ACTION:DISPLAY', 'DESCRIPTION:Run starts in 1 hour', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'];
+            var blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+            var a = document.createElement('a');
+            a.href = URL.createObjectURL(blob); a.download = 'unbound-run.ics';
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(function () { URL.revokeObjectURL(a.href); }, 3000);
+        }
+
+        /* Keep the phone screen on while the ticket is open, so it does not dim at the gate. */
+        var lock = null;
+        function keepAwake() {
+            try { if ('wakeLock' in navigator) navigator.wakeLock.request('screen').then(function (l) { lock = l; }).catch(function () {}); } catch (e) { /* optional */ }
+        }
+        document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') keepAwake(); });
+
         if (!code) return msg('No ticket here', 'Open this page from the link in your ticket email.');
 
         UB.api('/api/tickets/' + encodeURIComponent(code)).then(function (r) {
             if (r.status === 404) return msg('Ticket not found', 'Please check the link in your email. Still stuck? Message us on Instagram @unbound_runclub.');
             if (!r.ok) return msg('Something went wrong', 'Please refresh and try again.');
-            var t = r.data, e = t.event;
+            var t = r.data, e = t.event, when = dateParts(e.starts_at), cd = countdown(e.starts_at);
             document.title = e.title + ' ticket | UNBOUND Run Club';
-            var statusText = t.status === 'valid' ? 'Valid' : (t.status === 'used' ? 'Already used' : 'Cancelled');
+
+            var qrWrap = el('div', { class: 'qr-frame' },
+                el('img', { src: '/api/tickets/' + encodeURIComponent(t.code) + '/qr', alt: 'Your entry QR code', width: '220', height: '220' }));
+            if (t.status === 'used') qrWrap.appendChild(el('div', { class: 'stamp used' }, 'Checked in', t.checked_in_at ? el('small', { text: 'at ' + dateParts(t.checked_in_at).time }) : null));
+            if (t.status === 'void') qrWrap.appendChild(el('div', { class: 'stamp void' }, 'Cancelled'));
+
+            var hint = t.status === 'valid' ? 'Show this QR at the entry. It works once. Turn your screen brightness up.'
+                : (t.status === 'used' ? 'This ticket has already been used to enter.' : 'This ticket was cancelled and will not work. Message us if you think this is a mistake.');
+
+            var pass = el('section', { class: 'pass ' + t.status, 'aria-label': 'Event ticket' },
+                el('div', { class: 'pass-head' + (e.image_url ? '' : ' plain') },
+                    e.image_url ? el('img', { class: 'cover', src: e.image_url, alt: '' }) : null,
+                    el('div', { class: 'pass-title' }, el('div', { class: 'brand', text: 'UNBOUND Run Club' }), el('h1', { text: e.title }))),
+                el('div', { class: 'grid-info' },
+                    el('div', { class: 'info' }, el('div', { class: 'k', text: 'Date' }), el('div', { class: 'v big', text: when.day })),
+                    el('div', { class: 'info' }, el('div', { class: 'k', text: 'Time' }), el('div', { class: 'v big', text: when.time })),
+                    el('div', { class: 'info' }, el('div', { class: 'k', text: 'Ticket' }), el('div', { class: 'v', text: t.ticket_type || 'Entry' })),
+                    el('div', { class: 'info' }, el('div', { class: 'k', text: 'Admit' }), el('div', { class: 'v', text: t.quantity > 1 ? t.holder_name + ' (' + t.seq + '/' + t.quantity + ')' : t.holder_name }))),
+                el('div', { class: 'perf', 'aria-hidden': 'true' }),
+                el('div', { class: 'stub' }, qrWrap, el('div', { class: 'code', text: t.code }), el('p', { class: 'hint', text: hint })));
+
+            var hasMap = e.map_url && /^https:\/\//.test(e.map_url);
             app.textContent = '';
-            app.appendChild(el('span', { class: 'tag', text: 'Your ticket' }));
-            app.appendChild(el('h1', { text: e.title }));
-            app.appendChild(el('div', { class: 'ticket', style: 'margin-top:1rem' },
-                el('div', { class: 'muted small', text: t.holder_name + ' · Ticket ' + t.seq + ' of ' + t.quantity }),
-                el('img', { class: 'qr', src: '/api/tickets/' + encodeURIComponent(t.code) + '/qr', alt: 'Your entry QR code', width: '220', height: '220' }),
-                el('div', { class: 'code', text: t.code }),
-                el('p', { style: 'margin-top:.6rem' }, el('span', { class: 'badge ' + t.status, text: statusText })),
-                t.status === 'valid' ? el('p', { class: 'muted small', style: 'margin-top:.6rem', text: 'Show this QR at the entry. It works once.' }) : null));
-            app.appendChild(el('div', { class: 'card' },
-                el('div', { class: 'facts' },
-                    el('div', { class: 'fact' }, el('span', { class: 'ico', text: '📅' }), el('div', null, el('b', { text: UB.fmtWhen(e.starts_at) }), el('span', { class: 'muted small', text: 'Indian Standard Time' }))),
-                    el('div', { class: 'fact' }, el('span', { class: 'ico', text: '📍' }), el('div', null, el('b', { text: e.location_name || 'Location coming soon' }), e.location_address ? el('span', { class: 'muted small', text: e.location_address }) : null))),
-                (e.map_url && /^https:\/\//.test(e.map_url)) ? el('a', { class: 'btn block', href: e.map_url, rel: 'noopener noreferrer', target: '_blank', text: 'Open in Maps' }) : null));
+            app.appendChild(el('div', { class: 'center' }, el('span', { class: 'chip' + (cd.dim || t.status !== 'valid' ? ' dim' : '') }, el('span', { class: 'dot' }), t.status === 'valid' ? cd.text : (t.status === 'used' ? 'Checked in' : 'Cancelled'))));
+            app.appendChild(pass);
+            app.appendChild(el('div', { class: 'where' },
+                el('div', { class: 'k muted small', style: 'letter-spacing:.16em;text-transform:uppercase;font-weight:600', text: 'Where' }),
+                el('div', { class: 'v', style: 'margin-top:.2rem', text: e.location_name || 'Location coming soon' }),
+                e.location_address ? el('div', { class: 'muted small', style: 'margin-top:.2rem', text: e.location_address }) : null,
+                el('div', { class: 'actions' },
+                    hasMap ? el('a', { class: 'btn block', href: e.map_url, target: '_blank', rel: 'noopener noreferrer', text: 'Open in Maps' }) : null,
+                    t.status === 'valid' ? el('button', { class: 'btn ghost block', type: 'button', text: 'Add to calendar', onclick: function () { addToCalendar(t); } }) : null)));
+            app.appendChild(el('p', { class: 'foot', text: 'Questions? Message us on Instagram @unbound_runclub' }));
+            if (t.status === 'valid') keepAwake();
         }).catch(function () { msg('No connection', 'Check your internet and refresh.'); });
     })();
     </script>

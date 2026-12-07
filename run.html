@@ -24,6 +24,15 @@
         .type .name { font-family: var(--font-heading); font-weight: 700; font-size: 1.05rem; }
         .type .price { color: var(--neon); font-family: var(--font-heading); font-weight: 700; font-size: 1.25rem; }
         .stepper button:disabled { opacity: .35; cursor: not-allowed; }
+        .done-hero { text-align: center; padding: 1.4rem 1rem .6rem; }
+        .done-hero .party { font-size: 3rem; line-height: 1; filter: drop-shadow(0 0 24px rgba(204,255,0,.5)); }
+        .done-hero h1 { margin: .5rem 0 .3rem; }
+        .mini-pass { position: relative; margin-top: 1rem; padding: 1.2rem 1.2rem 1.3rem; text-align: center; border-radius: 24px; background: linear-gradient(160deg, #161616, #0b0b0b); border: 1px solid rgba(204,255,0,.35); box-shadow: 0 20px 60px rgba(0,0,0,.55), 0 0 50px rgba(204,255,0,.08); }
+        .mini-pass .label { font-family: var(--font-heading); font-size: .7rem; letter-spacing: .2em; text-transform: uppercase; color: var(--neon); }
+        .mini-pass .qr-frame { width: 230px; max-width: 100%; margin: .8rem auto .2rem; padding: 12px; border-radius: 18px; background: #fff; box-shadow: 0 0 36px rgba(204,255,0,.16); }
+        .mini-pass .qr-frame img { width: 100%; height: auto; aspect-ratio: 1; display: block; image-rendering: pixelated; }
+        .mini-pass .code { font-family: ui-monospace, Menlo, monospace; color: var(--neon); letter-spacing: .09em; font-size: .85rem; margin: .7rem 0 .9rem; word-break: break-all; }
+        .tip { margin-top: 1rem; padding: .9rem 1rem; border: 1px dashed var(--line); border-radius: 14px; color: var(--gray-light); font-size: .88rem; line-height: 1.5; }
     </style>
 </head>
 <body>
@@ -207,19 +216,20 @@
             function tickets(list, emailStatus, member) {
                 var sent = emailStatus === 'sent';
                 var nodes = [
-                    el('div', { class: 'card', style: 'text-align:center' },
-                        el('div', { style: 'font-size:2.6rem', text: '🎉' }),
+                    el('div', { class: 'done-hero' },
+                        el('div', { class: 'party', text: '\uD83C\uDF89' }),
                         el('h1', { text: "You're in!" }),
-                        el('p', { class: 'muted', text: sent ? 'Your ticket and the exact location have been emailed to you. Show the QR below at the entry.' : 'Screenshot the QR below and show it at the entry. We will also email it with the exact location.' }),
+                        el('p', { class: 'muted', text: list.length > 1 ? 'Your ' + list.length + ' tickets are ready.' : 'Your ticket is ready.' }),
                         member ? el('p', { style: 'margin-top:.6rem' }, el('span', { class: 'badge member', text: 'Member ticket free' })) : null)
                 ];
                 list.forEach(function (t) {
-                    nodes.push(el('div', { class: 'ticket' },
-                        el('div', { class: 'muted small', text: 'Ticket ' + t.seq + ' of ' + list.length }),
-                        el('img', { class: 'qr', src: '/api/tickets/' + encodeURIComponent(t.code) + '/qr', alt: 'QR code for ticket ' + t.code, width: '220', height: '220' }),
+                    nodes.push(el('div', { class: 'mini-pass' },
+                        el('div', { class: 'label', text: 'Entry pass \u00B7 ' + t.seq + ' of ' + list.length }),
+                        el('div', { class: 'qr-frame' }, el('img', { src: '/api/tickets/' + encodeURIComponent(t.code) + '/qr', alt: 'QR code for ticket ' + t.code, width: '220', height: '220' })),
                         el('div', { class: 'code', text: t.code }),
-                        el('p', { style: 'margin-top:.7rem' }, el('a', { class: 'btn ghost small', href: '/ticket?c=' + encodeURIComponent(t.code), text: 'Open ticket & location' }))));
+                        el('a', { class: 'btn block', href: '/ticket?c=' + encodeURIComponent(t.code), text: 'Open ticket, location & calendar' })));
                 });
+                nodes.push(el('div', { class: 'tip', text: sent ? 'We also emailed your ticket and the exact location. Show the QR at the entry. Each QR works once.' : 'Screenshot the QR above or save the ticket link. We will also email you the exact location.' }));
                 show.apply(null, nodes);
             }
         }

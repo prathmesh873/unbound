@@ -251,7 +251,7 @@ export async function handleTicketGet({ env, params }) {
   const t = code && (await ev.getTicketDetail(env.DB, code));
   if (!t) return bad('Ticket not found', 404);
   return json({
-    code: t.code, seq: t.seq, quantity: t.quantity, status: t.status, holder_name: t.holder_name, ticket_type: t.type_name,
+    code: t.code, seq: t.seq, quantity: t.quantity, status: t.status, holder_name: t.holder_name, ticket_type: t.type_name, checked_in_at: t.checked_in_at,
     event: { title: t.title, starts_at: t.starts_at, image_url: t.image_url, location_name: t.location_name,
       location_address: t.location_address, map_url: t.map_url },
   });

@@ -738,6 +738,7 @@ test('types: the scanner and ticket page tell you which type of ticket it is', a
   const done = await verify(env, net, out.order_id);
   const page = await (await eh.handleTicketGet({ env, params: { code: done.tickets[0].code } })).json();
   assert.equal(page.ticket_type, 'Standard');
+  assert.equal(page.checked_in_at, null);                          // not yet checked in
   assert.equal((await scan(env, { code: done.tickets[0].code })).ticket_type, 'Standard');
   const csv = await (await attendees(env, 'run-rave', '?format=csv')).text();
   assert.ok(csv.includes('"Standard"'));
