@@ -55,7 +55,7 @@
 </head>
 <body>
     <header class="topbar">
-        <a href="/"><img src="/logo.png" alt="UNBOUND Run Club"></a>
+        <a href="/"><img src="/logo-v2.png" alt="UNBOUND Run Club"></a>
         <a href="/">&larr; Back to site</a>
     </header>
     <main class="wrap" id="app"><div class="spinner" aria-label="Loading"></div></main>
@@ -228,7 +228,7 @@
                 try { localStorage.setItem('ub_pending', JSON.stringify({ o: d.order_id, c: d.claim, s: e.slug, t: Date.now() })); } catch (x) {}
                 var rzp = new window.Razorpay({
                     key: d.key_id, order_id: d.order_id, amount: d.amount, currency: d.currency,
-                    name: 'UNBOUND Run Club', description: d.event_title, image: location.origin + '/logo-circle.png',
+                    name: 'UNBOUND Run Club', description: d.event_title, image: location.origin + '/logo-circle-v2.png',
                     prefill: d.prefill, theme: { color: '#CCFF00' },
                     handler: function (resp) { confirmPayment(resp, d); },
                     modal: { ondismiss: function () { setMsg('Payment was not completed. You have not been charged.', 'info'); done(); } }
