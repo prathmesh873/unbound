@@ -6,7 +6,7 @@ import * as rzpApi from '../razorpay/api.js';
 import * as rzpSig from '../razorpay/signatures.js';
 import * as ev from './db.js';
 import * as db from '../membership/db.js';
-import { hasAccess } from '../membership/rules.js';
+import { coversRun } from '../membership/tracking.js';
 import { fulfillOrder } from './tickets.js';
 import { qrPng } from './qr.js';
 import { publicEvent } from './views.js';
@@ -64,7 +64,7 @@ export async function handleCheckout({ request, env, params, fetchFn = fetch, no
 
   // An active ₹599 member gets one free ticket per run (for themself).
   const memberRow = await db.findMemberByPhone(env.DB, phone);
-  const isMember = !!memberRow && hasAccess(memberRow.access_until, now);
+  const isMember = !!memberRow && coversRun(memberRow, now, e.starts_at);   // paid period must cover the run's date
   const memberFree = isMember && !(await ev.memberFreeTaken(env.DB, e.slug, phone, now));
 
   const gross = items.reduce((sum, i) => sum + i.qty * i.price, 0);

@@ -310,3 +310,32 @@ test('no file in the backend contains a Razorpay, Resend or other secret key', (
 
 import * as fsSync from 'node:fs';
 function awaitlessFs() { return fsSync; }
+
+/* ───────────── member free ticket follows the paid period ───────────── */
+
+function addMember(env, { accessUntil, status = 'active', phone = '9876543210' }) {
+  env.DB.raw.prepare("INSERT INTO members (id, name, phone, email, created_at, updated_at) VALUES (1, 'Asha Rao', ?, 'asha@example.com', ?, ?)").run(phone, NOW - DAY, NOW - DAY);
+  env.DB.raw.prepare("INSERT INTO subscriptions (id, member_id, status, access_until, paid_count, last_event_at, created_at, updated_at) VALUES ('sub_TEST000001', 1, ?, ?, 1, ?, ?, ?)").run(status, accessUntil, NOW, NOW - DAY, NOW);
+}
+
+test('member ticket is free for a run inside the paid month, but not for one after it ends', async () => {
+  const env = await setup();                               // run starts NOW + 7 days
+  addMember(env, { accessUntil: NOW + 30 * DAY });
+  const free = await checkout(env, net());
+  assert.equal(free.http, 200);
+  assert.equal(free.free, true);                            // covered: nothing to pay
+
+  const env2 = await setup();
+  addMember(env2, { accessUntil: NOW + 3 * DAY, status: 'cancelled' });   // period ends before the run, no renewal
+  const paid = await checkout(env2, net());
+  assert.equal(paid.http, 200);
+  assert.ok(paid.amount > 0 && !paid.free);                 // must pay: membership does not reach that run
+  assert.equal(paid.member, false);
+});
+
+test('a renewing member is covered for a run just after the billing date', async () => {
+  const env = await setup();                               // run at NOW + 7 days
+  addMember(env, { accessUntil: NOW + 7 * DAY - 3600, status: 'active' });  // renews 1 hour before the run
+  const out = await checkout(env, net());
+  assert.equal(out.free, true);
+});

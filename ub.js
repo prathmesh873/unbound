@@ -77,3 +77,22 @@
 
   window.UB = { el: el, api: api, fmtWhen: fmtWhen, fmtTime: fmtTime, rupees: rupees, getToken: getToken, setToken: setToken, loadRazorpay: loadRazorpay, validDetails: validDetails };
 })();
+
+/* Give every table cell its column name, so phones can show tables as cards (see ub.css). */
+(function () {
+  function label() {
+    var tables = document.querySelectorAll('table.tbl');
+    for (var i = 0; i < tables.length; i++) {
+      var heads = [].map.call(tables[i].querySelectorAll('thead th'), function (th) { return th.textContent; });
+      var rows = tables[i].querySelectorAll('tbody tr');
+      for (var r = 0; r < rows.length; r++) {
+        var cells = rows[r].children;
+        for (var c = 0; c < cells.length; c++) if (heads[c] !== undefined && !cells[c].hasAttribute('data-label')) cells[c].setAttribute('data-label', heads[c]);
+      }
+    }
+  }
+  var timer = null;
+  function later() { clearTimeout(timer); timer = setTimeout(label, 30); }
+  if (window.MutationObserver) new MutationObserver(later).observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener('DOMContentLoaded', later);
+})();

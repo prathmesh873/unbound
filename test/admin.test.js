@@ -94,7 +94,7 @@ test('CSV export: header, filtering, and spreadsheet-formula neutralised', async
   assert.match(res.headers.get('content-type'), /text\/csv/);
   const csv = await res.text();
   const lines = csv.split('\n');
-  assert.equal(lines[0], 'name,phone,email,active,reason,subscription_status,access_until,joined');
+  assert.equal(lines[0], 'name,phone,email,active,reason,subscription_status,access_until,days_left,next_charge,sundays_left_count,months_paid,joined');
   assert.ok(csv.includes(`"'=HYPERLINK(""http://evil"",""click"")"`), csv);
   assert.ok(csv.includes('"Plain, ""Quoted"" Person"'), csv);
   assert.ok(!lines.some((l) => l.startsWith('=')));

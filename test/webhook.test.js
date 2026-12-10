@@ -26,7 +26,8 @@ async function accessAt(env, sub, now) {
   const res = await handlers.handleStatus({
     request: new Request(`https://x/api/status?subscription_id=${sub}`), env, now,
   });
-  return res.json();
+  const { status, active } = await res.json();
+  return { status, active };
 }
 
 const subRow = (env) => row(env, 'SELECT status, access_until, paid_count FROM subscriptions');

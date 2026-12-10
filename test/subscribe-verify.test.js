@@ -216,7 +216,7 @@ test('status: reports only status and active, and validates the id', async () =>
   const { subscription_id } = await enroll(env, handlers, rz);
 
   const s = await status(env, subscription_id);
-  assert.deepEqual(s, { http: 200, status: 'created', active: false });
+  assert.deepEqual(s, { http: 200, status: 'created', active: false, days_left: 0, sundays_left: [] });
   assert.equal((await status(env, 'sub_DOESNOTEXIST1')).http, 404);
   assert.equal((await status(env, 'garbage')).http, 400);
   assert.equal((await status(env, "sub_x'%20OR%201=1")).http, 400);

@@ -5,6 +5,7 @@ import { requireAdmin, rateLimit, tooMany } from '../shared/security.js';
 import * as rzpApi from '../razorpay/api.js';
 import * as rzpSig from '../razorpay/signatures.js';
 import * as db from './db.js';
+import { trackMembership } from './tracking.js';
 import { hasAccess, inactiveReason } from './rules.js';
 
 // The monthly membership: join, confirm payment, check status, and the admin member list.
@@ -101,7 +102,8 @@ export async function handleStatus({ request, env, now = nowSeconds() }) {
   if (!/^sub_[A-Za-z0-9]{6,40}$/.test(id)) return json({ error: 'Invalid subscription id' }, 400);
   const sub = await db.getSubscription(env.DB, id);
   if (!sub) return json({ error: 'Not found' }, 404);
-  return json({ status: sub.status, active: hasAccess(sub.access_until, now) });
+  const t = trackMembership({ access_until: sub.access_until, subscription_status: sub.status, paid_count: sub.paid_count }, now);
+  return json({ status: sub.status, active: hasAccess(sub.access_until, now), days_left: t.days_left, sundays_left: t.sundays_left });
 }
 
 function describeMember(row, now) {
@@ -115,6 +117,7 @@ function describeMember(row, now) {
     subscription_status: row.subscription_status ?? null,
     access_until: row.access_until ? new Date(row.access_until * 1000).toISOString() : null,
     joined: new Date(row.created_at * 1000).toISOString(),
+    ...trackMembership(row, now),
   };
 }
 
@@ -136,8 +139,8 @@ export async function handleAdminMembers({ request, env, now = nowSeconds() }) {
   const members = all.filter((m) => filter === 'all' || (filter === 'active') === m.active);
 
   if (url.searchParams.get('format') === 'csv') {
-    const cols = ['name', 'phone', 'email', 'active', 'reason', 'subscription_status', 'access_until', 'joined'];
-    const lines = [cols.join(',')].concat(members.map((m) => cols.map((c) => csvCell(m[c])).join(',')));
+    const cols = ['name', 'phone', 'email', 'active', 'reason', 'subscription_status', 'access_until', 'days_left', 'next_charge', 'sundays_left_count', 'months_paid', 'joined'];
+    const lines = [cols.join(',')].concat(members.map((m) => cols.map((c) => csvCell(c === 'sundays_left_count' ? m.sundays_left.length : m[c])).join(',')));
     return new Response(lines.join('\n'), {
       headers: { 'content-type': 'text/csv; charset=utf-8', ...SECURITY_HEADERS },
     });

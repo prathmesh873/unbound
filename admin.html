@@ -289,15 +289,17 @@
                     });
                     if (!list.length) { tableBox.appendChild(el('p', { class: 'muted', text: all.length ? 'Nobody matches.' : 'No members yet. People appear here when they use "Become a Member" on the site.' })); return; }
                     tableBox.appendChild(el('div', { class: 'scroll-x' }, el('table', { class: 'tbl' },
-                        el('thead', null, el('tr', null, ['Name', 'Phone', 'Email', 'Status', 'Paid until', 'Joined'].map(function (h) { return el('th', { text: h }); }))),
+                        el('thead', null, el('tr', null, ['Name', 'Phone', 'Status', 'Days left', 'Next charge', 'Sundays left', 'Email', 'Joined'].map(function (h) { return el('th', { text: h }); }))),
                         el('tbody', null, list.map(function (m) {
                             return el('tr', null,
                                 el('td', null, el('b', { text: m.name })),
                                 el('td', { text: m.phone }),
-                                el('td', { style: 'word-break:break-all', text: m.email }),
                                 el('td', null, badge(m.active ? 'active' : 'not active', m.active ? 'published' : 'closed'), m.active ? null : el('div', { class: 'muted small', text: reasons[m.reason] || '' })),
-                                el('td', { text: m.access_until ? UB.fmtWhen(Date.parse(m.access_until) / 1000) : '' }),
-                                el('td', { text: UB.fmtWhen(Date.parse(m.joined) / 1000) }));
+                                el('td', null, m.active ? el('b', { text: m.days_left + (m.days_left === 1 ? ' day' : ' days') }) : '', m.active ? el('div', { class: 'muted small', text: 'paid until ' + UB.fmtWhen(Date.parse(m.access_until) / 1000) }) : ''),
+                                el('td', { text: m.next_charge ? UB.fmtWhen(Date.parse(m.next_charge) / 1000) : (m.active ? 'Cancelled: ends at paid date' : '') }),
+                                el('td', null, m.active ? el('b', { text: m.sundays_left.length + ' of ' + m.sundays_in_period }) : '', m.active ? el('div', { class: 'muted small', text: sundayList(m.sundays_left) }) : ''),
+                                el('td', { style: 'word-break:break-all', text: m.email }),
+                                el('td', null, UB.fmtWhen(Date.parse(m.joined) / 1000), m.months_paid ? el('div', { class: 'muted small', text: m.months_paid + (m.months_paid === 1 ? ' month paid' : ' months paid') }) : ''));
                         })))));
                 }
 
@@ -314,6 +316,16 @@
                 card.appendChild(tableBox);
                 render();
             });
+        }
+        // ["2026-12-13", ...] -> "13, 20, 27 Dec · 3, 10 Jan"
+        function sundayList(dates) {
+            if (!dates || !dates.length) return 'none left this month';
+            var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], groups = [], last = null;
+            dates.forEach(function (d) {
+                var mon = months[Number(d.slice(5, 7)) - 1], day = String(Number(d.slice(8, 10)));
+                if (last && last.mon === mon) last.days.push(day); else { last = { mon: mon, days: [day] }; groups.push(last); }
+            });
+            return groups.map(function (g) { return g.days.join(', ') + ' ' + g.mon; }).join(' · ');
         }
         function membersCsv(status, note) {
             fetch('/api/admin/members?format=csv&status=' + enc(status), { headers: { Authorization: 'Bearer ' + token() } })

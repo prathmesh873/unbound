@@ -130,7 +130,9 @@ const MEMBER_SUMMARY_SQL = `
   SELECT m.id, m.name, m.phone, m.email, m.created_at,
          COALESCE((SELECT MAX(s.access_until) FROM subscriptions s WHERE s.member_id = m.id), 0) AS access_until,
          (SELECT s.status FROM subscriptions s WHERE s.member_id = m.id
-            ORDER BY s.created_at DESC, s.rowid DESC LIMIT 1) AS subscription_status
+            ORDER BY s.created_at DESC, s.rowid DESC LIMIT 1) AS subscription_status,
+         COALESCE((SELECT MAX(s.paid_count) FROM subscriptions s WHERE s.member_id = m.id), 0) AS paid_count,
+         (SELECT MIN(p.created_at) FROM payments p WHERE p.member_id = m.id AND p.status = 'captured') AS first_paid
   FROM members m`;
 
 export async function listMembers(DB) {
