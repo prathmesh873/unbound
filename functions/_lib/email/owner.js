@@ -45,7 +45,7 @@ export function membershipAlert(plan, who) {
   if (!who) return null;
   const person = `${who.name} (${who.phone}, ${who.email})`;
   if (plan.type === 'subscription.charged' && plan.paidCount === 1) {
-    return { subject: `New member: ${who.name}`, heading: `${who.name} joined as a monthly member`, body: `${person}\nFirst payment received. They now have access to every run this month.` };
+    return { subject: `New member joined: ${who.name}`, heading: 'New member joined', body: `${person}` };
   }
   if (plan.type === 'subscription.pending') {
     return { subject: `Membership payment failed: ${who.name}`, heading: 'A membership renewal failed', body: `${person}\nRazorpay will retry. They keep access until the month they paid for ends.` };

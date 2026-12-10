@@ -4,6 +4,7 @@ import * as rzpSig from '../razorpay/signatures.js';
 import * as db from '../membership/db.js';
 import { planWebhookEvent } from '../membership/rules.js';
 import { fulfillOrder } from '../events/tickets.js';
+import { sendWelcomeEmail } from '../email/messages.js';
 import { notifyOwner, instantAlertsOn, membershipAlert, ownerAddress } from '../email/owner.js';
 
 // Razorpay tells us about payments here: ticket payments and every membership event.
@@ -49,6 +50,12 @@ export async function handleWebhook({ request, env, fetchFn = fetch, now = nowSe
       if (sub) {
         await db.applyWebhookPlan(env.DB, plan, sub.member_id, now);
         result = 'applied';
+        if (plan.type === 'subscription.charged' && plan.paidCount === 1) {
+          try {
+            const who = await db.memberForSubscription(env.DB, plan.subscriptionId);
+            if (who?.email) await sendWelcomeEmail(env, fetchFn, { name: who.name, email: who.email });
+          } catch (err) { console.error('welcome email failed:', err.message); }
+        }
         if (instantAlertsOn(env) && ownerAddress(env)) {
           try {
             const alert = membershipAlert(plan, await db.memberForSubscription(env.DB, plan.subscriptionId));

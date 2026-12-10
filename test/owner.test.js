@@ -30,6 +30,7 @@ function fakeNet({ failEmailTo = null } = {}) {
     return reply(404, {});
   };
   fn.calls = calls;
+  fn.emails = () => calls.emails;
   fn.toOwner = () => calls.emails.filter((m) => m.to.includes(OWNER));
   fn.toBuyers = () => calls.emails.filter((m) => !m.to.includes(OWNER));
   return fn;
@@ -166,11 +167,23 @@ test('membership alert: a first payment announces the new member; later renewals
   const sub = await member(env, net);
   await hook(env, net, charged(sub, { paymentId: 'pay_1', paidCount: 1, currentEnd: NOW + 30 * DAY }));
   assert.equal(net.toOwner().length, 1);
-  assert.match(net.toOwner()[0].subject, /New member: Meera Nair/);
+  assert.match(net.toOwner()[0].subject, /New member joined: Meera Nair/);
   assert.ok(net.toOwner()[0].text.includes('9876543210'));
 
   await hook(env, net, charged(sub, { paymentId: 'pay_2', paidCount: 2, currentEnd: NOW + 60 * DAY, createdAt: NOW + 30 * DAY }));
   assert.equal(net.toOwner().length, 1);                              // renewal: no new alert
+});
+
+test('welcome email: a new member gets one hype email on their first payment only', async () => {
+  const { env, net } = await setup();
+  const sub = await member(env, net);
+  const welcomes = () => net.emails().filter((m) => m.to.includes('meera@example.com'));
+  await hook(env, net, charged(sub, { paymentId: 'pay_1', paidCount: 1, currentEnd: NOW + 30 * DAY }));
+  assert.equal(welcomes().length, 1);
+  assert.match(welcomes()[0].subject, /You're in, Meera/);
+  assert.match(welcomes()[0].text, /free ticket|free spot/i);
+  await hook(env, net, charged(sub, { paymentId: 'pay_2', paidCount: 2, currentEnd: NOW + 60 * DAY, createdAt: NOW + 30 * DAY }));
+  assert.equal(welcomes().length, 1);                                  // renewals do not re-welcome
 });
 
 test('membership alert: failed renewal, stopped billing and cancellation each tell the owner', async () => {
@@ -198,7 +211,8 @@ test('membership alert: the same webhook delivered twice alerts once; no owner a
   const sub2 = await member(quiet.env, quiet.net);
   await hook(quiet.env, quiet.net, charged(sub2, { paymentId: 'pay_9', currentEnd: NOW + 30 * DAY }));
   assert.equal(quiet.net.toOwner().length, 0);
-  assert.equal(quiet.net.calls.emails.length, 0);
+  assert.equal(quiet.net.calls.emails.length, 1);                      // only the member's own welcome
+  assert.ok(quiet.net.calls.emails[0].to.includes('meera@example.com'));
 });
 
 /* ───────────────────────────── daily summary ───────────────────────────── */
