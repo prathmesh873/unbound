@@ -1,3 +1,3 @@
-import { handleAdminStuckOrders } from '../../../_lib/handlers_admin.js';
+import { handleAdminStuckOrders } from '../../../_lib/events/admin_tools.js';
 
 export const onRequestGet = (ctx) => handleAdminStuckOrders(ctx);

@@ -1,3 +1,3 @@
-import { handleAdminManualTicket } from '../../../../_lib/handlers_admin.js';
+import { handleAdminManualTicket } from '../../../../_lib/events/admin_tools.js';
 
 export const onRequestPost = (ctx) => handleAdminManualTicket(ctx);

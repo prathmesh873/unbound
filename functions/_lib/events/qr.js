@@ -1,4 +1,4 @@
-import qrcode from './vendor/qrcode.mjs';
+import qrcode from '../vendor/qrcode.mjs';
 
 /** Black-and-white QR as a PNG (email clients block SVG, so PNG it is). */
 export async function qrPng(text, { scale = 8, quiet = 4 } = {}) {

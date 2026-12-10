@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as handlers from '../functions/_lib/handlers.js';
+import * as handlers from './api/membership.js';
 import {
   makeEnv, fakeRazorpay, enroll, webhookRequest, charged, paymentFailed, subscriptionEvent,
   NOW, DAY, MONTH, SECRETS,
 } from './helpers.js';
-import { hmacHex } from '../functions/_lib/razorpay.js';
+import { hmacHex } from '../functions/_lib/razorpay/signatures.js';
 
 const row = (env, sql, ...p) => ({ ...env.DB.raw.prepare(sql).get(...p) });
 const rows = (env, sql, ...p) => env.DB.raw.prepare(sql).all(...p);

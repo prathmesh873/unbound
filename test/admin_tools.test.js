@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as eh from '../functions/_lib/handlers_events.js';
-import * as ah from '../functions/_lib/handlers_admin.js';
-import * as ev from '../functions/_lib/events_db.js';
-import { hmacHex } from '../functions/_lib/razorpay.js';
+import * as eh from './api/events.js';
+import * as ah from './api/admin_tools.js';
+import * as ev from '../functions/_lib/events/db.js';
+import { hmacHex } from '../functions/_lib/razorpay/signatures.js';
 import { makeEnv, jsonRequest, NOW, DAY, SECRETS } from './helpers.js';
 
 const START = NOW + 7 * DAY;

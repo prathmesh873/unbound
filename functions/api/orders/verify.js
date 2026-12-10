@@ -1,3 +1,3 @@
-import { handleOrderVerify } from '../../_lib/handlers_events.js';
+import { handleOrderVerify } from '../../_lib/events/public.js';
 
 export const onRequestPost = (ctx) => handleOrderVerify(ctx);

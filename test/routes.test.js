@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
-import { buildTicketEmail } from '../functions/_lib/email.js';
+import { buildTicketEmail } from '../functions/_lib/email/templates.js';
 
 // Cloudflare Pages turns functions/api/**/file.js into a URL. These tests make sure every URL our
 // pages and emails actually use has a file behind it (a unit test that calls a handler directly

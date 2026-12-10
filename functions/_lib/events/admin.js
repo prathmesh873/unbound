@@ -1,0 +1,104 @@
+import { json, readJson, SECURITY_HEADERS } from '../shared/http.js';
+import { nowSeconds, cleanEnv, csvCell, cleanTicketCode } from '../shared/util.js';
+import { requireAdmin } from '../shared/security.js';
+import * as ev from './db.js';
+import { validateEvent } from './validation.js';
+import { adminView } from './views.js';
+import { resendTicketEmail } from './tickets.js';
+
+// Admin: runs, attendee list, resending one email, and the door scanner.
+
+const bad = (error, status = 400, extra = {}) => json({ error, ...extra }, status);
+
+
+export async function handleAdminEventsList({ request, env }) {
+  env = cleanEnv(env);
+  const denied = await requireAdmin(request, env);
+  if (denied) return denied;
+  const events = await ev.listAllEvents(env.DB);
+  const withStats = await Promise.all(events.map(async (e) => ({ ...adminView(e), stats: await ev.eventStats(env.DB, e.slug) })));
+  return json({ events: withStats });
+}
+
+export async function handleAdminEventSave({ request, env, params, now = nowSeconds() }) {
+  env = cleanEnv(env);
+  const denied = await requireAdmin(request, env);
+  if (denied) return denied;
+
+  let body;
+  try { body = await readJson(request, 20000); } catch { return bad('Invalid request'); }
+
+  const creating = request.method === 'POST';
+  const existing = creating ? null : await ev.getEvent(env.DB, String(params.slug || ''));
+  if (!creating && !existing) return bad('Event not found', 404);
+
+  const checked = validateEvent(body, existing || {});
+  if (!checked.ok) return bad('Please check the highlighted fields', 400, { fields: checked.errors });
+
+  if (creating) {
+    if (await ev.getEvent(env.DB, checked.value.slug)) return bad('An event with this address already exists', 409, { fields: { slug: 'Already used' } });
+    await ev.insertEvent(env.DB, checked.value, now);
+  } else {
+    await ev.updateEvent(env.DB, checked.value, now);
+  }
+  const saved = await ev.getEvent(env.DB, checked.value.slug);
+  return json({ event: adminView(saved) }, creating ? 201 : 200);
+}
+
+export async function handleAdminAttendees({ request, env, params }) {
+  env = cleanEnv(env);
+  const denied = await requireAdmin(request, env);
+  if (denied) return denied;
+  const slug = String(params.slug || '');
+  if (!(await ev.getEvent(env.DB, slug))) return bad('Event not found', 404);
+
+  const rows = await ev.attendees(env.DB, slug);
+  const url = new URL(request.url);
+  if (url.searchParams.get('format') === 'csv') {
+    const cols = ['code', 'holder_name', 'type_name', 'status', 'checked_in_at', 'buyer_name', 'buyer_phone', 'buyer_email', 'member_free', 'amount', 'email_status'];
+    const lines = [cols.join(',')].concat(rows.map((r) => cols.map((c) => csvCell(c === 'checked_in_at' && r[c] ? new Date(r[c] * 1000).toISOString() : r[c])).join(',')));
+    return new Response(lines.join('\n'), { headers: { 'content-type': 'text/csv; charset=utf-8', ...SECURITY_HEADERS } });
+  }
+  return json({ stats: await ev.eventStats(env.DB, slug), attendees: rows });
+}
+
+export async function handleAdminResend({ request, env, params, fetchFn = fetch, now = nowSeconds() }) {
+  env = cleanEnv(env);
+  const denied = await requireAdmin(request, env);
+  if (denied) return denied;
+  const r = await resendTicketEmail({ env, orderId: String(params.id || ''), now, fetchFn });
+  if (!r.found) return bad('Paid order not found', 404);
+  return json({ ok: r.email === 'sent', email: r.email, error: r.error ?? null });
+}
+
+/**
+ * Door scanner. One call per scan; the database guarantees a ticket can be checked in only once
+ * even if two phones scan it at the same instant.
+ */
+export async function handleAdminScan({ request, env, now = nowSeconds() }) {
+  env = cleanEnv(env);
+  const denied = await requireAdmin(request, env);
+  if (denied) return denied;
+
+  let body;
+  try { body = await readJson(request); } catch { return bad('Invalid request'); }
+
+  const code = cleanTicketCode(body.code);
+  if (!code) return json({ result: 'invalid' });
+  const eventSlug = typeof body.event_slug === 'string' && body.event_slug ? body.event_slug : null;
+
+  const checkedIn = await ev.useTicket(env.DB, code, eventSlug, now);
+  const t = await ev.getTicketDetail(env.DB, code);
+  if (!t) return json({ result: 'invalid' });
+
+  let result = 'ok';
+  if (!checkedIn) {
+    if (eventSlug && t.event_slug !== eventSlug) result = 'wrong_event';
+    else if (t.status === 'used') result = 'already_used';
+    else result = t.status; // 'void'
+  }
+  return json({
+    result, holder_name: t.holder_name, ticket_type: t.type_name, seq: t.seq, quantity: t.quantity, member: !!t.member_free && t.seq === 1,
+    event_title: t.title, checked_in_at: t.checked_in_at,
+  });
+}

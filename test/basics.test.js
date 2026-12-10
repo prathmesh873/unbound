@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizePhone, validateMember, timingSafeEqual } from '../functions/_lib/util.js';
-import { hmacHex, verifyPaymentSignature, verifyWebhookSignature } from '../functions/_lib/razorpay.js';
-import { planWebhookEvent, hasAccess } from '../functions/_lib/membership.js';
+import { normalizePhone, validateMember } from '../functions/_lib/shared/validate.js';
+import { timingSafeEqual } from '../functions/_lib/shared/security.js';
+import { hmacHex, verifyPaymentSignature, verifyWebhookSignature } from '../functions/_lib/razorpay/signatures.js';
+import { planWebhookEvent, hasAccess } from '../functions/_lib/membership/rules.js';
 
 test('phone numbers normalise to a 10-digit Indian mobile', () => {
   for (const input of ['9876543210', '98765 43210', '+91 98765-43210', '919876543210', '09876543210']) {

@@ -1,3 +1,3 @@
-import { handleTicketQr } from '../../../_lib/handlers_events.js';
+import { handleTicketQr } from '../../../_lib/events/public.js';
 
 export const onRequestGet = (ctx) => handleTicketQr(ctx);

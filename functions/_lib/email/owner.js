@@ -1,4 +1,5 @@
-import { deliver, buildNoticeEmail } from './email.js';
+import { deliver } from './send.js';
+import { buildNoticeEmail } from './templates.js';
 
 // Emails to the owner (the person running the club): instant alerts and the daily summary.
 

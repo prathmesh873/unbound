@@ -7,7 +7,7 @@
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { -webkit-text-size-adjust: 100%; }
-body { background: var(--black); color: var(--white); font-family: var(--font-body); line-height: 1.5; min-height: 100vh; }
+body { background: var(--black); color: var(--white); font-family: var(--font-body); line-height: 1.5; min-height: 100vh; min-height: 100dvh; padding-bottom: env(safe-area-inset-bottom); }
 a { color: inherit; }
 img { max-width: 100%; display: block; }
 .topbar { display: flex; align-items: center; justify-content: space-between; padding: .9rem 1.1rem; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: rgba(0,0,0,.9); backdrop-filter: blur(12px); z-index: 5; }

@@ -82,6 +82,7 @@ CREATE TABLE IF NOT EXISTS orders (
   amount        INTEGER NOT NULL,                  -- paise actually payable
   member_free   INTEGER NOT NULL DEFAULT 0,        -- 1 = one ticket covered by an active ₹599 membership
   items         TEXT NOT NULL DEFAULT '[]',        -- JSON [{id,name,price,qty}] snapshot of what was bought
+  claim_token   TEXT,                              -- secret the buyer's browser keeps, to recover tickets if the page reloads mid-payment
   source        TEXT NOT NULL DEFAULT 'online',    -- online | manual (added by an admin: cash, comp, volunteer)
   note          TEXT,                              -- admin note for manual orders
   status        TEXT NOT NULL DEFAULT 'created',   -- created | paid
@@ -124,4 +125,11 @@ CREATE TABLE IF NOT EXISTS admin_log (
 CREATE TABLE IF NOT EXISTS settings (
   key    TEXT PRIMARY KEY,
   value  TEXT NOT NULL
+);
+
+-- Request counters for slowing down abuse (per visitor, per time window).
+CREATE TABLE IF NOT EXISTS rate_limits (
+  bucket      TEXT PRIMARY KEY,
+  count       INTEGER NOT NULL,
+  expires_at  INTEGER NOT NULL
 );

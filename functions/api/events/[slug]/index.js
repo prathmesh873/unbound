@@ -1,3 +1,3 @@
-import { handleEventGet } from '../../../_lib/handlers_events.js';
+import { handleEventGet } from '../../../_lib/events/public.js';
 
 export const onRequestGet = (ctx) => handleEventGet(ctx);

@@ -1,3 +1,3 @@
-import { handleAdminOrderUpdate } from '../../../../_lib/handlers_admin.js';
+import { handleAdminOrderUpdate } from '../../../../_lib/events/admin_tools.js';
 
 export const onRequestPost = (ctx) => handleAdminOrderUpdate(ctx);

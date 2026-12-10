@@ -1,7 +1,8 @@
-import { escapeHtml as esc } from './util.js';
+import { escapeHtml as esc } from '../shared/util.js';
 
-const DEFAULT_SITE = 'https://unboundrunclub.in';
-const DEFAULT_FROM = 'UNBOUND Run Club <tickets@unboundrunclub.in>';
+export const DEFAULT_SITE = 'https://unboundrunclub.in';
+
+// What our emails look like.
 
 export function formatWhen(unixSeconds) {
   return new Intl.DateTimeFormat('en-IN', {
@@ -59,53 +60,6 @@ export function buildTicketEmail({ event, order, tickets, siteUrl = DEFAULT_SITE
   return { subject: `Your ticket: ${event.title}`, html, text };
 }
 
-/** "Name <a@b.com>" or "a@b.com" -> { name, email } */
-function parseSender(from) {
-  const m = String(from).match(/^\s*(.*?)\s*<([^>]+)>\s*$/);
-  return m ? { name: m[1].replace(/^"|"$/g, ''), email: m[2] } : { name: 'UNBOUND Run Club', email: String(from).trim() };
-}
-
-async function viaResend(env, fetchFn, { to, subject, html, text }) {
-  return fetchFn('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ from: env.EMAIL_FROM || DEFAULT_FROM, to: [to.email], subject, html, text }),
-  });
-}
-
-async function viaBrevo(env, fetchFn, { to, subject, html, text }) {
-  return fetchFn('https://api.brevo.com/v3/smtp/email', {
-    method: 'POST',
-    headers: { 'api-key': env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json' },
-    body: JSON.stringify({ sender: parseSender(env.EMAIL_FROM || DEFAULT_FROM), to: [to], subject, htmlContent: html, textContent: text }),
-  });
-}
-
-/**
- * Hand one email to whichever free provider is configured (Brevo if its key is set, else Resend).
- * Returns {status, error?}; never throws, because a failed email must not undo a payment or an admin action.
- */
-export async function deliver(env, fetchFn, { to, subject, html, text }) {
-  if (!env.BREVO_API_KEY && !env.RESEND_API_KEY) return { status: 'skipped', error: 'No email key is set (BREVO_API_KEY or RESEND_API_KEY)' };
-  try {
-    const send = env.BREVO_API_KEY ? viaBrevo : viaResend;
-    const res = await send(env, fetchFn, { to, subject, html, text });
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      return { status: 'failed', error: String(body?.message || `Email provider error ${res.status}`).slice(0, 300) };
-    }
-    return { status: 'sent' };
-  } catch (err) {
-    return { status: 'failed', error: String(err.message).slice(0, 300) };
-  }
-}
-
-export function sendTicketEmail(env, fetchFn, { event, order, tickets }) {
-  const siteUrl = (env.SITE_URL || DEFAULT_SITE).replace(/\/+$/, '');
-  const { subject, html, text } = buildTicketEmail({ event, order, tickets, siteUrl });
-  return deliver(env, fetchFn, { to: { email: order.buyer_email, name: order.buyer_name }, subject, html, text });
-}
-
 /** A plain branded message: used for "your ticket was cancelled" and for announcements to attendees. */
 export function buildNoticeEmail({ heading, body, eventTitle, footer = 'Questions? Message us on Instagram @unbound_runclub.' }) {
   const paragraphs = String(body).split(/\n{2,}/).map((p) => `<p style="margin:0 0 14px;color:#ddd;line-height:1.55">${esc(p).replace(/\n/g, '<br>')}</p>`).join('');
@@ -121,9 +75,4 @@ export function buildNoticeEmail({ heading, body, eventTitle, footer = 'Question
   </td></tr></table></body></html>`;
   const text = [heading, eventTitle || '', '', body].filter((l, i) => l || i > 1).join('\n');
   return { html, text };
-}
-
-export function sendNoticeEmail(env, fetchFn, { to, subject, heading, body, eventTitle }) {
-  const { html, text } = buildNoticeEmail({ heading, body, eventTitle });
-  return deliver(env, fetchFn, { to, subject, html, text });
 }

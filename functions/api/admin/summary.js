@@ -1,3 +1,3 @@
-import { handleAdminSummaryNow } from '../../_lib/handlers_summary.js';
+import { handleAdminSummaryNow } from '../../_lib/reports/handlers.js';
 
 export const onRequestPost = (ctx) => handleAdminSummaryNow(ctx);

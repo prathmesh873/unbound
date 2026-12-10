@@ -1,6 +1,7 @@
-import * as ev from './events_db.js';
-import { deliver, buildNoticeEmail } from './email.js';
-import { ownerAddress, describeItems } from './owner.js';
+import * as ev from '../events/db.js';
+import { deliver } from '../email/send.js';
+import { buildNoticeEmail } from '../email/templates.js';
+import { ownerAddress, describeItems } from '../email/owner.js';
 
 const IST_OFFSET = 19800; // +05:30
 const rupees = (paise) => '₹' + (paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 });
@@ -60,7 +61,6 @@ export async function buildSummary(DB, now) {
 
 export function formatSummary(s) {
   const parts = [];
-  const online = s.orders.filter((o) => o.source !== 'manual');
   const byHand = s.orders.filter((o) => o.source === 'manual');
   if (s.orders.length) {
     parts.push(`Tickets sold today: ${s.ticketsToday} in ${s.orders.length} booking${s.orders.length === 1 ? '' : 's'}.\nMoney received for tickets: ${rupees(s.revenueToday)}.` +

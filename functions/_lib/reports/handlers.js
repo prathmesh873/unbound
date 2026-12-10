@@ -1,7 +1,8 @@
-import { json, nowSeconds, cleanEnv, timingSafeEqual } from './util.js';
-import { isAdmin } from './handlers.js';
+import { json } from '../shared/http.js';
+import { nowSeconds, cleanEnv } from '../shared/util.js';
+import { requireAdmin, timingSafeEqual } from '../shared/security.js';
 import { sendSummary } from './summary.js';
-import * as ev from './events_db.js';
+import * as ev from '../events/db.js';
 
 const mask = (email) => String(email || '').replace(/^(.).*(@.*)$/, '$1***$2');
 
@@ -20,7 +21,8 @@ export async function handleDailySummary({ request, env, fetchFn = fetch, now = 
 /** The "Email me today's summary" button in the admin. */
 export async function handleAdminSummaryNow({ request, env, fetchFn = fetch, now = nowSeconds() }) {
   env = cleanEnv(env);
-  if (!isAdmin(request, env)) return json({ error: 'Unauthorized' }, 401);
+  const denied = await requireAdmin(request, env);
+  if (denied) return denied;
   const r = await sendSummary(env, fetchFn, now);
   if (!r.sent && !r.status) return json({ ok: false, ...r }, 409);
   return json({ ok: r.sent, ...r, to: r.to ? mask(r.to) : undefined });

@@ -225,6 +225,7 @@
             function done() { working = false; refresh(); }
 
             function pay(d) {
+                try { localStorage.setItem('ub_pending', JSON.stringify({ o: d.order_id, c: d.claim, s: e.slug, t: Date.now() })); } catch (x) {}
                 var rzp = new window.Razorpay({
                     key: d.key_id, order_id: d.order_id, amount: d.amount, currency: d.currency,
                     name: 'UNBOUND Run Club', description: d.event_title, image: location.origin + '/logo-circle.png',
@@ -244,7 +245,7 @@
                 UB.api('/api/orders/verify', { method: 'POST', body: {
                     razorpay_order_id: resp.razorpay_order_id, razorpay_payment_id: resp.razorpay_payment_id, razorpay_signature: resp.razorpay_signature
                 } }).then(function (r) {
-                    if (r.ok) return tickets(r.data.tickets, r.data.email, d.member);
+                    if (r.ok) { clearPending(); return tickets(r.data.tickets, r.data.email, d.member); }
                     problem(resp);
                 }).catch(function () { problem(resp); });
             }
@@ -253,6 +254,22 @@
                     el('p', { class: 'muted', text: 'We could not show your ticket right now, but your payment went through. Your ticket will be emailed to you within a few minutes. If it does not arrive, message us on Instagram @unbound_runclub with this payment ID:' }),
                     el('p', { style: 'font-family:ui-monospace,monospace;color:var(--neon);margin-top:.6rem', text: resp.razorpay_payment_id || '' })));
             }
+
+            // Phones often leave this page while a UPI app takes over; when they come back the page has
+            // reloaded. If a payment was in progress, ask the server whether it went through.
+            function clearPending() { try { localStorage.removeItem('ub_pending'); } catch (x) {} }
+            function recover() {
+                var p; try { p = JSON.parse(localStorage.getItem('ub_pending') || 'null'); } catch (x) { p = null; }
+                if (!p || p.s !== e.slug || !p.o || !p.c || Date.now() - p.t > 30 * 60 * 1000) { if (p) clearPending(); return; }
+                var tries = 0;
+                (function check() {
+                    UB.api('/api/orders/status?order_id=' + encodeURIComponent(p.o) + '&claim=' + encodeURIComponent(p.c)).then(function (r) {
+                        if (r.ok && r.data.status === 'paid') { clearPending(); tickets(r.data.tickets, r.data.email, false); }
+                        else if (r.ok && ++tries < 6) setTimeout(check, 5000);
+                    }).catch(function () {});
+                })();
+            }
+            recover();
 
             function tickets(list, emailStatus, member) {
                 var sent = emailStatus === 'sent';

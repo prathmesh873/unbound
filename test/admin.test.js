@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as handlers from '../functions/_lib/handlers.js';
+import * as handlers from './api/membership.js';
 import {
   makeEnv, fakeRazorpay, enroll, webhookRequest, charged, paymentFailed, subscriptionEvent,
   NOW, DAY, MONTH, SECRETS,

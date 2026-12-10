@@ -71,10 +71,19 @@ export async function memberFreeTaken(DB, slug, phone, now) {
 export function insertOrder(DB, o, now) {
   return DB.prepare(
     `INSERT INTO orders (id, event_slug, buyer_name, buyer_email, buyer_phone, quantity, amount, member_free,
-                         items, source, note, email_status, status, created_at, updated_at)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?10, ?11, ?12, ?13, 'created', ?9, ?9)`,
+                         items, source, note, email_status, claim_token, status, created_at, updated_at)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?10, ?11, ?12, ?13, ?14, 'created', ?9, ?9)`,
   ).bind(o.id, o.event_slug, o.buyer_name, o.buyer_email, o.buyer_phone, o.quantity, o.amount, o.member_free ? 1 : 0, now,
-    o.items || '[]', o.source || 'online', o.note ?? null, o.email_status || 'pending').run();
+    o.items || '[]', o.source || 'online', o.note ?? null, o.email_status || 'pending', o.claim_token ?? null).run();
+}
+
+/** Unpaid payments this phone number has open right now for a run (they each hold seats for 15 minutes). */
+export async function openOrdersForPhone(DB, slug, phone, now) {
+  const row = await DB.prepare(
+    `SELECT COUNT(*) AS n FROM orders
+     WHERE event_slug = ?1 AND buyer_phone = ?2 AND status = 'created' AND amount > 0 AND created_at > ?3`,
+  ).bind(slug, phone, now - HOLD_SECONDS).first();
+  return Number(row.n);
 }
 
 export const getOrder = (DB, id) => DB.prepare('SELECT * FROM orders WHERE id = ?1').bind(id).first();

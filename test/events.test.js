@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as handlers from '../functions/_lib/handlers.js';
-import * as eh from '../functions/_lib/handlers_events.js';
-import { hmacHex } from '../functions/_lib/razorpay.js';
+import * as handlers from './api/membership.js';
+import * as eh from './api/events.js';
+import { hmacHex } from '../functions/_lib/razorpay/signatures.js';
 import { makeEnv, jsonRequest, webhookRequest, NOW, DAY, SECRETS } from './helpers.js';
 
 const START = NOW + 7 * DAY;
@@ -240,12 +240,13 @@ test('checkout: a paid order keeps its seats forever', async () => {
   assert.equal(next.code, 'SOLD_OUT');
 });
 
-test('checkout: Razorpay refusing the order returns the reason and stores nothing', async () => {
+test('checkout: Razorpay refusing the order returns a generic error (no internal reason) and stores nothing', async () => {
   const env = newEnv();
   await createEvent(env);
   const out = await checkout(env, fakeNet({ orderFails: true }), 'run-rave', buyer());
   assert.equal(out.http, 500);
-  assert.match(out.detail, /amount must be/);
+  assert.equal(out.detail, undefined);
+  assert.ok(!JSON.stringify(out).includes('amount must be'));
   assert.equal(rows(env, 'SELECT * FROM orders').length, 0);
 });
 

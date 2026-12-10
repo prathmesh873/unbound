@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import { hmacHex } from '../functions/_lib/razorpay.js';
+import { hmacHex } from '../functions/_lib/razorpay/signatures.js';
 
 /** A D1 look-alike backed by in-memory SQLite, running the real schema.sql. */
 export function createFakeD1() {

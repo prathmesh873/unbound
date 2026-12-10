@@ -1,7 +1,7 @@
-import * as ev from './events_db.js';
-import { sendTicketEmail } from './email.js';
-import { newTicketCode } from './util.js';
-import { notifyOwner, instantAlertsOn, bookingAlert, ownerAddress } from './owner.js';
+import * as ev from './db.js';
+import { sendTicketEmail } from '../email/messages.js';
+import { newTicketCode } from '../shared/util.js';
+import { notifyOwner, instantAlertsOn, bookingAlert, ownerAddress } from '../email/owner.js';
 
 /**
  * Turn a paid order into tickets and email them. Called from the browser (after checkout)

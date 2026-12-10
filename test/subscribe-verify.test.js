@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as handlers from '../functions/_lib/handlers.js';
+import * as handlers from './api/membership.js';
 import {
   makeEnv, jsonRequest, fakeRazorpay, signedCheckout, enroll, webhookRequest, charged,
   NOW, MONTH, SECRETS,
@@ -86,11 +86,12 @@ test('subscribe: an old abandoned attempt is replaced by a fresh subscription', 
   assert.equal(row(env, 'SELECT COUNT(*) AS n FROM members').n, 1);
 });
 
-test('subscribe: Razorpay outage returns 500 with the reason and stores no subscription', async () => {
+test('subscribe: Razorpay outage returns a generic error (no internal reason) and stores no subscription', async () => {
   const env = makeEnv();
   const out = await enroll(env, handlers, fakeRazorpay({ createFails: true }));
   assert.equal(out.status, 500);
-  assert.equal(out.detail, 'Razorpay is down');
+  assert.equal(out.detail, undefined);
+  assert.ok(!JSON.stringify(out).includes('Razorpay is down'));
   assert.equal(row(env, 'SELECT COUNT(*) AS n FROM subscriptions').n, 0);
 });
 

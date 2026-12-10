@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as handlers from '../functions/_lib/handlers.js';
-import * as eh from '../functions/_lib/handlers_events.js';
-import * as ah from '../functions/_lib/handlers_admin.js';
-import * as sh from '../functions/_lib/handlers_summary.js';
-import { istDayWindow, buildSummary, formatSummary } from '../functions/_lib/summary.js';
-import { hmacHex } from '../functions/_lib/razorpay.js';
+import * as handlers from './api/membership.js';
+import * as eh from './api/events.js';
+import * as ah from './api/admin_tools.js';
+import * as sh from './api/reports.js';
+import { istDayWindow, buildSummary, formatSummary } from '../functions/_lib/reports/summary.js';
+import { hmacHex } from '../functions/_lib/razorpay/signatures.js';
 import { makeEnv, jsonRequest, webhookRequest, charged, subscriptionEvent, paymentFailed, NOW, DAY, SECRETS } from './helpers.js';
 
 const OWNER = 'owner@example.com';

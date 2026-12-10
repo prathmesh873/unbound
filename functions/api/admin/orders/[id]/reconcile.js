@@ -1,3 +1,3 @@
-import { handleAdminReconcile } from '../../../../_lib/handlers_admin.js';
+import { handleAdminReconcile } from '../../../../_lib/events/admin_tools.js';
 
 export const onRequestPost = (ctx) => handleAdminReconcile(ctx);

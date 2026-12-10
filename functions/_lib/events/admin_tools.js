@@ -1,13 +1,14 @@
-import { json, readJson, validateMember, nowSeconds, cleanEnv, randomId } from './util.js';
-import * as rzp from './razorpay.js';
-import * as ev from './events_db.js';
+import { json, readJson } from '../shared/http.js';
+import { validateMember } from '../shared/validate.js';
+import { nowSeconds, cleanEnv, randomId } from '../shared/util.js';
+import { requireAdmin } from '../shared/security.js';
+import * as rzpApi from '../razorpay/api.js';
+import * as ev from './db.js';
 import { fulfillOrder, resendTicketEmail } from './tickets.js';
-import { sendNoticeEmail } from './email.js';
-import { isAdmin } from './handlers.js';
-import { buildBasket } from './handlers_events.js';
+import { sendNoticeEmail } from '../email/messages.js';
+import { buildBasket } from './basket.js';
 
 const bad = (error, status = 400, extra = {}) => json({ error, ...extra }, status);
-const unauthorized = () => json({ error: 'Unauthorized' }, 401);
 const sleepMs = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function body(request, max = 20000) {
@@ -20,7 +21,8 @@ const TICKET_ACTIONS = ['cancel', 'restore', 'checkin', 'undo-checkin', 'rename'
 
 export async function handleAdminTicketAction({ request, env, params, fetchFn = fetch, now = nowSeconds() }) {
   env = cleanEnv(env);
-  if (!isAdmin(request, env)) return unauthorized();
+  const denied = await requireAdmin(request, env);
+  if (denied) return denied;
   const action = String(params.action || '');
   if (!TICKET_ACTIONS.includes(action)) return bad('Unknown action', 404);
 
@@ -79,7 +81,8 @@ export async function handleAdminTicketAction({ request, env, params, fetchFn = 
 
 export async function handleAdminOrderUpdate({ request, env, params, now = nowSeconds() }) {
   env = cleanEnv(env);
-  if (!isAdmin(request, env)) return unauthorized();
+  const denied = await requireAdmin(request, env);
+  if (denied) return denied;
   const order = await ev.getOrder(env.DB, String(params.id || ''));
   if (!order) return bad('Order not found', 404);
   const input = (await body(request)) || {};
@@ -94,13 +97,14 @@ export async function handleAdminOrderUpdate({ request, env, params, now = nowSe
 /** "The customer says they paid but never got a ticket": ask Razorpay, and issue the ticket if it is true. */
 export async function handleAdminReconcile({ request, env, params, fetchFn = fetch, now = nowSeconds() }) {
   env = cleanEnv(env);
-  if (!isAdmin(request, env)) return unauthorized();
+  const denied = await requireAdmin(request, env);
+  if (denied) return denied;
   const order = await ev.getOrder(env.DB, String(params.id || ''));
   if (!order) return bad('Order not found', 404);
   if (order.status === 'paid') return json({ ok: true, paid: true, already: true });
 
   let list;
-  try { list = await rzp.fetchOrderPayments(env, fetchFn, order.id); } catch (err) {
+  try { list = await rzpApi.fetchOrderPayments(env, fetchFn, order.id); } catch (err) {
     return bad('Could not ask Razorpay right now. Try again in a minute.', 500, { detail: String(err.message).slice(0, 200) });
   }
   const payments = list.items || [];
@@ -114,7 +118,8 @@ export async function handleAdminReconcile({ request, env, params, fetchFn = fet
 
 export async function handleAdminStuckOrders({ request, env, now = nowSeconds() }) {
   env = cleanEnv(env);
-  if (!isAdmin(request, env)) return unauthorized();
+  const denied = await requireAdmin(request, env);
+  if (denied) return denied;
   return json({ orders: await ev.stuckOrders(env.DB, now) });
 }
 
@@ -122,7 +127,8 @@ export async function handleAdminStuckOrders({ request, env, now = nowSeconds() 
 
 export async function handleAdminBulkResend({ request, env, fetchFn = fetch, sleep = sleepMs, now = nowSeconds() }) {
   env = cleanEnv(env);
-  if (!isAdmin(request, env)) return unauthorized();
+  const denied = await requireAdmin(request, env);
+  if (denied) return denied;
   const input = await body(request);
   const ids = Array.isArray(input?.order_ids) ? [...new Set(input.order_ids.map(String))] : null;
   if (!ids || !ids.length || ids.length > 100) return bad('Choose 1 to 100 orders.');
@@ -144,7 +150,8 @@ export async function handleAdminBulkResend({ request, env, fetchFn = fetch, sle
 
 export async function handleAdminManualTicket({ request, env, params, fetchFn = fetch, now = nowSeconds() }) {
   env = cleanEnv(env);
-  if (!isAdmin(request, env)) return unauthorized();
+  const denied = await requireAdmin(request, env);
+  if (denied) return denied;
   const e = await ev.getEvent(env.DB, String(params.slug || ''));
   if (!e) return bad('Event not found', 404);
   const input = await body(request);
@@ -176,14 +183,16 @@ export async function handleAdminManualTicket({ request, env, params, fetchFn = 
 
 export async function handleAdminMessage({ request, env, params, fetchFn = fetch, sleep = sleepMs, now = nowSeconds() }) {
   env = cleanEnv(env);
-  if (!isAdmin(request, env)) return unauthorized();
+  const denied = await requireAdmin(request, env);
+  if (denied) return denied;
   const e = await ev.getEvent(env.DB, String(params.slug || ''));
   if (!e) return bad('Event not found', 404);
   const input = await body(request);
   if (!input) return bad('Invalid request');
 
-  const subject = String(input.subject ?? '').trim();
-  const message = String(input.message ?? '').trim();
+  // A subject is one line, and neither field may carry control characters.
+  const subject = String(input.subject ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').trim();
+  const message = String(input.message ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim();
   if (subject.length < 3 || subject.length > 120) return bad('Subject must be 3 to 120 letters.', 400, { fields: { subject: 'Invalid' } });
   if (message.length < 3 || message.length > 5000) return bad('Message must be 3 to 5000 letters.', 400, { fields: { message: 'Invalid' } });
   const ids = Array.isArray(input.order_ids) ? input.order_ids.map(String) : null;
@@ -206,6 +215,7 @@ export async function handleAdminMessage({ request, env, params, fetchFn = fetch
 
 export async function handleAdminLog({ request, env }) {
   env = cleanEnv(env);
-  if (!isAdmin(request, env)) return unauthorized();
+  const denied = await requireAdmin(request, env);
+  if (denied) return denied;
   return json({ log: await ev.listLog(env.DB) });
 }
