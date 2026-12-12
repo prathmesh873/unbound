@@ -295,11 +295,11 @@
                                 el('td', null, el('b', { text: m.name })),
                                 el('td', { text: m.phone }),
                                 el('td', null, badge(m.active ? 'active' : 'not active', m.active ? 'published' : 'closed'), m.active ? null : el('div', { class: 'muted small', text: reasons[m.reason] || '' })),
-                                el('td', null, m.active ? el('b', { text: m.days_left + (m.days_left === 1 ? ' day' : ' days') }) : '', m.active ? el('div', { class: 'muted small', text: 'paid until ' + UB.fmtWhen(Date.parse(m.access_until) / 1000) }) : ''),
+                                el('td', null, m.active ? el('b', { text: m.days_left + (m.days_left === 1 ? ' day' : ' days') }) : null, m.active ? el('div', { class: 'muted small', text: 'paid until ' + UB.fmtWhen(Date.parse(m.access_until) / 1000) }) : null),
                                 el('td', { text: m.next_charge ? UB.fmtWhen(Date.parse(m.next_charge) / 1000) : (m.active ? 'Cancelled: ends at paid date' : '') }),
-                                el('td', null, m.active ? el('b', { text: m.sundays_left.length + ' of ' + m.sundays_in_period }) : '', m.active ? el('div', { class: 'muted small', text: sundayList(m.sundays_left) }) : ''),
-                                el('td', { style: 'word-break:break-all', text: m.email }),
-                                el('td', null, UB.fmtWhen(Date.parse(m.joined) / 1000), m.months_paid ? el('div', { class: 'muted small', text: m.months_paid + (m.months_paid === 1 ? ' month paid' : ' months paid') }) : ''));
+                                el('td', null, m.active ? el('b', { text: m.sundays_left.length + ' of ' + m.sundays_in_period }) : null, m.active ? el('div', { class: 'muted small', text: sundayList(m.sundays_left) }) : null),
+                                el('td', null, el('span', { style: 'overflow-wrap:anywhere', text: m.email })),
+                                el('td', null, UB.fmtWhen(Date.parse(m.joined) / 1000), m.months_paid ? el('div', { class: 'muted small', text: m.months_paid + (m.months_paid === 1 ? ' month paid' : ' months paid') }) : null));
                         })))));
                 }
 

@@ -76,16 +76,19 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: .9rem; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (min-width: 760px) { .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem; } }
 
-/* Phones: wide admin tables become one card per row (labels come from the column headings, see ub.js) */
+/* Phones: wide admin tables become one card per row, label stacked above each value
+   (labels come from the column headings, see ub.js). Stacked (not two columns) so long
+   values — emails especially — get the full card width and never overflow. */
 @media (max-width: 640px) {
   .scroll-x { overflow: visible; }
   table.tbl, .tbl thead, .tbl tbody, .tbl tr, .tbl td { display: block; width: 100%; }
   .tbl thead { position: absolute; left: -9999px; }
-  .tbl tr { background: var(--dark-2, #111); border: 1px solid var(--line); border-radius: 14px; padding: .55rem .8rem; margin: 0 0 .7rem; }
-  .tbl td { display: grid; grid-template-columns: 38% 1fr; column-gap: 1rem; padding: .4rem 0; border-bottom: 1px solid var(--line); text-align: right; min-width: 0; overflow-wrap: anywhere; }
-  .tbl td:last-child { border-bottom: 0; }
-  .tbl td::before { content: attr(data-label); grid-column: 1; grid-row: 1 / span 4; text-align: left; color: var(--gray-light); font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; padding-top: .15rem; }
-  .tbl td > * { grid-column: 2; }
+  .tbl tr { background: var(--dark-2); border: 1px solid var(--line); border-radius: 14px; padding: .7rem .9rem; margin: 0 0 .7rem; }
+  .tbl td { padding: .4rem 0; border-bottom: 1px solid var(--line); text-align: left; min-width: 0; overflow-wrap: anywhere; white-space: normal !important; }
+  .tbl td:first-child { padding-top: .1rem; }
+  .tbl td:last-child { border-bottom: 0; padding-bottom: .1rem; }
+  .tbl td::before { content: attr(data-label); display: block; color: var(--gray-light); font-size: .66rem; letter-spacing: .09em; text-transform: uppercase; margin-bottom: .15rem; }
+  .tbl td[data-label=""]::before, .tbl td:not([data-label])::before { display: none; }
   .tbl td:empty { display: none; }
-  .tbl td .btn, .tbl td button { margin: .15rem 0 .15rem .3rem; }
+  .tbl td .btn, .tbl td button { margin: .35rem .35rem 0 0; }
 }
