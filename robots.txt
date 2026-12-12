@@ -1,0 +1,9 @@
+# Public pages are fine to crawl. Keep the private panels out of search results.
+User-agent: *
+Disallow: /admin
+Disallow: /admin.html
+Disallow: /scan
+Disallow: /scan.html
+Disallow: /ticket
+Disallow: /ticket.html
+Allow: /
