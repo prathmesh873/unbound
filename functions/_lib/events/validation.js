@@ -34,8 +34,18 @@ export function validateEvent(input, base = {}) {
   const location_name = text('location_name', 120);
   const location_address = text('location_address', 300);
 
-  const image = text('image_url', 500);
-  if (image && !/^(https:\/\/|\/)/.test(image)) errors.image_url = 'Use an https:// link or a path starting with /';
+  // The photo is either a link (https:// or /path, capped at 500 chars) or an uploaded image the
+  // admin page has already shrunk into a data: URL (base64; allowed up to ~1 MB after compression).
+  const imageRaw = pick('image_url');
+  const image = imageRaw === undefined || imageRaw === null ? '' : String(imageRaw).trim();
+  const isDataImage = /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/.test(image);
+  if (image && isDataImage) {
+    if (image.length > 1_400_000) errors.image_url = 'That image is too large — use a smaller photo';
+  } else if (image && !/^(https:\/\/|\/)/.test(image)) {
+    errors.image_url = 'Use an https:// link, a path starting with /, or upload a photo';
+  } else if (image.length > 500) {
+    errors.image_url = 'Link is too long (max 500)';
+  }
   const map = text('map_url', 500);
   if (map && !/^https:\/\//.test(map)) errors.map_url = 'Use an https:// link';
 

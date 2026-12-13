@@ -33,7 +33,8 @@ export async function handleAdminEventSave({ request, env, params, now = nowSeco
   if (denied) return denied;
 
   let body;
-  try { body = await readJson(request, 20000); } catch { return bad('Invalid request'); }
+  // Larger cap than other endpoints: an uploaded banner rides along as a data: URL in image_url.
+  try { body = await readJson(request, 2_000_000); } catch { return bad('Invalid request'); }
 
   const creating = request.method === 'POST';
   const existing = creating ? null : await ev.getEvent(env.DB, String(params.slug || ''));

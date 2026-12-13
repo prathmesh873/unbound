@@ -117,14 +117,52 @@
             titleIn.addEventListener('input', function () { if (creating && !slugIn.dataset.touched) slugIn.value = slugify(titleIn.value); });
             slugIn.addEventListener('input', function () { slugIn.dataset.touched = '1'; });
 
-            var imageIn = text(ev.image_url, { maxlength: '500', placeholder: '/images/events/run-rave.jpg  or  https://…' });
+            var imageIn = text('', { maxlength: '500', placeholder: '/images/events/run-rave.jpg  or  https://…' });
+            // An uploaded photo is kept here as a shrunk data: URL, so the text box stays for links only.
+            var uploadedData = (ev.image_url && String(ev.image_url).slice(0, 5) === 'data:') ? ev.image_url : '';
+            if (!uploadedData) imageIn.value = ev.image_url || '';
+            function currentImage() { return uploadedData || imageIn.value.trim(); }
             function updatePreview() {
-                var v = imageIn.value.trim();
+                var v = currentImage();
                 preview.style.display = v ? 'block' : 'none';
                 if (v) preview.src = v;
             }
             preview.onerror = function () { preview.style.display = 'none'; };
-            imageIn.addEventListener('input', updatePreview);
+            imageIn.addEventListener('input', function () { if (uploadedData) { uploadedData = ''; setUpNote(''); } updatePreview(); });
+
+            // Upload a banner from the phone or computer: shrink it in the browser so we store a small image.
+            function fileToImage(file, cb) {
+                var reader = new FileReader();
+                reader.onload = function () { var img = new Image(); img.onload = function () { cb(null, img); }; img.onerror = function () { cb(new Error('decode')); }; img.src = reader.result; };
+                reader.onerror = function () { cb(new Error('read')); };
+                reader.readAsDataURL(file);
+            }
+            function shrink(img, maxW, quality) {
+                var scale = Math.min(1, maxW / img.naturalWidth);
+                var w = Math.max(1, Math.round(img.naturalWidth * scale)), h = Math.max(1, Math.round(img.naturalHeight * scale));
+                var c = el('canvas'); c.width = w; c.height = h;
+                c.getContext('2d').drawImage(img, 0, 0, w, h);
+                return c.toDataURL('image/jpeg', quality);
+            }
+            var fileIn = el('input', { type: 'file', accept: 'image/*', 'aria-label': 'Upload a banner photo' });
+            var upNote = el('div', { class: 'muted small', style: 'margin-top:.3rem' });
+            function setUpNote(t, kind) { upNote.textContent = t || ''; upNote.style.color = t ? (kind === 'ok' ? 'var(--neon)' : (kind === 'err' ? 'var(--amber)' : '')) : ''; }
+            fileIn.addEventListener('change', function () {
+                var file = fileIn.files && fileIn.files[0]; fileIn.value = '';
+                if (!file) return;
+                if (!/^image\//.test(file.type)) { setUpNote('Please choose an image file (JPG, PNG or WebP).', 'err'); return; }
+                setUpNote('Processing image…');
+                fileToImage(file, function (err, img) {
+                    if (err) { setUpNote('Could not read that image. Try a different photo.', 'err'); return; }
+                    var q = 0.82, maxW = 1600, data = shrink(img, maxW, q);
+                    while (data.length > 1200000 && (q > 0.5 || maxW > 1000)) { if (q > 0.5) q = Math.round((q - 0.1) * 100) / 100; else maxW -= 200; data = shrink(img, maxW, q); }
+                    if (data.length > 1350000) { setUpNote('That photo is too large even after shrinking. Please use a smaller one.', 'err'); return; }
+                    uploadedData = data; imageIn.value = '';
+                    updatePreview();
+                    setUpNote('Image ready (' + Math.round(data.length / 1024) + ' KB) — saved with the run.', 'ok');
+                });
+            });
+            var clearImgBtn = el('button', { class: 'btn small ghost', type: 'button', text: 'Remove image', onclick: function () { uploadedData = ''; imageIn.value = ''; fileIn.value = ''; setUpNote(''); updatePreview(); } });
 
             F.status = status; F.starts_at = starts; F.description = area; F.title = titleIn; F.slug = slugIn; F.image_url = imageIn;
             ['title', 'slug', 'description', 'image_url', 'starts_at', 'status'].forEach(function (k) { E[k] = el('span', { class: 'err' }); });
@@ -182,7 +220,10 @@
                         fieldBlock('status', 'Status', status),
                         fieldBlock('description', 'Description', area)),
                     el('div', null,
-                        fieldBlock('image_url', 'Photo', imageIn, 'Copy the photo into the site\'s images/events folder and enter /images/events/yourfile.jpg, or paste any https:// link.'), preview,
+                        fieldBlock('image_url', 'Photo', el('div', null, imageIn,
+                            el('div', { class: 'row', style: 'align-items:center;gap:.5rem;flex-wrap:wrap;margin-top:.4rem' }, el('span', { class: 'muted small', text: 'or upload:' }), fileIn, clearImgBtn),
+                            upNote),
+                            'Paste an https:// link or /images/events/you.jpg, or upload a photo straight from your phone — it is resized automatically.'), preview,
                         fieldBlock('location_name', 'Area (shown publicly)', locName),
                         fieldBlock('location_address', 'Exact address (emailed to ticket holders only)', locAddr),
                         fieldBlock('map_url', 'Google Maps link (emailed to ticket holders only)', mapIn))),
@@ -206,7 +247,7 @@
                 Object.keys(E).forEach(function (k) { E[k].textContent = ''; if (F[k]) F[k].setAttribute('aria-invalid', 'false'); });
                 msg.className = 'msg';
                 var body = {
-                    title: titleIn.value, description: area.value, image_url: imageIn.value, location_name: locName.value,
+                    title: titleIn.value, description: area.value, image_url: currentImage(), location_name: locName.value,
                     location_address: locAddr.value, map_url: mapIn.value,
                     ticket_types: typeRows.map(function (r) { return { name: r.name.value, price_rupees: r.pr.value }; }),
                     coupons: couponRows.map(function (r) { return { code: r.code.value, kind: r.kind.value, value: r.val.value === '' ? '' : Number(r.val.value), max_uses: r.max.value === '' ? 0 : Number(r.max.value), label: r.label.value }; }),
