@@ -83,6 +83,8 @@ CREATE TABLE IF NOT EXISTS orders (
   member_free   INTEGER NOT NULL DEFAULT 0,        -- 1 = one ticket covered by an active ₹599 membership
   items         TEXT NOT NULL DEFAULT '[]',        -- JSON [{id,name,price,qty}] snapshot of what was bought
   claim_token   TEXT,                              -- secret the buyer's browser keeps, to recover tickets if the page reloads mid-payment
+  coupon_code   TEXT,                              -- discount coupon used, if any (uppercase)
+  coupon_discount INTEGER NOT NULL DEFAULT 0,      -- paise taken off by the coupon
   source        TEXT NOT NULL DEFAULT 'online',    -- online | manual (added by an admin: cash, comp, volunteer)
   note          TEXT,                              -- admin note for manual orders
   status        TEXT NOT NULL DEFAULT 'created',   -- created | paid
@@ -95,6 +97,23 @@ CREATE TABLE IF NOT EXISTS orders (
 );
 CREATE INDEX IF NOT EXISTS idx_orders_event ON orders(event_slug);
 CREATE INDEX IF NOT EXISTS idx_orders_phone ON orders(buyer_phone);
+
+-- Discount coupons for a run. Made in the admin before the run (e.g. one per influencer),
+-- entered by buyers at checkout. value is a percent (1..100) when kind='percent',
+-- or paise off when kind='flat'. max_uses 0 = unlimited; used_count rises only on a PAID order.
+CREATE TABLE IF NOT EXISTS coupons (
+  event_slug  TEXT NOT NULL REFERENCES events(slug),
+  code        TEXT NOT NULL,                 -- stored uppercase, e.g. PRIYA20
+  kind        TEXT NOT NULL DEFAULT 'percent', -- percent | flat
+  value       INTEGER NOT NULL,              -- percent 1..100, or paise off for flat
+  max_uses    INTEGER NOT NULL DEFAULT 0,    -- 0 = unlimited
+  used_count  INTEGER NOT NULL DEFAULT 0,
+  label       TEXT,                          -- optional note, e.g. the influencer's name
+  active       INTEGER NOT NULL DEFAULT 1,
+  created_at  INTEGER NOT NULL,
+  updated_at  INTEGER NOT NULL,
+  PRIMARY KEY (event_slug, code)
+);
 
 -- One row per person coming. `code` is what the QR contains.
 CREATE TABLE IF NOT EXISTS tickets (

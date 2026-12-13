@@ -3,6 +3,7 @@ import { nowSeconds, cleanEnv, csvCell, cleanTicketCode } from '../shared/util.j
 import { requireAdmin } from '../shared/security.js';
 import * as ev from './db.js';
 import { validateEvent } from './validation.js';
+import { validateCoupons, adminCouponView } from './coupons.js';
 import { adminView } from './views.js';
 import { resendTicketEmail } from './tickets.js';
 
@@ -10,13 +11,19 @@ import { resendTicketEmail } from './tickets.js';
 
 const bad = (error, status = 400, extra = {}) => json({ error, ...extra }, status);
 
+/** A run as the admin screens see it: event fields + its coupons (flat values shown in rupees). */
+async function adminEventPayload(env, e) {
+  const coupons = (await ev.listCoupons(env.DB, e.slug)).map(adminCouponView);
+  return { ...adminView(e), coupons };
+}
+
 
 export async function handleAdminEventsList({ request, env }) {
   env = cleanEnv(env);
   const denied = await requireAdmin(request, env);
   if (denied) return denied;
   const events = await ev.listAllEvents(env.DB);
-  const withStats = await Promise.all(events.map(async (e) => ({ ...adminView(e), stats: await ev.eventStats(env.DB, e.slug) })));
+  const withStats = await Promise.all(events.map(async (e) => ({ ...(await adminEventPayload(env, e)), stats: await ev.eventStats(env.DB, e.slug) })));
   return json({ events: withStats });
 }
 
@@ -33,7 +40,12 @@ export async function handleAdminEventSave({ request, env, params, now = nowSeco
   if (!creating && !existing) return bad('Event not found', 404);
 
   const checked = validateEvent(body, existing || {});
-  if (!checked.ok) return bad('Please check the highlighted fields', 400, { fields: checked.errors });
+  const coupons = validateCoupons(body.coupons);
+  if (!checked.ok || !coupons.ok) {
+    const fields = { ...(checked.ok ? {} : checked.errors) };
+    if (!coupons.ok) fields.coupons = coupons.error;
+    return bad('Please check the highlighted fields', 400, { fields });
+  }
 
   if (creating) {
     if (await ev.getEvent(env.DB, checked.value.slug)) return bad('An event with this address already exists', 409, { fields: { slug: 'Already used' } });
@@ -41,8 +53,10 @@ export async function handleAdminEventSave({ request, env, params, now = nowSeco
   } else {
     await ev.updateEvent(env.DB, checked.value, now);
   }
+  if (coupons.value) await ev.syncCoupons(env.DB, checked.value.slug, coupons.value, now);
+
   const saved = await ev.getEvent(env.DB, checked.value.slug);
-  return json({ event: adminView(saved) }, creating ? 201 : 200);
+  return json({ event: await adminEventPayload(env, saved) }, creating ? 201 : 200);
 }
 
 export async function handleAdminAttendees({ request, env, params }) {
@@ -55,7 +69,7 @@ export async function handleAdminAttendees({ request, env, params }) {
   const rows = await ev.attendees(env.DB, slug);
   const url = new URL(request.url);
   if (url.searchParams.get('format') === 'csv') {
-    const cols = ['code', 'holder_name', 'type_name', 'status', 'checked_in_at', 'buyer_name', 'buyer_phone', 'buyer_email', 'member_free', 'amount', 'email_status'];
+    const cols = ['code', 'holder_name', 'type_name', 'status', 'checked_in_at', 'buyer_name', 'buyer_phone', 'buyer_email', 'member_free', 'coupon_code', 'amount', 'email_status'];
     const lines = [cols.join(',')].concat(rows.map((r) => cols.map((c) => csvCell(c === 'checked_in_at' && r[c] ? new Date(r[c] * 1000).toISOString() : r[c])).join(',')));
     return new Response(lines.join('\n'), { headers: { 'content-type': 'text/csv; charset=utf-8', ...SECURITY_HEADERS } });
   }

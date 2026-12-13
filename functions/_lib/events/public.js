@@ -7,6 +7,7 @@ import * as rzpSig from '../razorpay/signatures.js';
 import * as ev from './db.js';
 import * as db from '../membership/db.js';
 import { coversRun } from '../membership/tracking.js';
+import { normalizeCode, couponDiscount, couponUsable } from './coupons.js';
 import { fulfillOrder } from './tickets.js';
 import { qrPng } from './qr.js';
 import { publicEvent } from './views.js';
@@ -68,10 +69,23 @@ export async function handleCheckout({ request, env, params, fetchFn = fetch, no
   const memberFree = isMember && !(await ev.memberFreeTaken(env.DB, e.slug, phone, now));
 
   const gross = items.reduce((sum, i) => sum + i.qty * i.price, 0);
-  const amount = gross - (memberFree ? items[0].price : 0);   // the member's own ticket is the cheapest one chosen
+
+  // A discount coupon, if the buyer typed a valid one. Checked again here so the amount we charge
+  // is the server's, never the browser's; usage caps are honoured at the moment of checkout.
+  let couponCode = null;
+  let couponOff = 0;
+  if (body.coupon !== undefined && String(body.coupon).trim() !== '') {
+    const coupon = await ev.getCoupon(env.DB, e.slug, normalizeCode(body.coupon));
+    if (!couponUsable(coupon)) return bad('That coupon is not valid for this run.', 400, { code: 'BAD_COUPON', fields: { coupon: 'Not a valid coupon' } });
+    couponCode = coupon.code;
+    couponOff = couponDiscount(coupon, gross);
+  }
+
+  const amount = Math.max(0, gross - couponOff - (memberFree ? items[0].price : 0));   // the member's own ticket is the cheapest one chosen
   const order = {
     event_slug: e.slug, buyer_name: name, buyer_email: email, buyer_phone: phone, quantity, amount,
     member_free: memberFree, items: JSON.stringify(items), claim_token: randomId('', 32),
+    coupon_code: couponCode, coupon_discount: couponOff,
   };
 
   // Nothing to pay (free run, or the member's own ticket): issue tickets straight away.
@@ -79,7 +93,7 @@ export async function handleCheckout({ request, env, params, fetchFn = fetch, no
     order.id = randomId('free_');
     await ev.insertOrder(env.DB, order, now);
     const done = await fulfillOrder({ env, orderId: order.id, paymentId: null, now, fetchFn });
-    return json({ free: true, order_id: order.id, member: memberFree, email: done.email, tickets: done.tickets.map((t) => ({ code: t.code, seq: t.seq })) });
+    return json({ free: true, order_id: order.id, member: memberFree, coupon: couponCode, discount: couponOff, email: done.email, tickets: done.tickets.map((t) => ({ code: t.code, seq: t.seq })) });
   }
 
   let created;
@@ -95,8 +109,34 @@ export async function handleCheckout({ request, env, params, fetchFn = fetch, no
   await ev.insertOrder(env.DB, order, now);
   return json({
     order_id: created.id, claim: order.claim_token, amount, currency: 'INR', key_id: env.RAZORPAY_KEY_ID, member: memberFree,
-    event_title: e.title, prefill: { name, email, contact: `+91${phone}` },
+    coupon: couponCode, discount: couponOff, event_title: e.title, prefill: { name, email, contact: `+91${phone}` },
   });
+}
+
+/**
+ * "Does this coupon work, and how much off?" — a no-side-effect preview so the buyer sees the
+ * discount before paying. The amount actually charged is always recomputed at checkout.
+ */
+export async function handleCouponPreview({ request, env, params, now = nowSeconds() }) {
+  const limited = await rateLimit(env.DB, 'coupon', request, 60, 600, now);
+  if (!limited.allowed) return tooMany(limited.retryAfter);
+
+  let body;
+  try { body = await readJson(request); } catch { return bad('Invalid request'); }
+
+  const e = await ev.getEvent(env.DB, String(params.slug || ''));
+  if (!e || e.status === 'draft') return bad('Event not found', 404);
+
+  const code = normalizeCode(body.coupon);
+  if (!code) return bad('Enter a coupon code');
+
+  const coupon = await ev.getCoupon(env.DB, e.slug, code);
+  if (!couponUsable(coupon)) return json({ valid: false });
+
+  const basket = buildBasket(e, body, e.max_per_order);
+  const gross = basket.error ? 0 : basket.items.reduce((sum, i) => sum + i.qty * i.price, 0);
+  const discount = couponDiscount(coupon, gross);
+  return json({ valid: true, code: coupon.code, label: coupon.label, kind: coupon.kind, value: coupon.value, discount, discount_rupees: discount / 100 });
 }
 
 export async function handleOrderVerify({ request, env, fetchFn = fetch, now = nowSeconds() }) {

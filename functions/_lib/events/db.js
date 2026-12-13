@@ -71,10 +71,43 @@ export async function memberFreeTaken(DB, slug, phone, now) {
 export function insertOrder(DB, o, now) {
   return DB.prepare(
     `INSERT INTO orders (id, event_slug, buyer_name, buyer_email, buyer_phone, quantity, amount, member_free,
-                         items, source, note, email_status, claim_token, status, created_at, updated_at)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?10, ?11, ?12, ?13, ?14, 'created', ?9, ?9)`,
+                         items, source, note, email_status, claim_token, coupon_code, coupon_discount, status, created_at, updated_at)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?10, ?11, ?12, ?13, ?14, ?15, ?16, 'created', ?9, ?9)`,
   ).bind(o.id, o.event_slug, o.buyer_name, o.buyer_email, o.buyer_phone, o.quantity, o.amount, o.member_free ? 1 : 0, now,
-    o.items || '[]', o.source || 'online', o.note ?? null, o.email_status || 'pending', o.claim_token ?? null).run();
+    o.items || '[]', o.source || 'online', o.note ?? null, o.email_status || 'pending', o.claim_token ?? null,
+    o.coupon_code ?? null, o.coupon_discount || 0).run();
+}
+
+/* ───────────── discount coupons ───────────── */
+
+export async function listCoupons(DB, slug) {
+  const { results } = await DB.prepare(
+    'SELECT code, kind, value, max_uses, used_count, label, active FROM coupons WHERE event_slug = ?1 ORDER BY code',
+  ).bind(slug).all();
+  return results;
+}
+
+export const getCoupon = (DB, slug, code) =>
+  DB.prepare('SELECT code, kind, value, max_uses, used_count, label, active FROM coupons WHERE event_slug = ?1 AND code = ?2')
+    .bind(slug, code).first();
+
+/** Replace a run's coupons with `coupons`, keeping the used_count of any code that survives the edit. */
+export async function syncCoupons(DB, slug, coupons, now) {
+  const kept = new Map((await listCoupons(DB, slug)).map((c) => [c.code, c.used_count]));
+  const stmts = [DB.prepare('DELETE FROM coupons WHERE event_slug = ?1').bind(slug)];
+  for (const c of coupons) {
+    stmts.push(DB.prepare(
+      `INSERT INTO coupons (event_slug, code, kind, value, max_uses, used_count, label, active, created_at, updated_at)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?9)`,
+    ).bind(slug, c.code, c.kind, c.value, c.max_uses, kept.get(c.code) || 0, c.label ?? null, c.active, now));
+  }
+  await DB.batch(stmts);
+}
+
+/** Count one redemption. Called exactly once per order, only when it is confirmed paid. */
+export function redeemCoupon(DB, slug, code, now) {
+  return DB.prepare('UPDATE coupons SET used_count = used_count + 1, updated_at = ?3 WHERE event_slug = ?1 AND code = ?2')
+    .bind(slug, code, now).run();
 }
 
 /** Unpaid payments this phone number has open right now for a run (they each hold seats for 15 minutes). */
@@ -157,7 +190,7 @@ export async function attendees(DB, slug) {
   const { results } = await DB.prepare(
     `SELECT t.code, t.seq, t.holder_name, t.type_name, t.status, t.checked_in_at, t.void_reason,
             o.id AS order_id, o.buyer_name, o.buyer_email, o.buyer_phone, o.member_free, o.amount,
-            o.quantity, o.email_status, o.paid_at, o.source, o.note
+            o.quantity, o.email_status, o.paid_at, o.source, o.note, o.coupon_code, o.coupon_discount
      FROM tickets t JOIN orders o ON o.id = t.order_id
      WHERE t.event_slug = ?1 ORDER BY o.paid_at ASC, t.seq ASC`,
   ).bind(slug).all();

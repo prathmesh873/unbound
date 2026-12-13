@@ -14,6 +14,11 @@ export async function fulfillOrder({ env, orderId, paymentId, now, fetchFn }) {
   const codes = Array.from({ length: order.quantity }, () => newTicketCode());
   const first = await ev.markPaidAndIssueTickets(env.DB, order, paymentId, codes, ticketTypeNames(order), now);   // true only for the call that marked it paid
 
+  // Count the coupon redemption once, only now that the order is really paid (never on an abandoned checkout).
+  if (first && order.coupon_code) {
+    try { await ev.redeemCoupon(env.DB, order.event_slug, order.coupon_code, now); } catch (err) { console.error('coupon redeem failed:', err.message); }
+  }
+
   const tickets = await ev.ticketsForOrder(env.DB, orderId);
 
   // Exactly one caller wins the right to send; a failed/skipped email can be retried later.

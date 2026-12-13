@@ -148,6 +148,28 @@
             F.location_name = locName; F.location_address = locAddr; F.map_url = mapIn; F.ticket_types = typesWrap; F.capacity = cap; F.max_per_order = maxo;
             ['location_name', 'location_address', 'map_url', 'ticket_types', 'capacity', 'max_per_order'].forEach(function (k) { E[k] = el('span', { class: 'err' }); });
 
+            // ── Discount coupons: made here before the run (one per influencer), each with its own usage cap ──
+            var couponRows = [], couponsWrap = el('div'), addCouponBtn;
+            function syncCoupons() { addCouponBtn.disabled = couponRows.length >= 50; }
+            function addCoupon(c) {
+                c = c || {};
+                var code = el('input', { class: 'input', type: 'text', maxlength: '24', placeholder: 'CODE e.g. PRIYA20', 'aria-label': 'Coupon code', style: 'text-transform:uppercase;flex:1 1 7rem' }); code.value = c.code || '';
+                var kind = el('select', { class: 'input', 'aria-label': 'Discount type', style: 'flex:0 0 auto' },
+                    el('option', { value: 'percent', text: '% off' }), el('option', { value: 'flat', text: '₹ off' }));
+                kind.value = c.kind === 'flat' ? 'flat' : 'percent';
+                var val = el('input', { class: 'input', type: 'number', min: '1', step: '1', inputmode: 'numeric', placeholder: 'Off', 'aria-label': 'Discount amount (percent, or rupees)', style: 'flex:0 0 4.5rem' }); val.value = c.value === undefined ? '' : c.value;
+                var max = el('input', { class: 'input', type: 'number', min: '0', step: '1', inputmode: 'numeric', placeholder: '0=∞', 'aria-label': 'Max uses (0 = unlimited)', style: 'flex:0 0 4.5rem' }); max.value = c.max_uses === undefined ? '' : c.max_uses;
+                var label = el('input', { class: 'input', type: 'text', maxlength: '40', placeholder: 'Who / note (optional)', 'aria-label': 'Coupon note', style: 'flex:1 1 8rem' }); label.value = c.label || '';
+                var used = el('span', { class: 'muted small', style: 'flex:0 0 auto', text: c.used_count ? (c.used_count + (c.max_uses ? '/' + c.max_uses : '') + ' used') : '' });
+                var rec = { code: code, kind: kind, val: val, max: max, label: label };
+                rec.row = el('div', { class: 'row', style: 'margin-bottom:.5rem;align-items:center;flex-wrap:wrap;gap:.4rem' }, code, kind, val, max, label, used,
+                    el('button', { class: 'btn small danger', type: 'button', style: 'flex:none', 'aria-label': 'Remove this coupon', text: '✕', onclick: function () { couponRows.splice(couponRows.indexOf(rec), 1); rec.row.remove(); syncCoupons(); } }));
+                couponRows.push(rec); couponsWrap.appendChild(rec.row); syncCoupons();
+            }
+            addCouponBtn = el('button', { class: 'btn small ghost', type: 'button', text: '+ Add coupon', onclick: function () { addCoupon({}); } });
+            (ev.coupons || []).forEach(addCoupon);
+            F.coupons = couponsWrap; E.coupons = el('span', { class: 'err' });
+
             function fieldBlock(key, label, node, hint) { return el('div', { class: 'field' }, el('label', { text: label }), node, hint ? el('div', { class: 'muted small', text: hint }) : null, E[key]); }
 
             var form = el('form', { class: 'card', novalidate: 'novalidate', onsubmit: save },
@@ -169,6 +191,8 @@
                 el('div', { class: 'grid2', style: 'margin-top:.8rem' },
                     fieldBlock('capacity', 'Total spots across all ticket types (0 = unlimited)', cap),
                     fieldBlock('max_per_order', 'Max tickets per booking', maxo)),
+                el('div', { style: 'margin-top:.8rem' },
+                    fieldBlock('coupons', 'Discount coupons (optional)', couponsWrap, 'For influencers and promos. Code, how much off (% or ₹), and max uses (0 = unlimited). Counted only when someone actually pays.'), addCouponBtn),
                 msg,
                 el('div', { style: 'display:flex;gap:.6rem;flex-wrap:wrap' }, saveBtn, el('button', { class: 'btn ghost', type: 'button', text: 'Cancel', onclick: function () { panelEditor.textContent = ''; } })));
 
@@ -185,6 +209,7 @@
                     title: titleIn.value, description: area.value, image_url: imageIn.value, location_name: locName.value,
                     location_address: locAddr.value, map_url: mapIn.value,
                     ticket_types: typeRows.map(function (r) { return { name: r.name.value, price_rupees: r.pr.value }; }),
+                    coupons: couponRows.map(function (r) { return { code: r.code.value, kind: r.kind.value, value: r.val.value === '' ? '' : Number(r.val.value), max_uses: r.max.value === '' ? 0 : Number(r.max.value), label: r.label.value }; }),
                     capacity: cap.value === '' ? 0 : Number(cap.value), max_per_order: maxo.value === '' ? 4 : Number(maxo.value), status: status.value
                 };
                 body.starts_at = starts.value ? starts.value + ':00+05:30' : '';

@@ -146,8 +146,41 @@
             var errs = { name: el('span', { class: 'err' }), phone: el('span', { class: 'err' }), email: el('span', { class: 'err' }) };
             var rows = {};
 
+            // Discount coupon (optional). `applied` holds the accepted rule; the price charged is always the server's.
+            var applied = null;
+            f.coupon = el('input', { class: 'input', id: 'fCoupon', maxlength: '24', placeholder: 'Coupon code', autocomplete: 'off', style: 'text-transform:uppercase' });
+            var applyBtn = el('button', { type: 'button', class: 'btn ghost', style: 'flex:none', text: 'Apply' });
+            var couponMsg = el('div', { class: 'small', style: 'margin-top:.35rem', role: 'status' });
+            var discLabel = el('span', { class: 'muted small' }), discVal = el('span', { class: 'muted small' });
+            var discountRow = el('div', { class: 'row', style: 'justify-content:space-between;display:none;margin-bottom:.2rem' }, discLabel, discVal);
+            function setCoupon(text, ok) { couponMsg.textContent = text || ''; couponMsg.style.color = text ? (ok ? 'var(--neon)' : 'var(--amber)') : ''; }
+
             function count() { return types.reduce(function (n, t) { return n + counts[t.id]; }, 0); }
             function total() { return types.reduce(function (n, t) { return n + counts[t.id] * t.price; }, 0); }
+            function couponOff() {
+                if (!applied) return 0;
+                var sub = total();
+                if (sub <= 0) return 0;
+                var off = applied.kind === 'flat' ? applied.value : Math.floor(sub * applied.value / 100);
+                return Math.max(0, Math.min(off, sub));
+            }
+            function payable() { return Math.max(0, total() - couponOff()); }
+            function applyCoupon() {
+                var code = f.coupon.value.trim();
+                if (!code) { applied = null; setCoupon('', false); refresh(); return; }
+                applyBtn.disabled = true; applyBtn.textContent = '…';
+                var items = types.filter(function (t) { return counts[t.id] > 0; }).map(function (t) { return { id: t.id, quantity: counts[t.id] }; });
+                UB.api('/api/events/' + encodeURIComponent(e.slug) + '/coupon', { method: 'POST', body: { coupon: code, items: items } }).then(function (r) {
+                    applyBtn.disabled = false; applyBtn.textContent = 'Apply';
+                    if (r.ok && r.data.valid) {
+                        applied = { code: r.data.code, kind: r.data.kind, value: r.data.value };
+                        f.coupon.value = r.data.code;
+                        setCoupon('Coupon ' + r.data.code + ' applied' + (r.data.label ? ' — ' + r.data.label : '') + '.', true);
+                    } else { applied = null; setCoupon('That coupon code is not valid for this run.', false); }
+                    refresh();
+                }).catch(function () { applyBtn.disabled = false; applyBtn.textContent = 'Apply'; setCoupon('Could not check the coupon. Try again.', false); });
+            }
+            applyBtn.addEventListener('click', applyCoupon);
             function setMsg(text, kind) { msg.textContent = text || ''; msg.className = 'msg' + (text ? ' show ' + (kind || 'error') : ''); }
             function fieldErrors(map) { Object.keys(errs).forEach(function (k) { var t = (map && map[k]) || ''; errs[k].textContent = t; f[k].setAttribute('aria-invalid', t ? 'true' : 'false'); }); }
             function refresh() {
@@ -159,8 +192,12 @@
                     r.plus.disabled = n >= cap;
                     r.box.className = 'type' + (counts[t.id] > 0 ? ' on' : '');
                 });
-                totalEl.textContent = total() ? UB.rupees(total()) : (n ? 'Free' : '₹0');
-                btn.textContent = working ? 'Please wait…' : (n === 0 ? 'Choose your tickets' : (total() ? 'Pay ' + UB.rupees(total()) : 'Get my ticket'));
+                var off = couponOff();
+                if (applied && off > 0) { discLabel.textContent = 'Coupon ' + applied.code; discVal.textContent = '−' + UB.rupees(off); discountRow.style.display = 'flex'; }
+                else { discountRow.style.display = 'none'; }
+                var pay = payable();
+                totalEl.textContent = total() ? UB.rupees(pay) : (n ? 'Free' : '₹0');
+                btn.textContent = working ? 'Please wait…' : (n === 0 ? 'Choose your tickets' : (pay ? 'Pay ' + UB.rupees(pay) : 'Get my ticket'));
                 btn.disabled = working || !e.on_sale || n === 0;
             }
 
@@ -182,7 +219,9 @@
                     el('div', { class: 'field' }, el('label', { for: 'fName', text: 'Full name' }), f.name, errs.name),
                     el('div', { class: 'field' }, el('label', { for: 'fPhone', text: 'Mobile number' }), el('div', { class: 'row' }, el('span', { class: 'cc', text: '+91' }), f.phone), errs.phone),
                     el('div', { class: 'field' }, el('label', { for: 'fEmail', text: 'Email (we send your ticket here)' }), f.email, errs.email),
+                    el('div', { class: 'field' }, el('label', { for: 'fCoupon', text: 'Coupon code (optional)' }), el('div', { class: 'row' }, f.coupon, applyBtn), couponMsg),
                     el('p', { class: 'muted small', style: 'margin:-.2rem 0 .8rem', text: 'Monthly members: your own ticket is free. Use the mobile number you joined with.' }),
+                    discountRow,
                     el('div', { class: 'total' }, el('span', { text: 'Total' }), totalEl),
                     msg, btn,
                     el('p', { class: 'muted small', style: 'margin-top:.8rem', text: 'Secure payment by Razorpay. The exact location is emailed to you after booking.' }))
@@ -212,10 +251,12 @@
                 working = true; refresh();
                 var items = types.filter(function (t) { return counts[t.id] > 0; }).map(function (t) { return { id: t.id, quantity: counts[t.id] }; });
                 var details = { name: f.name.value, phone: f.phone.value, email: f.email.value, items: items };
+                if (applied) details.coupon = applied.code;
 
                 UB.api('/api/events/' + encodeURIComponent(e.slug) + '/checkout', { method: 'POST', body: details }).then(function (r) {
                     var d = r.data;
                     if (r.status === 409) { setMsg(d.error || 'Sorry, these tickets are no longer available.'); done(); return; }
+                    if (r.status === 400 && d.code === 'BAD_COUPON') { applied = null; setCoupon('That coupon is no longer valid — it may have reached its limit. Remove it and try again.', false); setMsg('Coupon no longer valid.'); refresh(); done(); return; }
                     if (r.status === 400 && d.fields) { fieldErrors(d.fields); if (d.fields.quantity) setMsg(d.fields.quantity); done(); return; }
                     if (!r.ok) { setMsg(d.error || 'Something went wrong. Please try again.'); done(); return; }
                     if (d.free) { tickets(d.tickets, d.email, d.member); return; }
