@@ -23,7 +23,7 @@
     (function () {
         'use strict';
         var el = UB.el, app = document.getElementById('app'), logoutLink = document.getElementById('logout');
-        var panelEditor, panelAttendees, stuckBox, logBox, membersBox, pendingFlash = null;
+        var panelEditor, panelAttendees, stuckBox, logBox, membersBox, insightsBox, pendingFlash = null;
 
         function token() { return UB.getToken(); }
         function show() { app.textContent = ''; for (var i = 0; i < arguments.length; i++) if (arguments[i]) app.appendChild(arguments[i]); }
@@ -54,7 +54,7 @@
 
         /* ───────── events list ───────── */
         function home(events) {
-            panelEditor = el('div'); panelAttendees = el('div'); stuckBox = el('div'); logBox = el('div'); membersBox = el('div');
+            panelEditor = el('div'); panelAttendees = el('div'); stuckBox = el('div'); logBox = el('div'); membersBox = el('div'); insightsBox = el('div');
             var rows = events.map(function (e) {
                 var cap = e.capacity ? e.stats.tickets + ' / ' + e.capacity : String(e.stats.tickets);
                 return el('tr', null,
@@ -78,6 +78,7 @@
                     el('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap' },
                         el('h2', { text: 'Your runs', style: 'margin:0' }),
                         el('span', null,
+                            el('button', { class: 'btn small ghost', type: 'button', text: 'Insights', onclick: showInsights }), ' ',
                             el('button', { class: 'btn small ghost', type: 'button', text: 'Email me a summary', onclick: emailSummary }), ' ',
                             el('button', { class: 'btn small ghost', type: 'button', text: 'Members', onclick: showMembers }), ' ',
                             el('button', { class: 'btn small ghost', type: 'button', text: 'Activity log', onclick: showLog }), ' ',
@@ -86,8 +87,87 @@
                         el('thead', null, el('tr', null, ['Run', 'When', 'Status', 'Price', 'Tickets', 'In', 'Paid', ''].map(function (h) { return el('th', { text: h }); }))),
                         el('tbody', null, rows)))
                     : el('p', { class: 'muted', style: 'margin-top:.8rem', text: 'No runs yet. Click "New run" to create your first one.' })),
-                stuckBox, panelEditor, panelAttendees, membersBox, logBox);
+                stuckBox, insightsBox, panelEditor, panelAttendees, membersBox, logBox);
             loadStuck();
+        }
+
+        /* ───────── insights / dashboard ───────── */
+        function stat(label, value, sub) {
+            return el('div', { class: 'card', style: 'flex:1 1 150px;min-width:148px;margin:0' },
+                el('div', { class: 'muted small', text: label }),
+                el('div', { style: 'font-size:1.6rem;font-weight:700;margin-top:.15rem;line-height:1.1', text: value }),
+                sub ? el('div', { class: 'muted small', style: 'margin-top:.15rem', text: sub }) : null);
+        }
+        function barChart(series) {
+            var max = series.reduce(function (m, d) { return Math.max(m, d.tickets); }, 0) || 1;
+            var cols = series.map(function (d) {
+                var h = Math.round(d.tickets / max * 120);
+                return el('div', { style: 'display:flex;flex-direction:column;align-items:center;gap:.2rem;flex:1 1 0;min-width:22px' },
+                    el('div', { class: 'muted small', style: 'font-size:.65rem', text: d.tickets ? String(d.tickets) : '' }),
+                    el('div', { style: 'width:62%;max-width:26px;height:' + h + 'px;min-height:' + (d.tickets ? 3 : 0) + 'px;background:var(--neon);border-radius:3px 3px 0 0', title: d.label + ': ' + d.tickets + ' tickets, ' + money(d.revenue) }),
+                    el('div', { class: 'muted', style: 'font-size:.6rem;white-space:nowrap', text: d.label }));
+            });
+            return el('div', { class: 'scroll-x', style: 'display:flex;align-items:flex-end;gap:.3rem;height:168px;padding-top:.5rem' }, cols);
+        }
+        function showInsights() {
+            insightsBox.textContent = '';
+            insightsBox.appendChild(el('div', { class: 'card muted', text: 'Loading insights…' }));
+            insightsBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            UB.api('/api/admin/insights', { token: token() }).then(function (r) {
+                if (expired(r)) return;
+                if (!r.ok) { insightsBox.textContent = ''; insightsBox.appendChild(el('div', { class: 'card' }, el('p', { class: 'muted', text: 'Could not load insights. Try again.' }))); return; }
+                renderInsights(r.data);
+            }).catch(function () { insightsBox.textContent = ''; insightsBox.appendChild(el('div', { class: 'card' }, el('p', { class: 'muted', text: 'Could not reach the server.' }))); });
+        }
+        function renderInsights(d) {
+            var t = d.totals;
+            var cards = el('div', { style: 'display:flex;flex-wrap:wrap;gap:.6rem;margin-top:.8rem' },
+                stat('Total revenue', money(t.total_revenue), 'Tickets + memberships'),
+                stat('Ticket revenue', money(t.ticket_revenue), t.bookings + ' booking' + (t.bookings === 1 ? '' : 's')),
+                stat('Tickets sold', String(t.tickets_sold), t.checked_in + ' checked in (' + t.attendance_rate + '%)'),
+                stat('Membership revenue', money(t.membership_revenue), 'all time'),
+                stat('Active members', String(t.active_members), t.total_members + ' ever joined'),
+                stat('Coupon discounts', money(t.coupon_discount), 'given to buyers'));
+
+            var runRows = d.runs.map(function (r) {
+                return el('tr', null,
+                    el('td', null, el('b', { text: r.title }), el('div', { class: 'muted small', text: '/run.html?e=' + r.slug })),
+                    el('td', { text: UB.fmtWhen(r.starts_at) }),
+                    el('td', null, el('span', { class: 'badge ' + r.status, text: r.status })),
+                    el('td', { text: r.capacity ? r.sold + ' / ' + r.capacity : String(r.sold) }),
+                    el('td', { text: String(r.checked_in) }),
+                    el('td', { text: money(r.revenue) }));
+            });
+            var runsTable = d.runs.length ? el('div', { class: 'scroll-x', style: 'margin-top:.6rem' }, el('table', { class: 'tbl' },
+                el('thead', null, el('tr', null, ['Run', 'When', 'Status', 'Sold', 'In', 'Revenue'].map(function (h) { return el('th', { text: h }); }))),
+                el('tbody', null, runRows))) : el('p', { class: 'muted', style: 'margin-top:.6rem', text: 'No runs yet.' });
+
+            var used = d.coupons.filter(function (c) { return c.used_count > 0; });
+            var couponSection = used.length ? el('div', { style: 'margin-top:1.2rem' },
+                el('h3', { text: 'Coupon performance', style: 'margin-bottom:.2rem' }),
+                el('div', { class: 'scroll-x' }, el('table', { class: 'tbl' },
+                    el('thead', null, el('tr', null, ['Code', 'Run', 'Off', 'Used', 'Discount given'].map(function (h) { return el('th', { text: h }); }))),
+                    el('tbody', null, used.map(function (c) {
+                        return el('tr', null,
+                            el('td', null, el('b', { text: c.code })),
+                            el('td', { text: c.event_slug }),
+                            el('td', { text: c.kind === 'flat' ? '₹' + c.value : c.value + '%' }),
+                            el('td', { text: String(c.used_count) }),
+                            el('td', { text: money(c.discount_given) }));
+                    })))) ) : null;
+
+            insightsBox.textContent = '';
+            insightsBox.appendChild(el('div', { class: 'card' },
+                el('div', { style: 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem' },
+                    el('h2', { text: 'Insights', style: 'margin:0' }),
+                    el('button', { class: 'btn small ghost', type: 'button', text: 'Hide', onclick: function () { insightsBox.textContent = ''; } })),
+                cards,
+                el('h3', { text: 'Tickets sold — last 14 days', style: 'margin-top:1.2rem;margin-bottom:0' }),
+                barChart(d.sales_by_day),
+                el('h3', { text: 'All runs', style: 'margin-top:1.2rem;margin-bottom:0' }),
+                runsTable,
+                couponSection));
+            insightsBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
 
         /* ───────── create / edit a run ───────── */
