@@ -1,4 +1,5 @@
 import * as ev from './db.js';
+import { feePercent } from './fees.js';
 
 // How a run is shown: publicly (no exact address) and to admins.
 
@@ -15,7 +16,7 @@ export async function publicEvent(env, e, now) {
     location_name: e.location_name,            // exact address and map link stay private until purchase
     starts_at: e.starts_at, ticket_types: types.map(typeView),
     price: lowestPrice(types), price_rupees: lowestPrice(types) / 100,
-    max_per_order: e.max_per_order, remaining, sold_out: remaining === 0,
+    fee_percent: feePercent(e), max_per_order: e.max_per_order, remaining, sold_out: remaining === 0,
     on_sale: ['published', 'unlisted'].includes(e.status) && now < e.starts_at && remaining !== 0,
   };
 }

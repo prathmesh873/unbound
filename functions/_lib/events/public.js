@@ -12,6 +12,7 @@ import { fulfillOrder } from './tickets.js';
 import { qrPng } from './qr.js';
 import { publicEvent } from './views.js';
 import { buildBasket } from './basket.js';
+import { convenienceFee } from './fees.js';
 
 // What buyers see and do: browse runs, check out, confirm payment, open a ticket.
 
@@ -81,7 +82,9 @@ export async function handleCheckout({ request, env, params, fetchFn = fetch, no
     couponOff = couponDiscount(coupon, gross);
   }
 
-  const amount = Math.max(0, gross - couponOff - (memberFree ? items[0].price : 0));   // the member's own ticket is the cheapest one chosen
+  const base = Math.max(0, gross - couponOff - (memberFree ? items[0].price : 0));   // the member's own ticket is the cheapest one chosen
+  const fee = convenienceFee(e, base);                                                // some runs add a % fee on what is payable
+  const amount = base + fee;
   const order = {
     event_slug: e.slug, buyer_name: name, buyer_email: email, buyer_phone: phone, quantity, amount,
     member_free: memberFree, items: JSON.stringify(items), claim_token: randomId('', 32),
@@ -109,7 +112,7 @@ export async function handleCheckout({ request, env, params, fetchFn = fetch, no
   await ev.insertOrder(env.DB, order, now);
   return json({
     order_id: created.id, claim: order.claim_token, amount, currency: 'INR', key_id: env.RAZORPAY_KEY_ID, member: memberFree,
-    coupon: couponCode, discount: couponOff, event_title: e.title, prefill: { name, email, contact: `+91${phone}` },
+    coupon: couponCode, discount: couponOff, fee, event_title: e.title, prefill: { name, email, contact: `+91${phone}` },
   });
 }
 

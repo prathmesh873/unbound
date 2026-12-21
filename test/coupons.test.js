@@ -179,3 +179,39 @@ test('a flat coupon can make an order free, issuing tickets immediately', async 
   assert.equal(out.tickets.length, 1);
   assert.equal(oneRow(env, "SELECT used_count FROM coupons WHERE code = 'FREE300'").used_count, 1); // free path still counts it
 });
+
+/* ───────────────────────── convenience fee ───────────────────────── */
+
+test('the-final-rave: 2% convenience fee goes on top of the price after the coupon', async () => {
+  const env = newEnv();
+  const net = fakeNet();
+  const rave = { slug: 'the-final-rave', ticket_types: [{ name: 'Early bird', price_rupees: 250 }],
+    coupons: [{ code: 'UNBOUND10', kind: 'percent', value: 10 }, { code: 'INFLUENCER100', kind: 'percent', value: 100 }] };
+  assert.equal((await createEvent(env, rave)).http, 201);
+  const go = async (body) => {
+    const res = await eh.handleCheckout({ request: jsonRequest('https://x/api/events/the-final-rave/checkout', body), env, params: { slug: 'the-final-rave' }, fetchFn: net, now: NOW });
+    return { http: res.status, ...(await res.json()) };
+  };
+
+  const plain = await go(buyer());
+  assert.equal(plain.amount, 25500);              // ₹250 + ₹5
+  assert.equal(plain.fee, 500);
+
+  const ten = await go(buyer({ phone: '9876543211', quantity: 2, coupon: 'unbound10' }));
+  assert.equal(ten.amount, 45000 + 900);          // 2 x ₹250 = ₹500, minus 10% = ₹450, plus 2% = ₹459
+
+  const free = await go(buyer({ phone: '9876543212', coupon: 'INFLUENCER100' }));
+  assert.equal(free.free, true);                  // fully free: no fee, ticket issued at once
+  assert.equal(oneRow(env, "SELECT amount FROM orders WHERE buyer_phone = '9876543212'").amount, 0);
+
+  const pub = await (await eh.handleEventGet({ env, params: { slug: 'the-final-rave' }, now: NOW })).json();
+  assert.equal(pub.event.fee_percent, 2);
+});
+
+test('runs not on the fee list charge no fee', async () => {
+  const env = newEnv();
+  await createEvent(env);
+  const out = await checkout(env, fakeNet(), buyer());
+  assert.equal(out.amount, 30000);
+  assert.equal(out.fee, 0);
+});
