@@ -25,8 +25,8 @@ a{color:inherit}
 
 /* top */
 .top{position:absolute;inset:0 0 auto;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:18px 22px}
-.top .ub{height:22px;width:auto;mix-blend-mode:screen}
-.top .bk{height:64px;width:auto;mix-blend-mode:lighten}
+.top .ub{height:24px;width:auto}
+.top .bk{height:70px;width:auto}
 
 /* hero */
 .hero{position:relative;min-height:100vh;min-height:100svh;overflow:hidden;background:radial-gradient(120% 80% at 70% 20%,#7a0d12 0%,#3a0709 38%,var(--deep) 75%)}
@@ -38,15 +38,13 @@ a{color:inherit}
 .arch .ph{border-radius:999px 999px 18px 18px;overflow:hidden;aspect-ratio:4/5;background:#2a0607}
 .arch .ph img{width:100%;height:100%;object-fit:cover;filter:saturate(1.1)}
 .stamp{position:absolute;left:-26px;bottom:34px;width:118px;height:118px;border-radius:50%;background:var(--cream);color:var(--red2);display:grid;place-items:center;text-align:center;line-height:.95;font-size:19px;transform:rotate(-12deg);box-shadow:0 10px 30px rgba(0,0,0,.45)}
-.disco{position:absolute;top:-62px;right:-22px;width:118px;height:118px;border-radius:50%;background:
- conic-gradient(from 0deg,#fff 0 4%,#555 4% 9%,#ddd 9% 14%,#222 14% 18%,#eee 18% 25%,#444 25% 30%,#fff 30% 36%,#333 36% 41%,#ccc 41% 48%,#111 48% 52%,#fff 52% 59%,#555 59% 64%,#ddd 64% 70%,#222 70% 75%,#eee 75% 82%,#444 82% 87%,#fff 87% 93%,#333 93%);box-shadow:0 0 50px rgba(255,255,255,.35),inset -18px -18px 30px rgba(0,0,0,.6);overflow:hidden}
-.disco::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.45) 0 2px,transparent 2px 13px),repeating-linear-gradient(90deg,rgba(0,0,0,.35) 0 2px,transparent 2px 13px);border-radius:50%}
+.disco{position:absolute;top:-70px;right:-26px;width:130px;height:130px;z-index:3;filter:drop-shadow(0 0 30px rgba(255,255,255,.35))}
 .disco-wire{position:absolute;top:-400px;right:36px;width:2px;height:340px;background:linear-gradient(#fff0,#fff)}
 .kick{font-weight:700;letter-spacing:.42em;font-size:clamp(13px,1.6vw,18px);margin-bottom:10px}
 h1{line-height:.84}
-h1 .the{display:block;font-size:clamp(54px,9vw,120px);color:var(--cream)}
+h1 .the{display:block;font-size:clamp(54px,9vw,120px);background:linear-gradient(180deg,#fff 0%,#f6e9dc 45%,#b8a597 55%,#fff 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
 h1 .big{display:block;font-size:clamp(96px,19vw,250px);color:var(--red);text-shadow:var(--glow)}
-.script{font-family:Yellowtail,cursive;font-size:clamp(52px,9vw,120px);color:var(--cream);line-height:1;margin:-.42em 0 0 .1em;transform:rotate(-8deg);transform-origin:left;text-shadow:0 6px 30px rgba(0,0,0,.6);position:relative}
+.script{font-family:Yellowtail,cursive;font-size:clamp(44px,6.4vw,92px);white-space:nowrap;color:var(--cream);line-height:1;margin:-.55em 0 0 .15em;transform:rotate(-7deg);transform-origin:left;text-shadow:0 6px 30px rgba(0,0,0,.7);position:relative}
 .hero-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:34px;align-items:center}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:0 28px;border-radius:999px;border:0;cursor:pointer;font:700 17px 'Space Grotesk',sans-serif;text-decoration:none;color:#fff;background:var(--red);box-shadow:0 0 0 0 rgba(255,42,42,.6),0 12px 30px rgba(255,42,42,.35);transition:transform .15s}
 .btn:hover{transform:translateY(-2px)}
@@ -56,6 +54,17 @@ h1 .big{display:block;font-size:clamp(96px,19vw,250px);color:var(--red);text-sha
 .btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
 .price-tag{font-size:15px;color:#ffd6d6}
 .price-tag b{font-size:30px;color:#fff}
+
+/* grain */
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:50;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* marquee */
+.marq{overflow:hidden;background:var(--cream);color:var(--red2);border-block:3px solid var(--ink);transform:rotate(-1.5deg);margin:-14px -10px 0;position:relative;z-index:4}
+.marq.alt{background:var(--ink);color:var(--cream);transform:rotate(1.2deg);margin:0 -10px}
+.marq .track{display:flex;width:max-content;font:400 clamp(22px,3vw,34px)/1 Anton,sans-serif;text-transform:uppercase;padding:12px 0}
+.marq span{padding:0 22px;white-space:nowrap}
+.marq i{font-style:normal;color:var(--ink)}
+.marq.alt i{color:var(--red)}
 
 /* countdown */
 .count{background:var(--red2);position:relative;overflow:hidden}
@@ -94,7 +103,7 @@ h1 .big{display:block;font-size:clamp(96px,19vw,250px);color:var(--red);text-sha
 .fact b{display:block;font-size:18px}
 .fact small{opacity:.75;font-size:14px}
 .dir{margin-top:14px}
-.card{background:#0d0303;border:1px solid rgba(255,42,42,.35);border-radius:26px;padding:clamp(20px,3.4vw,34px);box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 80px rgba(255,42,42,.12)}
+.card{position:relative;background:#0d0303;border:1px solid rgba(255,42,42,.35);border-radius:26px;padding:clamp(20px,3.4vw,34px);box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 80px rgba(255,42,42,.12)}
 .tt{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:18px;border-radius:18px;background:linear-gradient(120deg,var(--red2),#7d0a10);margin-bottom:22px}
 .tt .nm{font:400 26px/1 Anton,sans-serif;text-transform:uppercase}
 .tt .pr{font-size:15px;opacity:.9}
@@ -123,6 +132,12 @@ h1 .big{display:block;font-size:clamp(96px,19vw,250px);color:var(--red);text-sha
 .fine{font-size:13px;opacity:.65;margin-top:12px;text-align:center}
 .closed{padding:16px;border-radius:14px;background:rgba(255,255,255,.06);text-align:center;font-weight:500}
 
+/* ticket stub look */
+.card::before,.card::after{content:'';position:absolute;top:124px;width:34px;height:34px;border-radius:50%;background:#2a0607}
+.card::before{left:-18px}.card::after{right:-18px}
+.tear{border-top:2px dashed rgba(255,255,255,.22);margin:0 -6px 22px}
+.admit{display:flex;justify-content:space-between;font-size:12px;letter-spacing:.3em;font-weight:700;opacity:.6;margin-bottom:10px}
+
 /* success */
 .done{text-align:center}
 .done h3{font:400 54px/1 Anton,sans-serif;color:var(--red);text-shadow:var(--glow);text-transform:uppercase}
@@ -133,9 +148,15 @@ h1 .big{display:block;font-size:clamp(96px,19vw,250px);color:var(--red);text-sha
 .spin{width:44px;height:44px;margin:10px auto 16px;border-radius:50%;border:4px solid rgba(255,255,255,.15);border-top-color:var(--red);animation:sp 1s linear infinite}
 
 /* partners + footer */
-.partners{padding:44px 0;text-align:center;background:#0a0202}
-.partners small{display:block;letter-spacing:.3em;font-weight:700;font-size:12px;opacity:.7;margin-bottom:14px}
-.partners img{height:62px;width:auto;margin:0 auto;mix-blend-mode:lighten}
+.partners{padding:70px 0;background:#0a0202;text-align:center}
+.partners h2{font-size:clamp(34px,5vw,56px);line-height:1;color:var(--cream);margin-bottom:28px}
+.plist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.pt{padding:26px 18px;border-radius:22px;background:linear-gradient(160deg,#1c0607,#0d0303);border:1px solid rgba(255,42,42,.25);display:flex;flex-direction:column;align-items:center;gap:14px}
+.pt .lg{height:74px;display:grid;place-items:center}
+.pt img{max-height:74px;width:auto}
+.pt b{font:400 24px/1 Anton,sans-serif;text-transform:uppercase}
+.pt small{letter-spacing:.22em;font-weight:700;font-size:12px;color:var(--red)}
+@media (max-width:700px){.plist{grid-template-columns:minmax(0,1fr)}}
 .foot{background:var(--red2)}
 .foot .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;padding-top:26px;padding-bottom:26px}
 .foot .d{font-size:clamp(34px,6vw,62px);line-height:1}
@@ -144,13 +165,17 @@ h1 .big{display:block;font-size:clamp(96px,19vw,250px);color:var(--red);text-sha
 .sticky{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:20;display:none}
 
 @media (prefers-reduced-motion:no-preference){
- .disco{animation:spin 6s linear infinite}
+ .marq .track{animation:mq 22s linear infinite}.marq.alt .track{animation-direction:reverse}
+ .dtiles{animation:tl 3s linear infinite}
+ .spark{animation:tw 1.6s ease-in-out infinite;transform-origin:center;transform-box:fill-box}.spark.s2{animation-delay:.8s}
  .beam.b1{animation:sw1 7s ease-in-out infinite alternate}.beam.b2{animation:sw2 8s ease-in-out infinite alternate}
  .spots{animation:drift 14s linear infinite}
  h1 .big{animation:flick 5s infinite}
  .btn.pulse{animation:pulse 2s infinite}
 }
-@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes mq{to{transform:translateX(-50%)}}
+@keyframes tl{to{transform:translateX(9px)}}
+@keyframes tw{0%,100%{opacity:0;transform:scale(.3)}50%{opacity:1;transform:scale(1)}}
 @keyframes sp{to{transform:rotate(360deg)}}
 @keyframes sw1{from{transform:rotate(26deg)}to{transform:rotate(6deg)}}
 @keyframes sw2{from{transform:rotate(-24deg)}to{transform:rotate(-4deg)}}
@@ -175,8 +200,8 @@ h1 .big{display:block;font-size:clamp(96px,19vw,250px);color:var(--red);text-sha
 <section class="hero" id="top">
   <div class="beam b1"></div><div class="beam b2"></div><div class="beam b3"></div><div class="spots"></div>
   <header class="top">
-    <a href="/" aria-label="UNBOUND Run Club home"><img class="ub" src="/logo-v3.png" alt="UNBOUND"></a>
-    <img class="bk" src="/images/final-rave/brekky.jpg" alt="Brekky by Filament">
+    <a href="/" aria-label="UNBOUND Run Club home"><img class="ub" src="/images/final-rave/unbound.png" alt="UNBOUND"></a>
+    <img class="bk" src="/images/final-rave/brekky.png" alt="Brekky by Filament">
   </header>
   <div class="wrap hero-in">
     <div class="hero-txt">
@@ -189,12 +214,26 @@ h1 .big{display:block;font-size:clamp(96px,19vw,250px);color:var(--red);text-sha
       </div>
     </div>
     <div class="arch">
-      <div class="disco-wire"></div><div class="disco" aria-hidden="true"></div>
+      <div class="disco-wire"></div>
+      <svg class="disco" viewBox="0 0 120 120" aria-hidden="true">
+        <defs>
+          <radialGradient id="dg" cx="38%" cy="32%" r="70%"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#bbb"/><stop offset=".75" stop-color="#3a3a3a"/><stop offset="1" stop-color="#111"/></radialGradient>
+          <pattern id="tiles" width="9" height="9" patternUnits="userSpaceOnUse"><rect width="9" height="9" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="1.4"/></pattern>
+          <clipPath id="dc"><circle cx="60" cy="60" r="56"/></clipPath>
+        </defs>
+        <circle cx="60" cy="60" r="56" fill="url(#dg)"/>
+        <g clip-path="url(#dc)" class="dtiles"><rect x="-60" y="0" width="240" height="120" fill="url(#tiles)"/>
+          <rect x="22" y="18" width="9" height="9" fill="#fff"/><rect x="40" y="27" width="9" height="9" fill="#fff" opacity=".8"/><rect x="31" y="45" width="9" height="9" fill="#fff" opacity=".6"/><rect x="76" y="72" width="9" height="9" fill="#ff5a5a" opacity=".7"/><rect x="58" y="36" width="9" height="9" fill="#eee" opacity=".5"/></g>
+        <path class="spark" d="M30 22 L32 30 L40 32 L32 34 L30 42 L28 34 L20 32 L28 30Z" fill="#fff"/>
+        <path class="spark s2" d="M86 74 L87.5 80 L93 81.5 L87.5 83 L86 89 L84.5 83 L79 81.5 L84.5 80Z" fill="#fff"/>
+      </svg>
       <div class="ph"><img src="/images/final-rave/crowd.jpg" alt="UNBOUND runners partying at Brekky"></div>
       <div class="stamp anton">Run hard<br>party<br>harder</div>
     </div>
   </div>
 </section>
+
+<div class="marq" aria-hidden="true"><div class="track"><span>The Final Rave</span><i>✦</i><span>Last run of 2026</span><i>✦</i><span>Run hard party harder</span><i>✦</i><span>Sun 27 Dec</span><i>✦</i><span>The Final Rave</span><i>✦</i><span>Last run of 2026</span><i>✦</i><span>Run hard party harder</span><i>✦</i><span>Sun 27 Dec</span><i>✦</i><span>The Final Rave</span><i>✦</i><span>Last run of 2026</span><i>✦</i><span>Run hard party harder</span><i>✦</i><span>Sun 27 Dec</span><i>✦</i><span>The Final Rave</span><i>✦</i><span>Last run of 2026</span><i>✦</i><span>Run hard party harder</span><i>✦</i><span>Sun 27 Dec</span><i>✦</i></div></div>
 
 <section class="count" aria-live="polite">
   <div class="wrap">
@@ -220,6 +259,8 @@ h1 .big{display:block;font-size:clamp(96px,19vw,250px);color:var(--red);text-sha
   </div>
 </section>
 
+<div class="marq alt" aria-hidden="true"><div class="track"><span>3K &amp; 5K run</span><i>✦</i><span>Ice baths</span><i>✦</i><span>Games</span><i>✦</i><span>Rave at Brekky</span><i>✦</i><span>3K &amp; 5K run</span><i>✦</i><span>Ice baths</span><i>✦</i><span>Games</span><i>✦</i><span>Rave at Brekky</span><i>✦</i><span>3K &amp; 5K run</span><i>✦</i><span>Ice baths</span><i>✦</i><span>Games</span><i>✦</i><span>Rave at Brekky</span><i>✦</i><span>3K &amp; 5K run</span><i>✦</i><span>Ice baths</span><i>✦</i><span>Games</span><i>✦</i><span>Rave at Brekky</span><i>✦</i></div></div>
+
 <section class="tix" id="tickets">
   <div class="wrap tix-in">
     <div>
@@ -238,8 +279,14 @@ h1 .big{display:block;font-size:clamp(96px,19vw,250px);color:var(--red);text-sha
 </section>
 
 <section class="partners">
-  <small>OUR PARTNERS</small>
-  <img src="/images/final-rave/partners.jpg" alt="Wham Energy and Playo">
+  <div class="wrap">
+    <h2 class="anton">Our partners</h2>
+    <div class="plist">
+      <div class="pt"><div class="lg"><img src="/images/final-rave/brekky.png" alt=""></div><b>Brekky by Filament</b><small>VENUE</small></div>
+      <div class="pt"><div class="lg"><img src="/images/final-rave/wham.png" alt=""></div><b>Wham Energy</b><small>PARTNER</small></div>
+      <div class="pt"><div class="lg"><img src="/images/final-rave/playo.png" alt=""></div><b>Playo</b><small>PARTNER</small></div>
+    </div>
+  </div>
 </section>
 
 <footer class="foot">
@@ -414,7 +461,8 @@ h1 .big{display:block;font-size:clamp(96px,19vw,250px);color:var(--red);text-sha
     var left = (e.remaining !== null && e.remaining <= 15) ? el('p', { class: 'cmsg bad', style: 'margin:-10px 0 14px', text: 'Only ' + e.remaining + ' spot' + (e.remaining === 1 ? '' : 's') + ' left' }) : null;
 
     var form = el('form', { novalidate: 'novalidate', onsubmit: submit },
-      head, left,
+      el('div', { class: 'admit' }, el('span', { text: 'ADMIT ONE' }), el('span', { text: 'NO. 27·12·26' })),
+      head, el('div', { class: 'tear' }), left,
       el('div', { class: 'field' }, el('label', { for: 'fName', text: 'Full name' }), f.name, errs.name),
       el('div', { class: 'field' }, el('label', { for: 'fPhone', text: 'Mobile number' }), el('div', { class: 'row' }, el('span', { class: 'cc', text: '+91' }), f.phone), errs.phone),
       el('div', { class: 'field' }, el('label', { for: 'fEmail', text: 'Email (your ticket comes here)' }), f.email, errs.email),
