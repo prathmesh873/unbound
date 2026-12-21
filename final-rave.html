@@ -101,6 +101,33 @@ img{display:block;max-width:100%}
  .plist{grid-template-columns:repeat(2,minmax(0,1fr))}
  .panel ul{grid-template-columns:minmax(0,1fr)}
 }
+
+/* buy — ticket checkout, same rave look */
+.buy{padding:46px 0 54px;background:radial-gradient(120% 80% at 50% 0,#3a0709,var(--deep))}
+.bcard{background:var(--cream);color:var(--ink);border-radius:24px;padding:clamp(20px,4vw,34px);max-width:540px;margin:0 auto;box-shadow:0 30px 80px rgba(0,0,0,.5),0 0 0 2px rgba(204,255,0,.4),0 0 50px rgba(204,255,0,.18)}
+.bhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:3px solid var(--ink);padding-bottom:12px;margin-bottom:14px}
+.bhead h2{font:400 clamp(26px,6vw,40px)/1 Anton,sans-serif;text-transform:uppercase;margin:0;color:var(--ink)}
+.bprice{font:400 22px/1 Anton,sans-serif;color:var(--red2);white-space:nowrap}
+.bfield{margin-bottom:11px}
+.bfield label{display:block;font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:5px;color:#6a4a4a}
+.binput{width:100%;min-height:50px;border:2px solid #d8c7b6;border-radius:12px;background:#fff;color:var(--ink);font:500 16px 'Space Grotesk',sans-serif;padding:0 14px}
+.binput::placeholder{color:#b09a88}
+.binput:focus{outline:none;border-color:var(--red2);box-shadow:0 0 0 3px rgba(212,20,27,.15)}
+.brow{display:flex;gap:8px;align-items:center}
+.bcc{display:flex;align-items:center;padding:0 14px;min-height:50px;border:2px solid #d8c7b6;border-radius:12px;background:#efe1d2;font-weight:700;color:var(--ink)}
+.bapply{flex:none;min-height:50px;padding:0 16px;border:2px solid var(--ink);border-radius:12px;background:transparent;color:var(--ink);font:700 15px 'Space Grotesk',sans-serif;cursor:pointer}
+.bapply:disabled{opacity:.45}
+.bqty{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 14px}
+.bqty .n{font:400 22px/1 Anton,sans-serif;min-width:26px;text-align:center}
+.bline{display:flex;justify-content:space-between;font-size:14px;color:#6a4a4a;margin-bottom:5px}
+.btot{display:flex;justify-content:space-between;align-items:center;border-top:2px dashed #c9b6a3;margin-top:12px;padding-top:12px;font:700 15px 'Space Grotesk',sans-serif;text-transform:uppercase}
+.btot b{font:400 30px/1 Anton,sans-serif;color:var(--red2)}
+.bpay{width:100%;min-height:58px;margin-top:14px;border:none;border-radius:999px;background:#ccff00;color:#0a0202;font:400 24px/1 Anton,sans-serif;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;box-shadow:0 0 24px rgba(204,255,0,.55),0 10px 26px rgba(0,0,0,.35)}
+.bpay:disabled{opacity:.5}
+.bnote{font-size:13px;margin-top:5px;line-height:1.35}
+.bmsg{margin-top:10px;font-size:14px;font-weight:600;min-height:1px}
+.bsecure{margin-top:12px;font-size:12px;color:#8a6a6a;text-align:center}
+.bticket{display:inline-block;margin-top:10px;color:var(--red2);font-weight:700;text-decoration:underline}
 </style>
 </head>
 <body>
@@ -117,7 +144,7 @@ img{display:block;max-width:100%}
       <div class="side">
         <p class="kick">SUNDAY · 27 DEC · 7 AM</p>
         <h1 class="anton"><span class="a">The</span><span class="b">Final Rave</span></h1>
-        <a class="go" href="/run?e=the-final-rave">Get tickets <small>· Early bird ₹250</small></a>
+        <a class="go" href="#tickets">Get tickets <small>· Early bird ₹250</small></a>
         <div class="cd" aria-live="polite">
           <h2 class="anton" id="cdT">Early bird ends in</h2>
           <div class="clock" id="clock">
@@ -136,6 +163,12 @@ img{display:block;max-width:100%}
   <span>The Final Rave</span><i>✦</i><span>Last run of 2026</span><i>✦</i><span>Run hard party harder</span><i>✦</i><span>Sun 27 Dec</span><i>✦</i>
   <span>The Final Rave</span><i>✦</i><span>Last run of 2026</span><i>✦</i><span>Run hard party harder</span><i>✦</i><span>Sun 27 Dec</span><i>✦</i>
 </div></div>
+
+<section class="buy" id="tickets">
+  <div class="wrap">
+    <div class="bcard" id="buyApp"><p class="bnote">Loading tickets…</p></div>
+  </div>
+</section>
 
 <section class="pts">
   <div class="wrap">
@@ -167,6 +200,168 @@ img{display:block;max-width:100%}
   </div>
 </footer>
 
+<script src="/ub.js"></script>
+<script>
+(function () {
+  var el = UB.el, api = UB.api, rupees = UB.rupees;
+  var SLUG = 'the-final-rave';
+  var app = document.getElementById('buyApp');
+  var ev = null, applied = null, working = false;
+  var money = function (p) { return rupees(p || 0); };
+  var field = function (label, node) { return el('div', { class: 'bfield' }, el('label', { text: label }), node); };
+
+  api('/api/events/' + SLUG).then(function (r) {
+    app.textContent = '';
+    if (!r.ok || !r.data.event) { app.appendChild(el('p', { class: 'bnote', text: 'Tickets are not available right now.' })); return; }
+    ev = r.data.event; build();
+  }).catch(function () { app.textContent = ''; app.appendChild(el('p', { class: 'bnote', text: 'Could not load tickets. Please refresh.' })); });
+
+  function build() {
+    if (!ev.on_sale) {
+      app.appendChild(el('h2', { class: 'anton', style: 'color:var(--ink)', text: ev.sold_out ? 'Sold out' : 'Booking closed' }));
+      app.appendChild(el('p', { class: 'bnote', text: ev.sold_out ? 'All tickets are taken.' : 'Follow @unbound_runclub for the next one.' }));
+      return;
+    }
+    var t = ev.ticket_types[0];
+    var max = Math.max(1, Math.min(ev.max_per_order || 4, ev.remaining == null ? (ev.max_per_order || 4) : ev.remaining));
+    var qty = 1;
+
+    var name = el('input', { class: 'binput', autocomplete: 'name', maxlength: '80' });
+    var phone = el('input', { class: 'binput', type: 'tel', inputmode: 'numeric', autocomplete: 'tel-national', maxlength: '14', placeholder: '98765 43210' });
+    var email = el('input', { class: 'binput', type: 'email', autocomplete: 'email', maxlength: '120' });
+    var errs = { name: el('div', { class: 'bnote', style: 'color:var(--red2)' }), phone: el('div', { class: 'bnote', style: 'color:var(--red2)' }), email: el('div', { class: 'bnote', style: 'color:var(--red2)' }) };
+    var coupon = el('input', { class: 'binput', placeholder: 'Have a code?', autocomplete: 'off', style: 'text-transform:uppercase' });
+    var applyBtn = el('button', { type: 'button', class: 'bapply', text: 'Apply' });
+    var cmsg = el('div', { class: 'bnote' });
+    var qOut = el('span', { class: 'n', text: '1' });
+    var qMinus = el('button', { type: 'button', class: 'bapply', text: '\u2212', 'aria-label': 'Fewer tickets' });
+    var qPlus = el('button', { type: 'button', class: 'bapply', text: '+', 'aria-label': 'More tickets' });
+    var discLabel = el('span'), discVal = el('span');
+    var discRow = el('div', { class: 'bline', style: 'display:none' }, discLabel, discVal);
+    var feeLabel = el('span'), feeVal = el('span');
+    var feeRow = el('div', { class: 'bline', style: 'display:none' }, feeLabel, feeVal);
+    var totalEl = el('b');
+    var payBtn = el('button', { type: 'button', class: 'bpay' });
+    var msg = el('div', { class: 'bmsg', role: 'alert' });
+
+    var sub = function () { return qty * t.price; };
+    function couponOff() { if (!applied) return 0; var s = sub(); if (s <= 0) return 0; var off = applied.kind === 'flat' ? applied.value : Math.floor(s * applied.value / 100); return Math.max(0, Math.min(off, s)); }
+    var net = function () { return Math.max(0, sub() - couponOff()); };
+    var feeAmt = function () { var n = net(); return n > 0 ? Math.round(n * (ev.fee_percent || 0) / 100) : 0; };
+    var payable = function () { return net() + feeAmt(); };
+    function setMsg(txt, ok) { msg.textContent = txt || ''; msg.style.color = txt ? (ok ? '#157a2a' : 'var(--red2)') : ''; }
+    function setC(txt, ok) { cmsg.textContent = txt || ''; cmsg.style.color = txt ? (ok ? '#157a2a' : 'var(--red2)') : ''; }
+
+    function refresh() {
+      qOut.textContent = String(qty); qMinus.disabled = qty <= 1; qPlus.disabled = qty >= max;
+      var off = couponOff();
+      if (applied && off > 0) { discLabel.textContent = 'Coupon ' + applied.code; discVal.textContent = '\u2212' + money(off); discRow.style.display = 'flex'; } else { discRow.style.display = 'none'; }
+      var fee = feeAmt();
+      if (fee > 0) { feeLabel.textContent = 'Convenience fee (' + (ev.fee_percent || 0) + '%)'; feeVal.textContent = '+' + money(fee); feeRow.style.display = 'flex'; } else { feeRow.style.display = 'none'; }
+      totalEl.textContent = money(payable());
+      payBtn.textContent = working ? 'Please wait\u2026' : 'Pay ' + money(payable());
+      payBtn.disabled = working;
+    }
+    qMinus.onclick = function () { if (qty > 1) { qty--; refresh(); } };
+    qPlus.onclick = function () { if (qty < max) { qty++; refresh(); } };
+
+    applyBtn.onclick = function () {
+      var code = coupon.value.trim();
+      if (!code) { applied = null; setC(''); refresh(); return; }
+      applyBtn.disabled = true; applyBtn.textContent = '\u2026';
+      api('/api/events/' + SLUG + '/coupon', { method: 'POST', body: { coupon: code, items: [{ id: t.id, quantity: qty }] } }).then(function (r) {
+        applyBtn.disabled = false; applyBtn.textContent = 'Apply';
+        if (r.ok && r.data.valid) { applied = { code: r.data.code, kind: r.data.kind, value: r.data.value }; coupon.value = r.data.code; setC('Coupon ' + r.data.code + ' applied' + (r.data.label ? ' \u2014 ' + r.data.label : '') + '.', true); }
+        else { applied = null; setC('That code is not valid.', false); }
+        refresh();
+      }).catch(function () { applyBtn.disabled = false; applyBtn.textContent = 'Apply'; setC('Could not check the code.', false); });
+    };
+
+    payBtn.onclick = function () {
+      if (working) return;
+      setMsg(''); Object.keys(errs).forEach(function (k) { errs[k].textContent = ''; });
+      var local = UB.validDetails(name.value, phone.value, email.value);
+      if (Object.keys(local).length) { Object.keys(local).forEach(function (k) { if (errs[k]) errs[k].textContent = local[k]; }); return; }
+      working = true; refresh();
+      var body = { name: name.value, phone: phone.value, email: email.value, items: [{ id: t.id, quantity: qty }] };
+      if (applied) body.coupon = applied.code;
+      api('/api/events/' + SLUG + '/checkout', { method: 'POST', body: body }).then(function (r) {
+        var d = r.data;
+        if (r.status === 409) { setMsg(d.error || 'Sorry, these are no longer available.'); done(); return; }
+        if (r.status === 400 && d.code === 'BAD_COUPON') { applied = null; setC('That coupon is no longer valid.', false); setMsg('Coupon no longer valid.'); done(); return; }
+        if (r.status === 400 && d.fields) { Object.keys(d.fields).forEach(function (k) { if (errs[k]) errs[k].textContent = d.fields[k]; }); if (d.fields.quantity) setMsg(d.fields.quantity); done(); return; }
+        if (!r.ok) { setMsg(d.error || 'Something went wrong. Try again.'); done(); return; }
+        if (d.free) { success(d.tickets); return; }
+        UB.loadRazorpay().then(function () { pay(d); }, function () { setMsg('Could not load payment. Check your connection.'); done(); });
+      }).catch(function () { setMsg('Could not reach the server.'); done(); });
+    };
+    function done() { working = false; refresh(); }
+
+    function pay(d) {
+      try { localStorage.setItem('ub_pending', JSON.stringify({ o: d.order_id, c: d.claim, s: SLUG, t: Date.now() })); } catch (x) {}
+      var rzp = new window.Razorpay({
+        key: d.key_id, order_id: d.order_id, amount: d.amount, currency: d.currency,
+        name: 'UNBOUND Run Club', description: d.event_title || 'The Final Rave', image: location.origin + '/images/final-rave/unbound.webp',
+        prefill: d.prefill, theme: { color: '#ccff00' },
+        handler: function (resp) { confirmPay(resp, d); },
+        modal: { ondismiss: function () { setMsg('Payment not completed \u2014 you were not charged.'); done(); } }
+      });
+      rzp.on('payment.failed', function (resp) { setMsg((resp && resp.error && resp.error.description ? resp.error.description + '. ' : '') + 'Payment did not go through. Retry in the window.'); });
+      rzp.open();
+    }
+    function confirmPay(resp, d) {
+      app.textContent = ''; app.appendChild(el('h2', { class: 'anton', style: 'color:var(--ink)', text: 'Confirming\u2026' })); app.appendChild(el('p', { class: 'bnote', text: 'Keep this page open.' }));
+      api('/api/orders/verify', { method: 'POST', body: { razorpay_order_id: resp.razorpay_order_id, razorpay_payment_id: resp.razorpay_payment_id, razorpay_signature: resp.razorpay_signature } }).then(function (r) {
+        try { localStorage.removeItem('ub_pending'); } catch (x) {}
+        if (r.ok) success(r.data.tickets); else paidNoTicket(resp);
+      }).catch(function () { paidNoTicket(resp); });
+    }
+    function paidNoTicket(resp) {
+      app.textContent = '';
+      app.appendChild(el('h2', { class: 'anton', style: 'color:var(--ink)', text: 'Payment received' }));
+      app.appendChild(el('p', { class: 'bnote', text: 'Your ticket will be emailed within a few minutes. If it does not arrive, DM @unbound_runclub with this payment ID:' }));
+      app.appendChild(el('p', { style: 'font-family:ui-monospace,monospace;color:var(--red2);font-weight:700;margin-top:6px', text: (resp && resp.razorpay_payment_id) || '' }));
+    }
+    function success(tickets) {
+      app.textContent = '';
+      app.appendChild(el('h2', { class: 'anton', style: 'color:var(--red2);font-size:clamp(34px,8vw,52px);line-height:.95', text: "You\u2019re in! \uD83D\uDD25" }));
+      app.appendChild(el('p', { class: 'bnote', style: 'font-size:15px;margin-top:8px', text: 'See you at The Final Rave. Your QR ticket is on its way to your email.' }));
+      (tickets || []).forEach(function (tk) { app.appendChild(el('a', { class: 'bticket', href: '/ticket?c=' + encodeURIComponent(tk.code), target: '_blank', rel: 'noopener', text: 'View ticket ' + tk.code })); });
+    }
+
+    var price = el('span', { class: 'bprice' }, money(t.price));
+    if (t.regular_price && t.regular_price > t.price) price.appendChild(el('span', { style: 'text-decoration:line-through;opacity:.55;margin-left:8px;font-size:15px', text: money(t.regular_price) }));
+    app.appendChild(el('div', { class: 'bhead' }, el('h2', { class: 'anton', text: 'Get your tickets' }), price));
+    app.appendChild(el('div', { class: 'bqty' }, el('span', { style: 'font-weight:700;text-transform:uppercase;font-size:13px;letter-spacing:.05em', text: t.name }), el('div', { class: 'brow' }, qMinus, qOut, qPlus)));
+    app.appendChild(field('Full name', name)); app.appendChild(errs.name);
+    app.appendChild(field('Mobile number', el('div', { class: 'brow' }, el('span', { class: 'bcc', text: '+91' }), phone))); app.appendChild(errs.phone);
+    app.appendChild(field('Email (ticket sent here)', email)); app.appendChild(errs.email);
+    app.appendChild(field('Coupon code', el('div', { class: 'brow' }, coupon, applyBtn))); app.appendChild(cmsg);
+    app.appendChild(el('p', { class: 'bnote', text: 'Monthly members: your own ticket is free \u2014 use your member mobile number.' }));
+    app.appendChild(discRow); app.appendChild(feeRow);
+    app.appendChild(el('div', { class: 'btot' }, el('span', { text: 'Total' }), totalEl));
+    app.appendChild(payBtn); app.appendChild(msg);
+    app.appendChild(el('p', { class: 'bsecure', text: 'Secure payment by Razorpay. Exact venue emailed after booking.' }));
+    refresh();
+
+    var urlCoupon = new URLSearchParams(location.search).get('coupon');
+    if (urlCoupon) { coupon.value = urlCoupon; applyBtn.onclick(); }
+
+    try {
+      var pend = JSON.parse(localStorage.getItem('ub_pending') || 'null');
+      if (pend && pend.s === SLUG && pend.o && pend.c && Date.now() - pend.t < 1800000) {
+        var tries = 0;
+        (function chk() {
+          api('/api/orders/status?order_id=' + encodeURIComponent(pend.o) + '&claim=' + encodeURIComponent(pend.c)).then(function (r) {
+            if (r.ok && r.data.status === 'paid') { try { localStorage.removeItem('ub_pending'); } catch (x) {} success(r.data.tickets); }
+            else if (r.ok && ++tries < 6) setTimeout(chk, 5000);
+          }).catch(function () {});
+        })();
+      }
+    } catch (x) {}
+  }
+})();
+</script>
 <script>
 (function () {
   var end = Date.parse('2026-12-23T23:59:59+05:30');
