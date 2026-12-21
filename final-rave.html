@@ -3,480 +3,234 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>The Final Rave | Get your tickets | UNBOUND Run Club</title>
-<meta name="description" content="The Final Rave: the last run of 2026. Sunday 27 Dec, 7 AM at Brekky by Filament, Baner. Run, ice baths, games and a rave. Early bird ₹250.">
-<meta name="theme-color" content="#140405">
-<meta property="og:title" content="The Final Rave | Last Run of 2026">
+<title>Checkout · The Final Rave | UNBOUND Run Club</title>
+<meta name="description" content="Get your tickets for The Final Rave, the last run of 2026. Sun 27 Dec, 7 AM, Brekky by Filament, Baner. Early bird ₹250.">
+<meta name="theme-color" content="#000000">
+<meta property="og:title" content="The Final Rave · Get your tickets">
 <meta property="og:description" content="Sun 27 Dec, 7 AM · Brekky by Filament, Baner. Early bird ₹250.">
 <meta property="og:image" content="https://unboundrunclub.in/images/final-rave/banner.jpg">
-<meta property="og:type" content="website">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;700&family=Yellowtail&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/ub.css">
 <style>
-:root{--red:#ff2a2a;--red2:#d4141b;--deep:#140405;--wine:#3a0a0c;--cream:#f6e9dc;--ink:#1b0b0b;--lime:#ccff00;--glow:0 0 18px rgba(255,42,42,.75),0 0 60px rgba(255,42,42,.45)}
-*{box-sizing:border-box;margin:0;padding:0;min-width:0}
-html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
-body{background:var(--deep);color:#fff;font:16px/1.5 'Space Grotesk',system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
-img{display:block;max-width:100%}
-a{color:inherit}
-.anton{font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:.01em;text-transform:uppercase}
-.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
-
-/* top */
-.top{position:absolute;inset:0 0 auto;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:18px 22px}
-.top .ub{height:24px;width:auto}
-.top .bk{height:70px;width:auto}
-
-/* hero */
-.hero{position:relative;min-height:100vh;min-height:100svh;overflow:hidden;background:radial-gradient(120% 80% at 70% 20%,#7a0d12 0%,#3a0709 38%,var(--deep) 75%)}
-.beam{position:absolute;top:-10%;width:34vw;height:140%;background:linear-gradient(180deg,rgba(255,60,60,.28),rgba(255,60,60,0) 70%);transform-origin:top center;filter:blur(6px);mix-blend-mode:screen;pointer-events:none}
-.beam.b1{left:8%;transform:rotate(18deg)}.beam.b2{right:4%;transform:rotate(-16deg)}.beam.b3{left:42%;transform:rotate(3deg);opacity:.6}
-.spots{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(circle,rgba(255,255,255,.9) 0 1.5px,transparent 2.5px),radial-gradient(circle,rgba(255,80,80,.9) 0 2px,transparent 3px);background-size:140px 160px,210px 190px;background-position:0 0,60px 90px;opacity:.35}
-.hero-in{position:relative;z-index:2;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:28px;align-items:center;padding-top:110px;padding-bottom:70px;min-height:100vh;min-height:100svh}
-.arch{position:relative;border:3px solid var(--cream);border-radius:999px 999px 26px 26px;padding:10px;max-width:440px;justify-self:center;width:100%}
-.arch .ph{border-radius:999px 999px 18px 18px;overflow:hidden;aspect-ratio:4/5;background:#2a0607}
-.arch .ph img{width:100%;height:100%;object-fit:cover;filter:saturate(1.1)}
-.stamp{position:absolute;left:-26px;bottom:34px;width:118px;height:118px;border-radius:50%;background:var(--cream);color:var(--red2);display:grid;place-items:center;text-align:center;line-height:.95;font-size:19px;transform:rotate(-12deg);box-shadow:0 10px 30px rgba(0,0,0,.45)}
-.disco{position:absolute;top:-70px;right:-26px;width:130px;height:130px;z-index:3;filter:drop-shadow(0 0 30px rgba(255,255,255,.35))}
-.disco-wire{position:absolute;top:-400px;right:36px;width:2px;height:340px;background:linear-gradient(#fff0,#fff)}
-.kick{font-weight:700;letter-spacing:.42em;font-size:clamp(13px,1.6vw,18px);margin-bottom:10px}
-h1{line-height:.84}
-h1 .the{display:block;font-size:clamp(54px,9vw,120px);background:linear-gradient(180deg,#fff 0%,#f6e9dc 45%,#b8a597 55%,#fff 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
-h1 .big{display:block;font-size:clamp(96px,19vw,250px);color:var(--red);text-shadow:var(--glow)}
-.script{font-family:Yellowtail,cursive;font-size:clamp(44px,6.4vw,92px);white-space:nowrap;color:var(--cream);line-height:1;margin:-.55em 0 0 .15em;transform:rotate(-7deg);transform-origin:left;text-shadow:0 6px 30px rgba(0,0,0,.7);position:relative}
-.hero-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:34px;align-items:center}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:0 28px;border-radius:999px;border:0;cursor:pointer;font:700 17px 'Space Grotesk',sans-serif;text-decoration:none;color:#fff;background:var(--red);box-shadow:0 0 0 0 rgba(255,42,42,.6),0 12px 30px rgba(255,42,42,.35);transition:transform .15s}
-.btn:hover{transform:translateY(-2px)}
-.btn:focus-visible,.input:focus-visible,.step button:focus-visible{outline:3px solid var(--lime);outline-offset:3px}
-.btn.ghost{background:transparent;border:2px solid rgba(246,233,220,.5);box-shadow:none}
-.btn.block{width:100%}
-.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
-.price-tag{font-size:15px;color:#ffd6d6}
-.price-tag b{font-size:30px;color:#fff}
-
-/* grain */
-body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:50;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
-
-/* marquee */
-.marq{overflow:hidden;background:var(--cream);color:var(--red2);border-block:3px solid var(--ink);transform:rotate(-1.5deg);margin:-14px -10px 0;position:relative;z-index:4}
-.marq.alt{background:var(--ink);color:var(--cream);transform:rotate(1.2deg);margin:0 -10px}
-.marq .track{display:flex;width:max-content;font:400 clamp(22px,3vw,34px)/1 Anton,sans-serif;text-transform:uppercase;padding:12px 0}
-.marq span{padding:0 22px;white-space:nowrap}
-.marq i{font-style:normal;color:var(--ink)}
-.marq.alt i{color:var(--red)}
-
-/* countdown */
-.count{background:var(--red2);position:relative;overflow:hidden}
-.count::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(-45deg,rgba(0,0,0,.12) 0 14px,transparent 14px 28px)}
-.count .wrap{position:relative;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px;padding-top:26px;padding-bottom:26px}
-.count h2{font-size:clamp(26px,4vw,44px);line-height:1}
-.count p{font-weight:500;opacity:.92}
-.clock{display:flex;gap:10px}
-.clock div{background:var(--deep);border-radius:14px;padding:10px 6px 8px;width:clamp(66px,13vw,92px);text-align:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
-.clock b{display:block;font:400 clamp(34px,6vw,54px)/1 Anton,sans-serif;color:var(--cream);font-variant-numeric:tabular-nums}
-.clock span{font-size:11px;letter-spacing:.2em;text-transform:uppercase;opacity:.7}
-
-/* lineup */
-.lineup{padding:80px 0;background:linear-gradient(180deg,var(--deep),#240607)}
-.panel{background:var(--cream);color:var(--ink);border-radius:26px;padding:clamp(22px,4vw,44px)}
-.panel-h{display:flex;justify-content:space-between;align-items:end;gap:12px;border-bottom:3px solid var(--ink);padding-bottom:14px}
-.panel-h h2{font-size:clamp(34px,5vw,58px);line-height:1}
-.panel-h span{color:var(--red2);font-weight:700;letter-spacing:.2em;font-size:13px}
-.grid6{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-.it{display:flex;gap:18px;align-items:flex-start;padding:22px 6px;border-bottom:1px dashed rgba(27,11,11,.3)}
-.it:nth-child(odd){border-right:1px dashed rgba(27,11,11,.3);padding-right:20px}
-.it:nth-child(even){padding-left:22px}
-.it .n{font:400 46px/1 Anton,sans-serif;color:var(--red2)}
-.it h3{font:400 clamp(24px,2.6vw,32px)/1 Anton,sans-serif;text-transform:uppercase}
-.it p{color:#4a3a3a;margin-top:4px}
-
-/* tickets */
-.tix{padding:80px 0;background:radial-gradient(90% 70% at 20% 0%,#5a0a0e,#200506 60%,var(--deep))}
-.tix-in{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:36px;align-items:start}
-.tix h2{font-size:clamp(44px,7vw,96px);line-height:.9;color:var(--cream)}
-.tix h2 em{font-style:normal;color:var(--red);text-shadow:var(--glow)}
-.facts{margin-top:26px;display:grid;gap:14px}
-.fact{display:flex;gap:14px;align-items:center;padding:16px 18px;border-radius:18px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09)}
-.fact .ic{flex:none;width:46px;height:46px;border-radius:12px;background:var(--red2);display:grid;place-items:center}
-.fact .ic svg{width:22px;height:22px}
-.fact b{display:block;font-size:18px}
-.fact small{opacity:.75;font-size:14px}
-.dir{margin-top:14px}
-.card{position:relative;background:#0d0303;border:1px solid rgba(255,42,42,.35);border-radius:26px;padding:clamp(20px,3.4vw,34px);box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 80px rgba(255,42,42,.12)}
-.tt{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:18px;border-radius:18px;background:linear-gradient(120deg,var(--red2),#7d0a10);margin-bottom:22px}
-.tt .nm{font:400 26px/1 Anton,sans-serif;text-transform:uppercase}
-.tt .pr{font-size:15px;opacity:.9}
-.tt .pr b{font:400 30px Anton,sans-serif}
-.step{display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.35);border-radius:999px;padding:4px}
-.step button{width:44px;height:44px;border-radius:50%;border:0;background:var(--cream);color:var(--ink);font:700 22px/1 'Space Grotesk',sans-serif;cursor:pointer}
-.step button:disabled{opacity:.35;cursor:not-allowed}
-.step output{min-width:28px;text-align:center;font:400 24px Anton,sans-serif}
-.field{margin-bottom:14px}
-.field label{display:block;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.75;margin-bottom:6px}
-.input{width:100%;min-height:52px;padding:12px 16px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:#1c0607;color:#fff;font:16px 'Space Grotesk',sans-serif}
-.input:focus{border-color:var(--red);outline:none;box-shadow:0 0 0 3px rgba(255,42,42,.25)}
-.input[aria-invalid=true]{border-color:#ff8a8a}
-.row{display:flex;gap:10px}.row>.input{flex:1}
-.cc{display:flex;align-items:center;padding:0 14px;border-radius:14px;background:#1c0607;border:1px solid rgba(255,255,255,.16);opacity:.85}
-.err{display:block;min-height:1.1em;font-size:13px;color:#ff9b9b;margin-top:4px}
-.cmsg{font-size:14px;margin-top:6px;min-height:1.2em}
-.cmsg.ok{color:var(--lime)}.cmsg.bad{color:#ffb020}
-.bill{margin:18px 0;padding:16px 18px;border-radius:16px;background:rgba(255,255,255,.04);border:1px dashed rgba(255,255,255,.18)}
-.bill div{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:15px}
-.bill .disc{color:var(--lime)}
-.bill .tot{border-top:1px solid rgba(255,255,255,.16);margin-top:8px;padding-top:12px;font-size:18px;font-weight:700}
-.bill .tot b{font:400 32px/1 Anton,sans-serif;color:var(--cream)}
-.msg{display:none;margin-bottom:12px;padding:12px 14px;border-radius:12px;font-size:15px;background:rgba(255,92,92,.12);border:1px solid rgba(255,92,92,.4)}
-.msg.show{display:block}.msg.info{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.2)}
-.fine{font-size:13px;opacity:.65;margin-top:12px;text-align:center}
-.closed{padding:16px;border-radius:14px;background:rgba(255,255,255,.06);text-align:center;font-weight:500}
-
-/* ticket stub look */
-.card::before,.card::after{content:'';position:absolute;top:124px;width:34px;height:34px;border-radius:50%;background:#2a0607}
-.card::before{left:-18px}.card::after{right:-18px}
-.tear{border-top:2px dashed rgba(255,255,255,.22);margin:0 -6px 22px}
-.admit{display:flex;justify-content:space-between;font-size:12px;letter-spacing:.3em;font-weight:700;opacity:.6;margin-bottom:10px}
-
-/* success */
+body{background:#000;overflow-x:clip}
+.topbar img{height:24px}
+.steps{display:flex;gap:.5rem;align-items:center;font-family:var(--font-heading);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gray)}
+.steps b{color:var(--neon)}
+.co{max-width:1120px;margin:0 auto;padding:1.6rem 1.1rem 7rem;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:1.6rem;align-items:start}
+.co h1{font-size:clamp(1.9rem,4vw,2.8rem);margin:0 0 1.2rem;line-height:1.05}
+.co h1 em{font-style:normal;color:var(--neon)}
+.pane{background:linear-gradient(135deg,var(--dark-2),var(--dark-3));border:1px solid rgba(204,255,0,.18);border-radius:20px;padding:1.4rem;margin-bottom:1rem}
+.pane h2{display:flex;align-items:center;gap:.6rem;font-size:1.05rem;margin:0 0 1rem;letter-spacing:.02em}
+.pane h2 .n{width:26px;height:26px;border-radius:50%;background:var(--neon);color:#000;display:grid;place-items:center;font-size:.8rem;flex:none}
+.tk{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;padding:1rem;border-radius:14px;border:1px solid var(--neon);box-shadow:0 0 0 3px var(--neon-dim);background:#000}
+.tk .nm{font-family:var(--font-heading);font-weight:700;font-size:1.05rem}
+.tk .pr{font-family:var(--font-heading);font-weight:700;color:var(--neon);font-size:1.3rem}
+.tk small{display:block;color:var(--gray-light);font-size:.8rem}
+.stepper button:disabled{opacity:.35;cursor:not-allowed}
+.cmsg{font-size:.85rem;margin-top:.35rem;min-height:1.2em}
+.cmsg.ok{color:var(--neon)}.cmsg.bad{color:var(--amber)}
+.sum{position:sticky;top:84px}
+.ev{display:flex;gap:.9rem;align-items:center;margin-bottom:1rem}
+.ev img{width:84px;height:105px;object-fit:cover;border-radius:12px;flex:none;border:1px solid var(--line)}
+.ev h3{font-size:1.25rem;margin:0 0 .25rem}
+.ev p{color:var(--gray-light);font-size:.88rem;line-height:1.45}
+.ev a{color:var(--neon);font-size:.85rem;font-weight:600}
+.eb{display:flex;align-items:center;justify-content:space-between;gap:.8rem;padding:.8rem 1rem;border-radius:12px;background:var(--neon-dim);border:1px solid rgba(204,255,0,.35);margin-bottom:1rem}
+.eb span{font-family:var(--font-heading);font-weight:700;font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;color:var(--neon)}
+.eb b{font-family:var(--font-heading);font-size:1.15rem;font-variant-numeric:tabular-nums;color:#fff}
+.eb.over{background:rgba(255,255,255,.05);border-color:var(--line)}.eb.over span{color:var(--gray-light)}
+.bill div{display:flex;justify-content:space-between;gap:.8rem;padding:.35rem 0;color:var(--gray-light);font-size:.95rem}
+.bill .disc{color:var(--neon)}
+.bill .tot{border-top:1px solid var(--line);margin-top:.5rem;padding-top:.8rem;color:#fff;font-family:var(--font-heading);font-weight:700;font-size:1.05rem;align-items:baseline}
+.bill .tot b{font-size:1.8rem;color:var(--neon)}
+.pay{margin-top:1rem}
+.fine{color:var(--gray);font-size:.8rem;text-align:center;margin-top:.8rem}
+.partners{color:var(--gray-light);font-size:.82rem;border-top:1px solid var(--line);margin-top:1rem;padding-top:.9rem;line-height:1.6}
+.partners b{color:#fff;font-weight:600}
+.closed{padding:1rem;border-radius:12px;background:rgba(255,255,255,.05);color:var(--gray-light);text-align:center}
+.bar{display:none;position:fixed;left:0;right:0;bottom:0;z-index:20;padding:.8rem 1rem calc(.8rem + env(safe-area-inset-bottom));background:rgba(0,0,0,.92);backdrop-filter:blur(14px);border-top:1px solid rgba(204,255,0,.2);align-items:center;gap:1rem}
+.bar .t{font-family:var(--font-heading);font-weight:700;font-size:1.35rem;color:var(--neon);white-space:nowrap}
+.bar .t small{display:block;font-size:.68rem;letter-spacing:.12em;color:var(--gray-light);font-weight:600}
+.bar .btn{flex:1}
 .done{text-align:center}
-.done h3{font:400 54px/1 Anton,sans-serif;color:var(--red);text-shadow:var(--glow);text-transform:uppercase}
-.pass{margin-top:18px;padding:18px;border-radius:20px;background:#1c0607;border:1px solid rgba(255,42,42,.4)}
-.pass .qr{width:220px;max-width:100%;margin:10px auto;padding:10px;background:#fff;border-radius:16px}
+.done h2{justify-content:center;font-size:2rem}
+.pass{margin-top:1rem;padding:1.1rem;border-radius:18px;background:#000;border:1px solid rgba(204,255,0,.35)}
+.pass .qr{width:220px;max-width:100%;margin:.4rem auto;padding:10px;background:#fff;border-radius:14px}
 .pass .qr img{width:100%;aspect-ratio:1;image-rendering:pixelated}
-.pass code{display:block;color:var(--cream);letter-spacing:.08em;margin:6px 0 12px;word-break:break-all}
-.spin{width:44px;height:44px;margin:10px auto 16px;border-radius:50%;border:4px solid rgba(255,255,255,.15);border-top-color:var(--red);animation:sp 1s linear infinite}
-
-/* partners + footer */
-.partners{padding:70px 0;background:#0a0202;text-align:center}
-.partners h2{font-size:clamp(34px,5vw,56px);line-height:1;color:var(--cream);margin-bottom:28px}
-.plist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.pt{padding:26px 18px;border-radius:22px;background:linear-gradient(160deg,#1c0607,#0d0303);border:1px solid rgba(255,42,42,.25);display:flex;flex-direction:column;align-items:center;gap:14px}
-.pt .lg{height:74px;display:grid;place-items:center}
-.pt img{max-height:74px;width:auto}
-.pt b{font:400 24px/1 Anton,sans-serif;text-transform:uppercase}
-.pt small{letter-spacing:.22em;font-weight:700;font-size:12px;color:var(--red)}
-@media (max-width:700px){.plist{grid-template-columns:minmax(0,1fr)}}
-.foot{background:var(--red2)}
-.foot .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;padding-top:26px;padding-bottom:26px}
-.foot .d{font-size:clamp(34px,6vw,62px);line-height:1}
-.foot .v{text-align:right;font-weight:700;line-height:1.35}
-.foot .v a{text-decoration:none}
-.sticky{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:20;display:none}
-
-@media (prefers-reduced-motion:no-preference){
- .marq .track{animation:mq 22s linear infinite}.marq.alt .track{animation-direction:reverse}
- .dtiles{animation:tl 3s linear infinite}
- .spark{animation:tw 1.6s ease-in-out infinite;transform-origin:center;transform-box:fill-box}.spark.s2{animation-delay:.8s}
- .beam.b1{animation:sw1 7s ease-in-out infinite alternate}.beam.b2{animation:sw2 8s ease-in-out infinite alternate}
- .spots{animation:drift 14s linear infinite}
- h1 .big{animation:flick 5s infinite}
- .btn.pulse{animation:pulse 2s infinite}
-}
-@keyframes mq{to{transform:translateX(-50%)}}
-@keyframes tl{to{transform:translateX(9px)}}
-@keyframes tw{0%,100%{opacity:0;transform:scale(.3)}50%{opacity:1;transform:scale(1)}}
-@keyframes sp{to{transform:rotate(360deg)}}
-@keyframes sw1{from{transform:rotate(26deg)}to{transform:rotate(6deg)}}
-@keyframes sw2{from{transform:rotate(-24deg)}to{transform:rotate(-4deg)}}
-@keyframes drift{to{background-position:140px 160px,-150px 280px}}
-@keyframes flick{0%,92%,100%{opacity:1}93%{opacity:.55}94%{opacity:1}96%{opacity:.7}97%{opacity:1}}
-@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,42,42,.6),0 12px 30px rgba(255,42,42,.35)}70%{box-shadow:0 0 0 16px rgba(255,42,42,0),0 12px 30px rgba(255,42,42,.35)}100%{box-shadow:0 0 0 0 rgba(255,42,42,0),0 12px 30px rgba(255,42,42,.35)}}
-
+.pass code{display:block;color:var(--neon);letter-spacing:.08em;margin:.5rem 0 .8rem;word-break:break-all}
 @media (max-width:860px){
- .hero-in{grid-template-columns:minmax(0,1fr);padding-top:96px;gap:46px}
- .hero-txt{order:-1}
- h1 .big{font-size:27vw}h1 .the{font-size:15vw}.script{font-size:11vw}
- .disco-wire,.disco{display:none}
- .arch{max-width:320px}
- .tix-in{grid-template-columns:minmax(0,1fr)}
- .grid6{grid-template-columns:minmax(0,1fr)}
- .it:nth-child(odd){border-right:0;padding-right:6px}.it:nth-child(even){padding-left:6px}
- .foot .v{text-align:left}
- .sticky.on{display:block}
+ .co{grid-template-columns:minmax(0,1fr);padding-top:1.1rem}
+ .sum{position:static;order:-1}
+ .sum .pay,.sum .fine{display:none}
+ .bar.on{display:flex}
+ .steps{display:none}
 }
 </style>
 </head>
 <body>
+<header class="topbar">
+  <a href="/" aria-label="UNBOUND Run Club home"><img src="/logo-v3.png" alt="UNBOUND"></a>
+  <div class="steps"><b>Tickets</b> → Details → Pay</div>
+  <a href="/">&larr; Back to site</a>
+</header>
 
-<section class="hero" id="top">
-  <div class="beam b1"></div><div class="beam b2"></div><div class="beam b3"></div><div class="spots"></div>
-  <header class="top">
-    <a href="/" aria-label="UNBOUND Run Club home"><img class="ub" src="/images/final-rave/unbound.png" alt="UNBOUND"></a>
-    <img class="bk" src="/images/final-rave/brekky.png" alt="Brekky by Filament">
-  </header>
-  <div class="wrap hero-in">
-    <div class="hero-txt">
-      <p class="kick">SUNDAY · 27 DEC · 7 AM</p>
-      <h1 class="anton"><span class="the">The</span><span class="big">Final</span><span class="big">Rave</span></h1>
-      <p class="script">Last Run of 2026</p>
-      <div class="hero-cta">
-        <a class="btn pulse" href="#tickets">Get your tickets</a>
-        <span class="price-tag">Early bird <b id="heroPrice">₹250</b></span>
+<main class="co">
+  <div id="left">
+    <h1>Checkout · <em>The Final Rave</em></h1>
+    <div class="pane"><div class="spinner" aria-label="Loading tickets"></div></div>
+  </div>
+
+  <aside class="sum">
+    <div class="pane">
+      <div class="ev">
+        <img src="/images/final-rave/banner.jpg" alt="The Final Rave poster">
+        <div>
+          <h3>The Final Rave</h3>
+          <p>Sun 27 Dec 2026 · 7 AM<br>Brekky by Filament, Baner</p>
+          <a href="https://maps.app.goo.gl/sX83SNBQjJXtoKWV6" target="_blank" rel="noopener noreferrer">Get directions ↗</a>
+        </div>
       </div>
-    </div>
-    <div class="arch">
-      <div class="disco-wire"></div>
-      <svg class="disco" viewBox="0 0 120 120" aria-hidden="true">
-        <defs>
-          <radialGradient id="dg" cx="38%" cy="32%" r="70%"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#bbb"/><stop offset=".75" stop-color="#3a3a3a"/><stop offset="1" stop-color="#111"/></radialGradient>
-          <pattern id="tiles" width="9" height="9" patternUnits="userSpaceOnUse"><rect width="9" height="9" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="1.4"/></pattern>
-          <clipPath id="dc"><circle cx="60" cy="60" r="56"/></clipPath>
-        </defs>
-        <circle cx="60" cy="60" r="56" fill="url(#dg)"/>
-        <g clip-path="url(#dc)" class="dtiles"><rect x="-60" y="0" width="240" height="120" fill="url(#tiles)"/>
-          <rect x="22" y="18" width="9" height="9" fill="#fff"/><rect x="40" y="27" width="9" height="9" fill="#fff" opacity=".8"/><rect x="31" y="45" width="9" height="9" fill="#fff" opacity=".6"/><rect x="76" y="72" width="9" height="9" fill="#ff5a5a" opacity=".7"/><rect x="58" y="36" width="9" height="9" fill="#eee" opacity=".5"/></g>
-        <path class="spark" d="M30 22 L32 30 L40 32 L32 34 L30 42 L28 34 L20 32 L28 30Z" fill="#fff"/>
-        <path class="spark s2" d="M86 74 L87.5 80 L93 81.5 L87.5 83 L86 89 L84.5 83 L79 81.5 L84.5 80Z" fill="#fff"/>
-      </svg>
-      <div class="ph"><img src="/images/final-rave/crowd.jpg" alt="UNBOUND runners partying at Brekky"></div>
-      <div class="stamp anton">Run hard<br>party<br>harder</div>
-    </div>
-  </div>
-</section>
-
-<div class="marq" aria-hidden="true"><div class="track"><span>The Final Rave</span><i>✦</i><span>Last run of 2026</span><i>✦</i><span>Run hard party harder</span><i>✦</i><span>Sun 27 Dec</span><i>✦</i><span>The Final Rave</span><i>✦</i><span>Last run of 2026</span><i>✦</i><span>Run hard party harder</span><i>✦</i><span>Sun 27 Dec</span><i>✦</i><span>The Final Rave</span><i>✦</i><span>Last run of 2026</span><i>✦</i><span>Run hard party harder</span><i>✦</i><span>Sun 27 Dec</span><i>✦</i><span>The Final Rave</span><i>✦</i><span>Last run of 2026</span><i>✦</i><span>Run hard party harder</span><i>✦</i><span>Sun 27 Dec</span><i>✦</i></div></div>
-
-<section class="count" aria-live="polite">
-  <div class="wrap">
-    <div>
-      <h2 class="anton" id="cdTitle">Early bird ends Wednesday</h2>
-      <p id="cdSub">Wed 23 Dec, 11:59 PM. Prices go up after.</p>
-    </div>
-    <div class="clock" id="clock">
-      <div><b id="cd-d">00</b><span>Days</span></div>
-      <div><b id="cd-h">00</b><span>Hrs</span></div>
-      <div><b id="cd-m">00</b><span>Min</span></div>
-      <div><b id="cd-s">00</b><span>Sec</span></div>
-    </div>
-  </div>
-</section>
-
-<section class="lineup">
-  <div class="wrap">
-    <div class="panel">
-      <div class="panel-h"><h2 class="anton">What's going down</h2><span>RUN → RAVE</span></div>
-      <div class="grid6" id="lineup"></div>
-    </div>
-  </div>
-</section>
-
-<div class="marq alt" aria-hidden="true"><div class="track"><span>3K &amp; 5K run</span><i>✦</i><span>Ice baths</span><i>✦</i><span>Games</span><i>✦</i><span>Rave at Brekky</span><i>✦</i><span>3K &amp; 5K run</span><i>✦</i><span>Ice baths</span><i>✦</i><span>Games</span><i>✦</i><span>Rave at Brekky</span><i>✦</i><span>3K &amp; 5K run</span><i>✦</i><span>Ice baths</span><i>✦</i><span>Games</span><i>✦</i><span>Rave at Brekky</span><i>✦</i><span>3K &amp; 5K run</span><i>✦</i><span>Ice baths</span><i>✦</i><span>Games</span><i>✦</i><span>Rave at Brekky</span><i>✦</i></div></div>
-
-<section class="tix" id="tickets">
-  <div class="wrap tix-in">
-    <div>
-      <h2 class="anton">Come for the run.<br><em>Stay for the vibes.</em></h2>
-      <div class="facts">
-        <div class="fact"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span><div><b>Sunday, 27 December 2026</b><small>7 AM onwards</small></div></div>
-        <div class="fact"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg></span><div><b>Brekky by Filament</b><small>Baner, Pune</small></div></div>
+      <div class="eb" id="eb"><span id="ebLabel">Early bird ends in</span><b id="ebClock">--</b></div>
+      <div class="bill" id="bill">
+        <div><span id="bTicketsL">1 × ₹250</span><span id="bTickets">₹250</span></div>
+        <div class="disc" id="bDiscRow" style="display:none"><span id="bDiscL">Coupon</span><span id="bDisc">−₹0</span></div>
+        <div><span id="bFeeL">Convenience fee (2%)</span><span id="bFee">₹5</span></div>
+        <div class="tot"><span>Total</span><b id="bTot">₹255</b></div>
       </div>
-      <a class="btn ghost dir" href="https://maps.app.goo.gl/sX83SNBQjJXtoKWV6" target="_blank" rel="noopener noreferrer">Get directions</a>
+      <div class="pay" id="payWrap"></div>
+      <p class="fine">Secure payment by Razorpay · UPI, cards, netbanking</p>
+      <div class="partners">Venue: <b>Brekky by Filament</b><br>Partners: <b>Wham Energy</b> · <b>Playo</b></div>
     </div>
+  </aside>
+</main>
 
-    <div class="card" id="buy">
-      <div class="spin" aria-label="Loading tickets"></div>
-    </div>
-  </div>
-</section>
-
-<section class="partners">
-  <div class="wrap">
-    <h2 class="anton">Our partners</h2>
-    <div class="plist">
-      <div class="pt"><div class="lg"><img src="/images/final-rave/brekky.png" alt=""></div><b>Brekky by Filament</b><small>VENUE</small></div>
-      <div class="pt"><div class="lg"><img src="/images/final-rave/wham.png" alt=""></div><b>Wham Energy</b><small>PARTNER</small></div>
-      <div class="pt"><div class="lg"><img src="/images/final-rave/playo.png" alt=""></div><b>Playo</b><small>PARTNER</small></div>
-    </div>
-  </div>
-</section>
-
-<footer class="foot">
-  <div class="wrap">
-    <div class="d anton">Sun 27 Dec | 7 AM</div>
-    <div class="v">Brekky by Filament<br>Baner, Pune · <a href="https://www.instagram.com/unbound_runclub" target="_blank" rel="noopener noreferrer">@unbound_runclub</a></div>
-  </div>
-</footer>
-
-<div class="sticky" id="sticky"><a class="btn block" href="#tickets" id="stickyBtn">Get tickets · ₹250</a></div>
+<div class="bar" id="bar"><div class="t"><small>TOTAL</small><span id="barTot">₹255</span></div><button class="btn" id="barBtn" type="button">Pay</button></div>
 
 <script src="/ub.js"></script>
 <script>
 (function () {
   'use strict';
-  var el = UB.el;
+  var el = UB.el, $ = function (id) { return document.getElementById(id); };
   var SLUG = 'the-final-rave';
   var EARLY_BIRD_ENDS = Date.parse('2026-12-23T23:59:59+05:30');
-  var EARLY_PRICE = 25000;          // paise, shown until the live price loads
-  var FEE_PCT_DEFAULT = 2;
+  var left = $('left');
 
-  /* lineup, as on the banner */
-  var LINEUP = [
-    ['3K & 5K Run', 'All paces welcome.'],
-    ['Ice Baths', 'Cool down like the pros.'],
-    ['Foosball & Zapminton', 'Plus crazy group games.'],
-    ['The Rave at Brekky', 'The dance floor is set.'],
-    ['Goodies by Wham Energy', 'Amazing goodies up for grabs.'],
-    ['+ One Crazy Surprise', "You'll have to be there."]
-  ];
-  document.getElementById('lineup').innerHTML = LINEUP.map(function (x, i) {
-    return '<div class="it"><span class="n">0' + (i + 1) + '</span><div><h3>' + x[0].replace(/&/g, '&amp;') + '</h3><p>' + x[1] + '</p></div></div>';
-  }).join('');
-
-  /* countdown */
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function tick() {
-    var left = EARLY_BIRD_ENDS - Date.now();
-    if (left <= 0) {
-      document.getElementById('cdTitle').textContent = 'Early bird is over';
-      document.getElementById('cdSub').textContent = 'Prices have gone up. Grab yours before it sells out.';
-      document.getElementById('clock').style.display = 'none';
-      return false;
-    }
-    var s = Math.floor(left / 1000);
-    document.getElementById('cd-d').textContent = pad(Math.floor(s / 86400));
-    document.getElementById('cd-h').textContent = pad(Math.floor(s % 86400 / 3600));
-    document.getElementById('cd-m').textContent = pad(Math.floor(s % 3600 / 60));
-    document.getElementById('cd-s').textContent = pad(s % 60);
+    var ms = EARLY_BIRD_ENDS - Date.now();
+    if (ms <= 0) { $('eb').className = 'eb over'; $('ebLabel').textContent = 'Early bird is over'; $('ebClock').textContent = 'Prices up'; return false; }
+    var s = Math.floor(ms / 1000), d = Math.floor(s / 86400);
+    $('ebClock').textContent = (d ? d + 'd ' : '') + pad(Math.floor(s % 86400 / 3600)) + ':' + pad(Math.floor(s % 3600 / 60)) + ':' + pad(s % 60);
     return true;
   }
-  if (tick()) { var timer = setInterval(function () { if (!tick()) clearInterval(timer); }, 1000); }
+  if (tick()) { var tm = setInterval(function () { if (!tick()) clearInterval(tm); }, 1000); }
   var early = Date.now() < EARLY_BIRD_ENDS;
 
-  /* sticky button on phones once the hero scrolls away, hidden over the ticket card */
-  var sticky = document.getElementById('sticky');
-  var heroSeen = true, buySeen = false;
-  function syncSticky() { sticky.classList.toggle('on', !heroSeen && !buySeen); }
-  if ('IntersectionObserver' in window) {
-    var obsHero = new IntersectionObserver(function (en) { heroSeen = en[0].isIntersecting; syncSticky(); });
-    obsHero.observe(document.getElementById('top'));
-    var obsBuy = new IntersectionObserver(function (en) { buySeen = en[0].isIntersecting; syncSticky(); });
-    obsBuy.observe(document.getElementById('tickets'));
-  }
-
-  var box = document.getElementById('buy');
-  function show() { box.textContent = ''; for (var i = 0; i < arguments.length; i++) if (arguments[i]) box.appendChild(arguments[i]); }
-  function setPrices(p) {
-    var t = UB.rupees(p);
-    document.getElementById('heroPrice').textContent = t;
-    document.getElementById('stickyBtn').textContent = 'Get tickets · ' + t;
-  }
-
-  function load() {
-    UB.api('/api/events/' + SLUG).then(function (r) {
-      if (r.status === 404) return soon();
-      if (!r.ok) return soon('Something went wrong loading tickets. Please refresh.');
-      render(r.data.event);
-    }).catch(function () { soon('No connection. Check your internet and refresh.'); });
-  }
+  function showLeft() { left.textContent = ''; left.appendChild(el('h1', null, 'Checkout · ', el('em', { text: 'The Final Rave' }))); for (var i = 0; i < arguments.length; i++) if (arguments[i]) left.appendChild(arguments[i]); }
+  function hideBuy() { $('bill').style.display = 'none'; $('payWrap').textContent = ''; $('bar').classList.remove('on'); }
 
   function soon(text) {
-    show(el('div', { class: 'tt' }, el('div', null, el('div', { class: 'nm', text: early ? 'Early bird' : 'Ticket' }), el('div', { class: 'pr' }, el('b', { text: UB.rupees(EARLY_PRICE) }), ' / person'))),
-      el('div', { class: 'closed', text: text || 'Tickets open any minute. Follow @unbound_runclub to be first in.' }));
+    hideBuy();
+    showLeft(el('div', { class: 'pane' },
+      el('div', { class: 'tk' }, el('div', null, el('div', { class: 'nm', text: early ? 'Early bird' : 'Ticket' }), el('small', { text: 'Per person' })), el('div', { class: 'pr', text: '₹250' })),
+      el('p', { class: 'closed', style: 'margin-top:1rem', text: text || 'Tickets open any minute. Follow @unbound_runclub to be first in.' })));
   }
 
+  UB.api('/api/events/' + SLUG).then(function (r) {
+    if (r.status === 404) return render({ preview: true, on_sale: true, ticket_types: [{ id: 'general', name: 'Early bird', price: 25000 }], fee_percent: 2, max_per_order: 4, remaining: null });
+    if (!r.ok) return soon('Something went wrong loading tickets. Please refresh.');
+    render(r.data.event);
+  }).catch(function () { soon('No connection. Check your internet and refresh.'); });
+
   function render(e) {
-    var type = e.ticket_types[0];
-    var price = type.price;
-    var pct = typeof e.fee_percent === 'number' ? e.fee_percent : FEE_PCT_DEFAULT;
+    var type = e.ticket_types[0], price = type.price;
+    var pct = typeof e.fee_percent === 'number' ? e.fee_percent : 2;
     var cap = Math.max(1, Math.min(e.max_per_order, e.remaining === null ? e.max_per_order : e.remaining));
     var qty = 1, applied = null, working = false;
-    setPrices(price);
 
-    var head = el('div', { class: 'tt' },
-      el('div', null, el('div', { class: 'nm', text: early ? 'Early bird' : type.name }), el('div', { class: 'pr' }, el('b', { text: UB.rupees(price) }), ' / person')));
-
-    if (!e.on_sale) {
-      show(head, el('div', { class: 'closed', text: e.sold_out ? 'Sold out. See you on the dance floor next time.' : 'Booking for The Final Rave is closed.' }));
-      return;
-    }
+    if (!e.on_sale) { soon(e.sold_out ? 'Sold out. See you on the dance floor next time.' : 'Booking for The Final Rave is closed.'); return; }
 
     var out = el('output', { text: '1' });
     var minus = el('button', { type: 'button', 'aria-label': 'One ticket fewer', text: '−', onclick: function () { if (qty > 1) { qty--; refresh(); } } });
     var plus = el('button', { type: 'button', 'aria-label': 'One ticket more', text: '+', onclick: function () { if (qty < cap) { qty++; refresh(); } } });
-    head.appendChild(el('div', { class: 'step' }, minus, out, plus));
-
     var f = {
       name: el('input', { class: 'input', id: 'fName', autocomplete: 'name', maxlength: '80' }),
       phone: el('input', { class: 'input', id: 'fPhone', type: 'tel', inputmode: 'numeric', autocomplete: 'tel-national', maxlength: '14', placeholder: '98765 43210' }),
       email: el('input', { class: 'input', id: 'fEmail', type: 'email', autocomplete: 'email', maxlength: '120' }),
-      coupon: el('input', { class: 'input', id: 'fCoupon', maxlength: '24', placeholder: 'Coupon code', autocomplete: 'off', style: 'text-transform:uppercase' })
+      coupon: el('input', { class: 'input', id: 'fCoupon', maxlength: '24', placeholder: 'Enter code', autocomplete: 'off', style: 'text-transform:uppercase' })
     };
     var errs = { name: el('span', { class: 'err' }), phone: el('span', { class: 'err' }), email: el('span', { class: 'err' }) };
-    var applyBtn = el('button', { type: 'button', class: 'btn ghost', style: 'flex:none;min-height:52px;padding:0 20px', text: 'Apply', onclick: applyCoupon });
+    var applyBtn = el('button', { type: 'button', class: 'btn ghost', style: 'flex:none', text: 'Apply', onclick: applyCoupon });
     var cmsg = el('div', { class: 'cmsg', role: 'status' });
-    var bTickets = el('span'), bDiscL = el('span'), bDisc = el('span'), bFee = el('span'), bTot = el('b');
-    var discRow = el('div', { class: 'disc' }, bDiscL, bDisc);
-    var bill = el('div', { class: 'bill' },
-      el('div', null, el('span', { id: 'bTicketsLabel' }), bTickets),
-      discRow,
-      el('div', null, el('span', { text: 'Convenience fee (' + pct + '%)' }), bFee),
-      el('div', { class: 'tot' }, el('span', { text: 'Total' }), bTot));
     var msg = el('div', { class: 'msg', role: 'alert' });
-    var btn = el('button', { type: 'submit', class: 'btn block' });
+    var mob = el('div', { class: 'msg', role: 'alert' });
+    var btn = el('button', { type: 'button', class: 'btn block', onclick: submit });
+    $('payWrap').appendChild(msg); $('payWrap').appendChild(btn);
+    $('barBtn').addEventListener('click', submit);
+    $('bFeeL').textContent = 'Convenience fee (' + pct + '%)';
+    var spots = (e.remaining !== null && e.remaining <= 15) ? el('p', { class: 'cmsg bad', text: 'Only ' + e.remaining + ' spot' + (e.remaining === 1 ? '' : 's') + ' left' }) : null;
+
+    showLeft(
+      el('section', { class: 'pane' }, el('h2', null, el('span', { class: 'n', text: '1' }), 'Tickets'),
+        el('div', { class: 'tk' },
+          el('div', null, el('div', { class: 'nm', text: early ? 'Early bird' : type.name }), el('small', { text: 'Per person' })),
+          el('div', { style: 'display:flex;align-items:center;gap:1rem' }, el('div', { class: 'pr', text: UB.rupees(price) }), el('div', { class: 'stepper' }, minus, out, plus))),
+        spots),
+      el('section', { class: 'pane' }, el('h2', null, el('span', { class: 'n', text: '2' }), 'Your details'),
+        el('div', { class: 'field' }, el('label', { for: 'fName', text: 'Full name' }), f.name, errs.name),
+        el('div', { class: 'field' }, el('label', { for: 'fPhone', text: 'Mobile number' }), el('div', { class: 'row' }, el('span', { class: 'cc', text: '+91' }), f.phone), errs.phone),
+        el('div', { class: 'field', style: 'margin-bottom:0' }, el('label', { for: 'fEmail', text: 'Email (your ticket comes here)' }), f.email, errs.email)),
+      el('section', { class: 'pane' }, el('h2', null, el('span', { class: 'n', text: '3' }), 'Coupon'),
+        el('div', { class: 'row' }, f.coupon, applyBtn), cmsg),
+      mob
+    );
+    $('bar').classList.add('on');
 
     function gross() { return qty * price; }
-    function off() {
-      if (!applied) return 0;
-      var g = gross();
-      var o = applied.kind === 'flat' ? applied.value : Math.floor(g * applied.value / 100);
-      return Math.max(0, Math.min(o, g));
-    }
+    function off() { if (!applied) return 0; var g = gross(); var o = applied.kind === 'flat' ? applied.value : Math.floor(g * applied.value / 100); return Math.max(0, Math.min(o, g)); }
     function fee() { var b = gross() - off(); return b > 0 ? Math.round(b * pct / 100) : 0; }
     function total() { return gross() - off() + fee(); }
     function refresh() {
-      out.textContent = String(qty);
-      minus.disabled = qty <= 1; plus.disabled = qty >= cap;
-      bill.querySelector('#bTicketsLabel').textContent = qty + ' × ' + UB.rupees(price);
-      bTickets.textContent = UB.rupees(gross());
+      out.textContent = String(qty); minus.disabled = qty <= 1; plus.disabled = qty >= cap;
+      $('bTicketsL').textContent = qty + ' × ' + UB.rupees(price); $('bTickets').textContent = UB.rupees(gross());
       var o = off();
-      discRow.style.display = o ? 'flex' : 'none';
-      bDiscL.textContent = applied ? 'Coupon ' + applied.code : '';
-      bDisc.textContent = '−' + UB.rupees(o);
-      bFee.textContent = UB.rupees(fee());
-      var t = total();
-      bTot.textContent = t ? UB.rupees(t) : 'FREE';
-      btn.textContent = working ? 'Please wait…' : (t ? 'Pay ' + UB.rupees(t) : 'Get my free ticket');
-      btn.disabled = working;
+      $('bDiscRow').style.display = o ? 'flex' : 'none';
+      $('bDiscL').textContent = applied ? 'Coupon ' + applied.code : ''; $('bDisc').textContent = '−' + UB.rupees(o);
+      $('bFee').textContent = UB.rupees(fee());
+      var t = total(), tt = t ? UB.rupees(t) : 'FREE';
+      $('bTot').textContent = tt; $('barTot').textContent = tt;
+      var label = e.preview ? 'Tickets open soon' : working ? 'Please wait…' : (t ? 'Pay ' + UB.rupees(t) : 'Get my free ticket');
+      btn.textContent = label; $('barBtn').textContent = label;
+      btn.disabled = working || !!e.preview; $('barBtn').disabled = working || !!e.preview;
     }
     function setC(t, ok) { cmsg.textContent = t || ''; cmsg.className = 'cmsg' + (t ? (ok ? ' ok' : ' bad') : ''); }
     function applyCoupon() {
       var code = f.coupon.value.trim();
       if (!code) { applied = null; setC(''); refresh(); return; }
+      if (e.preview) { setC('Codes work once tickets open.', false); return; }
       applyBtn.disabled = true; applyBtn.textContent = '…';
       UB.api('/api/events/' + SLUG + '/coupon', { method: 'POST', body: { coupon: code, items: [{ id: type.id, quantity: qty }] } }).then(function (r) {
         applyBtn.disabled = false; applyBtn.textContent = 'Apply';
         if (r.ok && r.data.valid) {
-          applied = { code: r.data.code, kind: r.data.kind, value: r.data.value };
-          f.coupon.value = r.data.code;
-          setC(r.data.kind === 'percent' && r.data.value === 100 ? r.data.code + ' applied. Your ticket is on us.' : r.data.code + ' applied.', true);
+          applied = { code: r.data.code, kind: r.data.kind, value: r.data.value }; f.coupon.value = r.data.code;
+          setC(r.data.kind === 'percent' && r.data.value === 100 ? r.data.code + ' applied. Your ticket is free.' : r.data.code + ' applied.', true);
         } else { applied = null; setC('That code is not valid.', false); }
         refresh();
       }).catch(function () { applyBtn.disabled = false; applyBtn.textContent = 'Apply'; setC('Could not check the code. Try again.', false); });
     }
     f.coupon.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); applyCoupon(); } });
-
-    function setMsg(t, kind) { msg.textContent = t || ''; msg.className = 'msg' + (t ? ' show ' + (kind || '') : ''); }
-    function fieldErrors(map) { Object.keys(errs).forEach(function (k) { var t = (map && map[k]) || ''; errs[k].textContent = t; f[k].setAttribute('aria-invalid', t ? 'true' : 'false'); }); }
+    function setMsg(t, kind) {
+      [msg, mob].forEach(function (m) { m.textContent = t || ''; m.className = 'msg' + (t ? ' show ' + (kind || 'error') : ''); });
+      if (t && window.innerWidth <= 860) mob.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    function fieldErrors(map) { var first = null; Object.keys(errs).forEach(function (k) { var t = (map && map[k]) || ''; errs[k].textContent = t; f[k].setAttribute('aria-invalid', t ? 'true' : 'false'); if (t && !first) first = f[k]; }); if (first) first.focus(); }
     function done() { working = false; refresh(); }
-
-    var left = (e.remaining !== null && e.remaining <= 15) ? el('p', { class: 'cmsg bad', style: 'margin:-10px 0 14px', text: 'Only ' + e.remaining + ' spot' + (e.remaining === 1 ? '' : 's') + ' left' }) : null;
-
-    var form = el('form', { novalidate: 'novalidate', onsubmit: submit },
-      el('div', { class: 'admit' }, el('span', { text: 'ADMIT ONE' }), el('span', { text: 'NO. 27·12·26' })),
-      head, el('div', { class: 'tear' }), left,
-      el('div', { class: 'field' }, el('label', { for: 'fName', text: 'Full name' }), f.name, errs.name),
-      el('div', { class: 'field' }, el('label', { for: 'fPhone', text: 'Mobile number' }), el('div', { class: 'row' }, el('span', { class: 'cc', text: '+91' }), f.phone), errs.phone),
-      el('div', { class: 'field' }, el('label', { for: 'fEmail', text: 'Email (your ticket comes here)' }), f.email, errs.email),
-      el('div', { class: 'field' }, el('label', { for: 'fCoupon', text: 'Coupon code' }), el('div', { class: 'row' }, f.coupon, applyBtn), cmsg),
-      bill, msg, btn,
-      el('p', { class: 'fine', text: 'Secure payment by Razorpay. UPI, cards and netbanking.' }));
-    show(form);
     refresh();
 
-    function submit(ev) {
-      ev.preventDefault();
-      if (working) return;
+    function submit() {
+      if (working || e.preview) return;
       setMsg(''); fieldErrors(null);
       var local = UB.validDetails(f.name.value, f.phone.value, f.email.value);
       if (Object.keys(local).length) { fieldErrors(local); return; }
@@ -493,32 +247,29 @@ body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:50;opa
         return UB.loadRazorpay().then(function () { pay(d); }, function () { setMsg('Could not load the payment window. Check your connection and try again.'); done(); });
       }).catch(function () { setMsg('Could not reach the server. Check your connection and try again.'); done(); });
     }
-
     function pay(d) {
       try { localStorage.setItem('ub_pending', JSON.stringify({ o: d.order_id, c: d.claim, s: SLUG, t: Date.now() })); } catch (x) {}
       var rzp = new window.Razorpay({
         key: d.key_id, order_id: d.order_id, amount: d.amount, currency: d.currency,
         name: 'UNBOUND Run Club', description: d.event_title, image: location.origin + '/logo-circle-v3.png',
-        prefill: d.prefill, theme: { color: '#D4141B' },
+        prefill: d.prefill, theme: { color: '#CCFF00' },
         handler: function (resp) { confirmPay(resp); },
         modal: { ondismiss: function () { setMsg('Payment not completed. You have not been charged.', 'info'); done(); } }
       });
-      rzp.on('payment.failed', function (resp) {
-        var why = resp && resp.error && resp.error.description;
-        setMsg((why ? why + '. ' : '') + 'Your payment did not go through. You can retry in the payment window.');
-      });
+      rzp.on('payment.failed', function (resp) { var why = resp && resp.error && resp.error.description; setMsg((why ? why + '. ' : '') + 'Your payment did not go through. You can retry in the payment window.'); });
       rzp.open();
     }
     function confirmPay(resp) {
-      show(el('div', { class: 'done' }, el('div', { class: 'spin' }), el('h3', { text: 'Confirming…' }), el('p', { text: 'Keep this page open.' })));
+      hideBuy();
+      showLeft(el('div', { class: 'pane done' }, el('div', { class: 'spinner' }), el('h2', { text: 'Confirming your payment…' }), el('p', { class: 'muted', text: 'Keep this page open.' })));
       UB.api('/api/orders/verify', { method: 'POST', body: { razorpay_order_id: resp.razorpay_order_id, razorpay_payment_id: resp.razorpay_payment_id, razorpay_signature: resp.razorpay_signature } })
         .then(function (r) { if (r.ok) { clearPending(); tickets(r.data.tickets, r.data.email); } else problem(resp); })
         .catch(function () { problem(resp); });
     }
     function problem(resp) {
-      show(el('div', { class: 'done' }, el('h3', { text: 'Payment received' }),
-        el('p', { text: 'Your ticket will be emailed in a few minutes. If it does not arrive, DM @unbound_runclub with this payment ID:' }),
-        el('p', { style: 'margin-top:10px;color:var(--cream);font-family:ui-monospace,monospace', text: resp.razorpay_payment_id || '' })));
+      showLeft(el('div', { class: 'pane' }, el('h2', { text: 'Payment received' }),
+        el('p', { class: 'muted', text: 'Your ticket will be emailed in a few minutes. If it does not arrive, DM @unbound_runclub with this payment ID:' }),
+        el('p', { style: 'margin-top:.6rem;color:var(--neon);font-family:ui-monospace,monospace', text: resp.razorpay_payment_id || '' })));
     }
     function clearPending() { try { localStorage.removeItem('ub_pending'); } catch (x) {} }
     (function recover() {
@@ -535,7 +286,8 @@ body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:50;opa
   }
 
   function tickets(list, emailStatus) {
-    var nodes = [el('h3', { text: "You're in!" }), el('p', { text: list.length > 1 ? 'Your ' + list.length + ' passes are ready.' : 'Your pass is ready.' })];
+    hideBuy();
+    var nodes = [el('h2', { text: "You're in!" }), el('p', { class: 'muted', text: list.length > 1 ? 'Your ' + list.length + ' passes are ready.' : 'Your pass is ready.' })];
     list.forEach(function (t) {
       nodes.push(el('div', { class: 'pass' },
         el('div', { class: 'qr' }, el('img', { src: '/api/tickets/' + encodeURIComponent(t.code) + '/qr', alt: 'QR code for ticket ' + t.code, width: '200', height: '200' })),
@@ -543,11 +295,9 @@ body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:50;opa
         el('a', { class: 'btn block', href: '/ticket?c=' + encodeURIComponent(t.code), text: 'Open my ticket' })));
     });
     nodes.push(el('p', { class: 'fine', text: emailStatus === 'sent' ? 'We emailed your ticket too. Show the QR at entry.' : 'Screenshot the QR or save the ticket link.' }));
-    show(el('div', { class: 'done' }, nodes));
-    box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    showLeft(el('div', { class: 'pane done' }, nodes));
+    window.scrollTo(0, 0);
   }
-
-  load();
 })();
 </script>
 </body>
