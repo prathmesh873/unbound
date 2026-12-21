@@ -48,7 +48,7 @@ export async function handleCheckout({ request, env, params, fetchFn = fetch, no
   if (!parsed.ok) return bad('Please check your details', 400, { fields: parsed.errors });
   const { name, email, phone } = parsed.value;
 
-  const basket = buildBasket(e, body, e.max_per_order);
+  const basket = buildBasket(e, body, e.max_per_order, now);
   if (basket.error) return bad(basket.error, 400, { fields: { quantity: basket.field } });
   const { items, quantity } = basket;
 
@@ -136,7 +136,7 @@ export async function handleCouponPreview({ request, env, params, now = nowSecon
   const coupon = await ev.getCoupon(env.DB, e.slug, code);
   if (!couponUsable(coupon)) return json({ valid: false });
 
-  const basket = buildBasket(e, body, e.max_per_order);
+  const basket = buildBasket(e, body, e.max_per_order, now);
   const gross = basket.error ? 0 : basket.items.reduce((sum, i) => sum + i.qty * i.price, 0);
   const discount = couponDiscount(coupon, gross);
   return json({ valid: true, code: coupon.code, label: coupon.label, kind: coupon.kind, value: coupon.value, discount, discount_rupees: discount / 100 });

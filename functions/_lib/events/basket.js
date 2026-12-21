@@ -1,13 +1,14 @@
-import * as ev from './db.js';
+import { pricedTypes } from './early.js';
 
 // Turning "what they want" into priced items.
 
 /**
  * Turn "what they want" into priced items, cheapest first (ticket #1 is the one a member gets free).
- * Accepts {items:[{id, quantity}]} or a plain {quantity} of the first type.
+ * Accepts {items:[{id, quantity}]} or a plain {quantity} of the first type. Prices reflect `now`
+ * (early-bird price before a run's cutoff, regular price after).
  */
-export function buildBasket(e, body, max) {
-  const types = ev.effectiveTypes(e);
+export function buildBasket(e, body, max, now = Math.floor(Date.now() / 1000)) {
+  const types = pricedTypes(e, now);
   const byId = new Map(types.map((t) => [t.id, t]));
   const wanted = Array.isArray(body.items) ? body.items : [{ id: types[0].id, quantity: body.quantity ?? 1 }];
   const picked = new Map();

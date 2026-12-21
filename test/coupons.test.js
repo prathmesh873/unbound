@@ -188,8 +188,10 @@ test('the-final-rave: 2% convenience fee goes on top of the price after the coup
   const rave = { slug: 'the-final-rave', ticket_types: [{ name: 'Early bird', price_rupees: 250 }],
     coupons: [{ code: 'UNBOUND10', kind: 'percent', value: 10 }, { code: 'INFLUENCER100', kind: 'percent', value: 100 }] };
   assert.equal((await createEvent(env, rave)).http, 201);
+  // Price it during the early-bird window (before 23 Dec 2026), so the stored ₹250 applies and we're checking the fee.
+  const DURING_EARLY = Math.floor(Date.parse('2026-12-20T10:00:00+05:30') / 1000);
   const go = async (body) => {
-    const res = await eh.handleCheckout({ request: jsonRequest('https://x/api/events/the-final-rave/checkout', body), env, params: { slug: 'the-final-rave' }, fetchFn: net, now: NOW });
+    const res = await eh.handleCheckout({ request: jsonRequest('https://x/api/events/the-final-rave/checkout', body), env, params: { slug: 'the-final-rave' }, fetchFn: net, now: DURING_EARLY });
     return { http: res.status, ...(await res.json()) };
   };
 
@@ -206,6 +208,30 @@ test('the-final-rave: 2% convenience fee goes on top of the price after the coup
 
   const pub = await (await eh.handleEventGet({ env, params: { slug: 'the-final-rave' }, now: NOW })).json();
   assert.equal(pub.event.fee_percent, 2);
+});
+
+test('the-final-rave early bird: ₹250 before 23 Dec, ₹350 after, automatically', async () => {
+  const env = newEnv();
+  const net = fakeNet();
+  assert.equal((await createEvent(env, { slug: 'the-final-rave', ticket_types: [{ name: 'Early bird', price_rupees: 250 }] })).http, 201);
+  const BEFORE = Math.floor(Date.parse('2026-12-20T10:00:00+05:30') / 1000);
+  const AFTER = Math.floor(Date.parse('2026-12-24T10:00:00+05:30') / 1000);
+  const go = async (now, phone) => {
+    const res = await eh.handleCheckout({ request: jsonRequest('https://x/api/events/the-final-rave/checkout', buyer({ phone })), env, params: { slug: 'the-final-rave' }, fetchFn: net, now });
+    return { http: res.status, ...(await res.json()) };
+  };
+  const early = await go(BEFORE, '9811111111');
+  assert.equal(early.amount, 25500);              // ₹250 + 2%
+  const late = await go(AFTER, '9822222222');
+  assert.equal(late.amount, 35700);               // ₹350 + 2%, no manual change needed
+
+  // Public view reflects the same switch.
+  const vEarly = (await (await eh.handleEventGet({ env, params: { slug: 'the-final-rave' }, now: BEFORE })).json()).event;
+  assert.equal(vEarly.price_rupees, 250);
+  assert.equal(vEarly.early_active, true);
+  const vLate = (await (await eh.handleEventGet({ env, params: { slug: 'the-final-rave' }, now: AFTER })).json()).event;
+  assert.equal(vLate.price_rupees, 350);
+  assert.equal(vLate.early_active, false);
 });
 
 test('runs not on the fee list charge no fee', async () => {

@@ -225,7 +225,7 @@
                     el('div', { class: 'field' }, el('label', { for: 'fName', text: 'Full name' }), f.name, errs.name),
                     el('div', { class: 'field' }, el('label', { for: 'fPhone', text: 'Mobile number' }), el('div', { class: 'row' }, el('span', { class: 'cc', text: '+91' }), f.phone), errs.phone),
                     el('div', { class: 'field' }, el('label', { for: 'fEmail', text: 'Email (we send your ticket here)' }), f.email, errs.email),
-                    el('div', { class: 'field' }, el('label', { for: 'fCoupon', text: 'Coupon code (optional)' }), el('div', { class: 'row' }, f.coupon, applyBtn), couponMsg),
+                    couponMsg,
                     el('p', { class: 'muted small', style: 'margin:-.2rem 0 .8rem', text: 'Monthly members: your own ticket is free. Use the mobile number you joined with.' }),
                     discountRow, feeRow,
                     el('div', { class: 'total' }, el('span', { text: 'Total' }), totalEl),
@@ -246,6 +246,8 @@
                 e.description ? el('p', { class: 'desc', text: e.description }) : null,
                 form);
             if (e.on_sale) refresh();
+            // Coupons aren't shown as a field. A code rides in the link (…/run?e=slug&coupon=CODE) and applies itself.
+            if (e.on_sale) { var urlCoupon = new URLSearchParams(location.search).get('coupon'); if (urlCoupon) { f.coupon.value = urlCoupon; applyCoupon(); } }
 
             function submit(ev) {
                 ev.preventDefault();
