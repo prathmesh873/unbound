@@ -26,9 +26,14 @@ body{background:#000;color:#fff;font:16px/1.5 system-ui,-apple-system,'Segoe UI'
 .clock b{display:block;font-size:30px;line-height:1;font-variant-numeric:tabular-nums}
 .clock span{font-size:11px;letter-spacing:.12em;color:#888;text-transform:uppercase}
 .cd small{display:block;margin-top:10px;color:#aaa;font-size:13px}
-.go{display:flex;align-items:center;justify-content:center;width:100%;min-height:58px;margin-top:14px;border-radius:12px;background:var(--neon);color:#000;font-weight:800;font-size:17px;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;box-shadow:0 0 24px rgba(204,255,0,.4)}
+.go{display:flex;margin-bottom:0;align-items:center;justify-content:center;width:100%;min-height:58px;margin-top:14px;border-radius:12px;background:var(--neon);color:#000;font-weight:800;font-size:17px;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;box-shadow:0 0 24px rgba(204,255,0,.4)}
 .go:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .pt{margin-top:26px;text-align:center}
+.ds{margin-top:28px}
+.ds h2{font-size:13px;letter-spacing:.2em;color:#888;font-weight:700;text-align:center;margin-bottom:10px}
+.ds p{color:#ccc;margin-bottom:10px}
+.ds .d2{color:#fff;font-weight:600}
+.ds .d3{color:var(--neon);font-weight:800;font-size:18px}
 .pt h2{font-size:13px;letter-spacing:.2em;color:#888;font-weight:700}
 .pt ul{list-style:none;display:grid;gap:8px;margin-top:12px}
 .pt li{padding:14px;border-radius:12px;background:#111;border:1px solid #222;font-weight:700;font-size:17px}
@@ -41,6 +46,8 @@ body{background:#000;color:#fff;font:16px/1.5 system-ui,-apple-system,'Segoe UI'
 
   <img class="ban" src="/images/final-rave/banner-720.jpg" srcset="/images/final-rave/banner-720.jpg 720w, /images/final-rave/banner.jpg 1080w" sizes="(max-width:560px) 100vw, 520px" width="1080" height="1350" alt="The Final Rave, Last Run of 2026. Sun 27 Dec, 7 AM at Brekky by Filament, Baner, Pune." fetchpriority="high">
 
+  <a class="go" href="/run?e=the-final-rave">Get tickets</a>
+
   <div class="cd">
     <p id="cdT">Early bird ends in</p>
     <div class="clock" id="clock">
@@ -49,8 +56,6 @@ body{background:#000;color:#fff;font:16px/1.5 system-ui,-apple-system,'Segoe UI'
     <small id="cdS">₹250 until Wed 23 Dec, 11:59 PM. Prices go up after.</small>
   </div>
 
-  <a class="go" href="/run?e=the-final-rave">Get tickets</a>
-
   <section class="pt">
     <h2>OUR PARTNERS</h2>
     <ul>
@@ -58,6 +63,13 @@ body{background:#000;color:#fff;font:16px/1.5 system-ui,-apple-system,'Segoe UI'
       <li><span>PARTNER</span>Wham Energy</li>
       <li><span>PARTNER</span>Playo</li>
     </ul>
+  </section>
+  <section class="ds">
+    <h2>ABOUT THE EVENT</h2>
+    <p>Unbound Run Club's year-end special on the last Sunday of 2026, at Brekky by Filament.</p>
+    <p>We start at 7 AM with a warm-up, then the community run. After that: fun games and challenges, networking, a DJ and dance party, and ice baths.</p>
+    <p class="d2">Sun 27 Dec 2026 · 7 AM onwards · Brekky by Filament, Baner, Pune</p>
+    <p class="d3">Come for the run. Stay for the vibes.</p>
   </section>
 </main>
 <script>
