@@ -3,301 +3,83 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Checkout · The Final Rave | UNBOUND Run Club</title>
-<meta name="description" content="Get your tickets for The Final Rave, the last run of 2026. Sun 27 Dec, 7 AM, Brekky by Filament, Baner. Early bird ₹250.">
+<title>The Final Rave | UNBOUND Run Club</title>
+<meta name="description" content="The Final Rave, the last run of 2026. Sun 27 Dec, 7 AM, Brekky by Filament, Baner. Early bird ₹250.">
 <meta name="theme-color" content="#000000">
-<meta property="og:title" content="The Final Rave · Get your tickets">
+<meta property="og:title" content="The Final Rave · Last Run of 2026">
 <meta property="og:description" content="Sun 27 Dec, 7 AM · Brekky by Filament, Baner. Early bird ₹250.">
 <meta property="og:image" content="https://unboundrunclub.in/images/final-rave/banner.jpg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/ub.css">
+<link rel="preload" as="image" href="/images/final-rave/banner-720.jpg" imagesrcset="/images/final-rave/banner-720.jpg 720w, /images/final-rave/banner.jpg 1080w" imagesizes="(max-width:560px) 100vw, 520px">
 <style>
-body{background:#000;overflow-x:clip}
-.topbar img{height:24px}
-.steps{display:flex;gap:.5rem;align-items:center;font-family:var(--font-heading);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gray)}
-.steps b{color:var(--neon)}
-.co{max-width:1120px;margin:0 auto;padding:1.6rem 1.1rem 7rem;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:1.6rem;align-items:start}
-.co h1{font-size:clamp(1.9rem,4vw,2.8rem);margin:0 0 1.2rem;line-height:1.05}
-.co h1 em{font-style:normal;color:var(--neon)}
-.pane{background:linear-gradient(135deg,var(--dark-2),var(--dark-3));border:1px solid rgba(204,255,0,.18);border-radius:20px;padding:1.4rem;margin-bottom:1rem}
-.pane h2{display:flex;align-items:center;gap:.6rem;font-size:1.05rem;margin:0 0 1rem;letter-spacing:.02em}
-.pane h2 .n{width:26px;height:26px;border-radius:50%;background:var(--neon);color:#000;display:grid;place-items:center;font-size:.8rem;flex:none}
-.tk{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;padding:1rem;border-radius:14px;border:1px solid var(--neon);box-shadow:0 0 0 3px var(--neon-dim);background:#000}
-.tk .nm{font-family:var(--font-heading);font-weight:700;font-size:1.05rem}
-.tk .pr{font-family:var(--font-heading);font-weight:700;color:var(--neon);font-size:1.3rem}
-.tk small{display:block;color:var(--gray-light);font-size:.8rem}
-.stepper button:disabled{opacity:.35;cursor:not-allowed}
-.cmsg{font-size:.85rem;margin-top:.35rem;min-height:1.2em}
-.cmsg.ok{color:var(--neon)}.cmsg.bad{color:var(--amber)}
-.sum{position:sticky;top:84px}
-.ev{display:flex;gap:.9rem;align-items:center;margin-bottom:1rem}
-.ev img{width:84px;height:105px;object-fit:cover;border-radius:12px;flex:none;border:1px solid var(--line)}
-.ev h3{font-size:1.25rem;margin:0 0 .25rem}
-.ev p{color:var(--gray-light);font-size:.88rem;line-height:1.45}
-.ev a{color:var(--neon);font-size:.85rem;font-weight:600}
-.eb{display:flex;align-items:center;justify-content:space-between;gap:.8rem;padding:.8rem 1rem;border-radius:12px;background:var(--neon-dim);border:1px solid rgba(204,255,0,.35);margin-bottom:1rem}
-.eb span{font-family:var(--font-heading);font-weight:700;font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;color:var(--neon)}
-.eb b{font-family:var(--font-heading);font-size:1.15rem;font-variant-numeric:tabular-nums;color:#fff}
-.eb.over{background:rgba(255,255,255,.05);border-color:var(--line)}.eb.over span{color:var(--gray-light)}
-.bill div{display:flex;justify-content:space-between;gap:.8rem;padding:.35rem 0;color:var(--gray-light);font-size:.95rem}
-.bill .disc{color:var(--neon)}
-.bill .tot{border-top:1px solid var(--line);margin-top:.5rem;padding-top:.8rem;color:#fff;font-family:var(--font-heading);font-weight:700;font-size:1.05rem;align-items:baseline}
-.bill .tot b{font-size:1.8rem;color:var(--neon)}
-.pay{margin-top:1rem}
-.fine{color:var(--gray);font-size:.8rem;text-align:center;margin-top:.8rem}
-.partners{color:var(--gray-light);font-size:.82rem;border-top:1px solid var(--line);margin-top:1rem;padding-top:.9rem;line-height:1.6}
-.partners b{color:#fff;font-weight:600}
-.closed{padding:1rem;border-radius:12px;background:rgba(255,255,255,.05);color:var(--gray-light);text-align:center}
-.bar{display:none;position:fixed;left:0;right:0;bottom:0;z-index:20;padding:.8rem 1rem calc(.8rem + env(safe-area-inset-bottom));background:rgba(0,0,0,.92);backdrop-filter:blur(14px);border-top:1px solid rgba(204,255,0,.2);align-items:center;gap:1rem}
-.bar .t{font-family:var(--font-heading);font-weight:700;font-size:1.35rem;color:var(--neon);white-space:nowrap}
-.bar .t small{display:block;font-size:.68rem;letter-spacing:.12em;color:var(--gray-light);font-weight:600}
-.bar .btn{flex:1}
-.done{text-align:center}
-.done h2{justify-content:center;font-size:2rem}
-.pass{margin-top:1rem;padding:1.1rem;border-radius:18px;background:#000;border:1px solid rgba(204,255,0,.35)}
-.pass .qr{width:220px;max-width:100%;margin:.4rem auto;padding:10px;background:#fff;border-radius:14px}
-.pass .qr img{width:100%;aspect-ratio:1;image-rendering:pixelated}
-.pass code{display:block;color:var(--neon);letter-spacing:.08em;margin:.5rem 0 .8rem;word-break:break-all}
-@media (max-width:860px){
- .co{grid-template-columns:minmax(0,1fr);padding-top:1.1rem}
- .sum{position:static;order:-1}
- .sum .pay,.sum .fine{display:none}
- .bar.on{display:flex}
- .steps{display:none}
-}
+:root{--neon:#CCFF00}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#000;color:#fff;font:16px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+.w{max-width:520px;margin:0 auto;padding:16px 16px 40px}
+.top{display:flex;justify-content:space-between;align-items:center;padding:4px 2px 14px}
+.top img{height:22px;width:auto}
+.top a{color:#aaa;text-decoration:none;font-size:14px}
+.ban{display:block;width:100%;height:auto;aspect-ratio:4/5;border-radius:18px;background:#1a0405}
+.cd{margin-top:18px;padding:16px;border-radius:16px;background:#111;border:1px solid rgba(204,255,0,.3);text-align:center}
+.cd p{font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--neon)}
+.clock{display:flex;justify-content:center;gap:8px;margin-top:10px}
+.clock div{min-width:64px;padding:8px 4px;border-radius:12px;background:#000}
+.clock b{display:block;font-size:30px;line-height:1;font-variant-numeric:tabular-nums}
+.clock span{font-size:11px;letter-spacing:.12em;color:#888;text-transform:uppercase}
+.cd small{display:block;margin-top:10px;color:#aaa;font-size:13px}
+.go{display:flex;align-items:center;justify-content:center;width:100%;min-height:58px;margin-top:14px;border-radius:12px;background:var(--neon);color:#000;font-weight:800;font-size:17px;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;box-shadow:0 0 24px rgba(204,255,0,.4)}
+.go:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.pt{margin-top:26px;text-align:center}
+.pt h2{font-size:13px;letter-spacing:.2em;color:#888;font-weight:700}
+.pt ul{list-style:none;display:grid;gap:8px;margin-top:12px}
+.pt li{padding:14px;border-radius:12px;background:#111;border:1px solid #222;font-weight:700;font-size:17px}
+.pt li span{display:block;font-size:11px;letter-spacing:.16em;color:var(--neon);font-weight:700}
 </style>
 </head>
 <body>
-<header class="topbar">
-  <a href="/" aria-label="UNBOUND Run Club home"><img src="/logo-v3.png" alt="UNBOUND"></a>
-  <div class="steps"><b>Tickets</b> → Details → Pay</div>
-  <a href="/">&larr; Back to site</a>
-</header>
+<main class="w">
+  <div class="top"><a href="/"><img src="/logo-v3.png" alt="UNBOUND" width="150" height="22"></a><a href="/">&larr; Site</a></div>
 
-<main class="co">
-  <div id="left">
-    <h1>Checkout · <em>The Final Rave</em></h1>
-    <div class="pane"><div class="spinner" aria-label="Loading tickets"></div></div>
+  <img class="ban" src="/images/final-rave/banner-720.jpg" srcset="/images/final-rave/banner-720.jpg 720w, /images/final-rave/banner.jpg 1080w" sizes="(max-width:560px) 100vw, 520px" width="1080" height="1350" alt="The Final Rave, Last Run of 2026. Sun 27 Dec, 7 AM at Brekky by Filament, Baner, Pune." fetchpriority="high">
+
+  <div class="cd">
+    <p id="cdT">Early bird ends in</p>
+    <div class="clock" id="clock">
+      <div><b id="d">00</b><span>Days</span></div><div><b id="h">00</b><span>Hrs</span></div><div><b id="m">00</b><span>Min</span></div><div><b id="s">00</b><span>Sec</span></div>
+    </div>
+    <small id="cdS">₹250 until Wed 23 Dec, 11:59 PM. Prices go up after.</small>
   </div>
 
-  <aside class="sum">
-    <div class="pane">
-      <div class="ev">
-        <img src="/images/final-rave/banner.jpg" alt="The Final Rave poster">
-        <div>
-          <h3>The Final Rave</h3>
-          <p>Sun 27 Dec 2026 · 7 AM<br>Brekky by Filament, Baner</p>
-          <a href="https://maps.app.goo.gl/sX83SNBQjJXtoKWV6" target="_blank" rel="noopener noreferrer">Get directions ↗</a>
-        </div>
-      </div>
-      <div class="eb" id="eb"><span id="ebLabel">Early bird ends in</span><b id="ebClock">--</b></div>
-      <div class="bill" id="bill">
-        <div><span id="bTicketsL">1 × ₹250</span><span id="bTickets">₹250</span></div>
-        <div class="disc" id="bDiscRow" style="display:none"><span id="bDiscL">Coupon</span><span id="bDisc">−₹0</span></div>
-        <div><span id="bFeeL">Convenience fee (2%)</span><span id="bFee">₹5</span></div>
-        <div class="tot"><span>Total</span><b id="bTot">₹255</b></div>
-      </div>
-      <div class="pay" id="payWrap"></div>
-      <p class="fine">Secure payment by Razorpay · UPI, cards, netbanking</p>
-      <div class="partners">Venue: <b>Brekky by Filament</b><br>Partners: <b>Wham Energy</b> · <b>Playo</b></div>
-    </div>
-  </aside>
+  <a class="go" href="/run?e=the-final-rave">Get tickets</a>
+
+  <section class="pt">
+    <h2>OUR PARTNERS</h2>
+    <ul>
+      <li><span>VENUE</span>Brekky by Filament</li>
+      <li><span>PARTNER</span>Wham Energy</li>
+      <li><span>PARTNER</span>Playo</li>
+    </ul>
+  </section>
 </main>
-
-<div class="bar" id="bar"><div class="t"><small>TOTAL</small><span id="barTot">₹255</span></div><button class="btn" id="barBtn" type="button">Pay</button></div>
-
-<script src="/ub.js"></script>
 <script>
 (function () {
-  'use strict';
-  var el = UB.el, $ = function (id) { return document.getElementById(id); };
-  var SLUG = 'the-final-rave';
-  var EARLY_BIRD_ENDS = Date.parse('2026-12-23T23:59:59+05:30');
-  var left = $('left');
-
-  function pad(n) { return (n < 10 ? '0' : '') + n; }
-  function tick() {
-    var ms = EARLY_BIRD_ENDS - Date.now();
-    if (ms <= 0) { $('eb').className = 'eb over'; $('ebLabel').textContent = 'Early bird is over'; $('ebClock').textContent = 'Prices up'; return false; }
-    var s = Math.floor(ms / 1000), d = Math.floor(s / 86400);
-    $('ebClock').textContent = (d ? d + 'd ' : '') + pad(Math.floor(s % 86400 / 3600)) + ':' + pad(Math.floor(s % 3600 / 60)) + ':' + pad(s % 60);
+  var end = Date.parse('2026-12-23T23:59:59+05:30');
+  function p(n) { return (n < 10 ? '0' : '') + n; }
+  function t() {
+    var ms = end - Date.now();
+    if (ms <= 0) {
+      document.getElementById('cdT').textContent = 'Early bird is over';
+      document.getElementById('clock').style.display = 'none';
+      document.getElementById('cdS').textContent = 'Prices have gone up.';
+      return false;
+    }
+    var s = Math.floor(ms / 1000);
+    document.getElementById('d').textContent = p(Math.floor(s / 86400));
+    document.getElementById('h').textContent = p(Math.floor(s % 86400 / 3600));
+    document.getElementById('m').textContent = p(Math.floor(s % 3600 / 60));
+    document.getElementById('s').textContent = p(s % 60);
     return true;
   }
-  if (tick()) { var tm = setInterval(function () { if (!tick()) clearInterval(tm); }, 1000); }
-  var early = Date.now() < EARLY_BIRD_ENDS;
-
-  function showLeft() { left.textContent = ''; left.appendChild(el('h1', null, 'Checkout · ', el('em', { text: 'The Final Rave' }))); for (var i = 0; i < arguments.length; i++) if (arguments[i]) left.appendChild(arguments[i]); }
-  function hideBuy() { $('bill').style.display = 'none'; $('payWrap').textContent = ''; $('bar').classList.remove('on'); }
-
-  function soon(text) {
-    hideBuy();
-    showLeft(el('div', { class: 'pane' },
-      el('div', { class: 'tk' }, el('div', null, el('div', { class: 'nm', text: early ? 'Early bird' : 'Ticket' }), el('small', { text: 'Per person' })), el('div', { class: 'pr', text: '₹250' })),
-      el('p', { class: 'closed', style: 'margin-top:1rem', text: text || 'Tickets open any minute. Follow @unbound_runclub to be first in.' })));
-  }
-
-  UB.api('/api/events/' + SLUG).then(function (r) {
-    if (r.status === 404) return render({ preview: true, on_sale: true, ticket_types: [{ id: 'general', name: 'Early bird', price: 25000 }], fee_percent: 2, max_per_order: 4, remaining: null });
-    if (!r.ok) return soon('Something went wrong loading tickets. Please refresh.');
-    render(r.data.event);
-  }).catch(function () { soon('No connection. Check your internet and refresh.'); });
-
-  function render(e) {
-    var type = e.ticket_types[0], price = type.price;
-    var pct = typeof e.fee_percent === 'number' ? e.fee_percent : 2;
-    var cap = Math.max(1, Math.min(e.max_per_order, e.remaining === null ? e.max_per_order : e.remaining));
-    var qty = 1, applied = null, working = false;
-
-    if (!e.on_sale) { soon(e.sold_out ? 'Sold out. See you on the dance floor next time.' : 'Booking for The Final Rave is closed.'); return; }
-
-    var out = el('output', { text: '1' });
-    var minus = el('button', { type: 'button', 'aria-label': 'One ticket fewer', text: '−', onclick: function () { if (qty > 1) { qty--; refresh(); } } });
-    var plus = el('button', { type: 'button', 'aria-label': 'One ticket more', text: '+', onclick: function () { if (qty < cap) { qty++; refresh(); } } });
-    var f = {
-      name: el('input', { class: 'input', id: 'fName', autocomplete: 'name', maxlength: '80' }),
-      phone: el('input', { class: 'input', id: 'fPhone', type: 'tel', inputmode: 'numeric', autocomplete: 'tel-national', maxlength: '14', placeholder: '98765 43210' }),
-      email: el('input', { class: 'input', id: 'fEmail', type: 'email', autocomplete: 'email', maxlength: '120' }),
-      coupon: el('input', { class: 'input', id: 'fCoupon', maxlength: '24', placeholder: 'Enter code', autocomplete: 'off', style: 'text-transform:uppercase' })
-    };
-    var errs = { name: el('span', { class: 'err' }), phone: el('span', { class: 'err' }), email: el('span', { class: 'err' }) };
-    var applyBtn = el('button', { type: 'button', class: 'btn ghost', style: 'flex:none', text: 'Apply', onclick: applyCoupon });
-    var cmsg = el('div', { class: 'cmsg', role: 'status' });
-    var msg = el('div', { class: 'msg', role: 'alert' });
-    var mob = el('div', { class: 'msg', role: 'alert' });
-    var btn = el('button', { type: 'button', class: 'btn block', onclick: submit });
-    $('payWrap').appendChild(msg); $('payWrap').appendChild(btn);
-    $('barBtn').addEventListener('click', submit);
-    $('bFeeL').textContent = 'Convenience fee (' + pct + '%)';
-    var spots = (e.remaining !== null && e.remaining <= 15) ? el('p', { class: 'cmsg bad', text: 'Only ' + e.remaining + ' spot' + (e.remaining === 1 ? '' : 's') + ' left' }) : null;
-
-    showLeft(
-      el('section', { class: 'pane' }, el('h2', null, el('span', { class: 'n', text: '1' }), 'Tickets'),
-        el('div', { class: 'tk' },
-          el('div', null, el('div', { class: 'nm', text: early ? 'Early bird' : type.name }), el('small', { text: 'Per person' })),
-          el('div', { style: 'display:flex;align-items:center;gap:1rem' }, el('div', { class: 'pr', text: UB.rupees(price) }), el('div', { class: 'stepper' }, minus, out, plus))),
-        spots),
-      el('section', { class: 'pane' }, el('h2', null, el('span', { class: 'n', text: '2' }), 'Your details'),
-        el('div', { class: 'field' }, el('label', { for: 'fName', text: 'Full name' }), f.name, errs.name),
-        el('div', { class: 'field' }, el('label', { for: 'fPhone', text: 'Mobile number' }), el('div', { class: 'row' }, el('span', { class: 'cc', text: '+91' }), f.phone), errs.phone),
-        el('div', { class: 'field', style: 'margin-bottom:0' }, el('label', { for: 'fEmail', text: 'Email (your ticket comes here)' }), f.email, errs.email)),
-      el('section', { class: 'pane' }, el('h2', null, el('span', { class: 'n', text: '3' }), 'Coupon'),
-        el('div', { class: 'row' }, f.coupon, applyBtn), cmsg),
-      mob
-    );
-    $('bar').classList.add('on');
-
-    function gross() { return qty * price; }
-    function off() { if (!applied) return 0; var g = gross(); var o = applied.kind === 'flat' ? applied.value : Math.floor(g * applied.value / 100); return Math.max(0, Math.min(o, g)); }
-    function fee() { var b = gross() - off(); return b > 0 ? Math.round(b * pct / 100) : 0; }
-    function total() { return gross() - off() + fee(); }
-    function refresh() {
-      out.textContent = String(qty); minus.disabled = qty <= 1; plus.disabled = qty >= cap;
-      $('bTicketsL').textContent = qty + ' × ' + UB.rupees(price); $('bTickets').textContent = UB.rupees(gross());
-      var o = off();
-      $('bDiscRow').style.display = o ? 'flex' : 'none';
-      $('bDiscL').textContent = applied ? 'Coupon ' + applied.code : ''; $('bDisc').textContent = '−' + UB.rupees(o);
-      $('bFee').textContent = UB.rupees(fee());
-      var t = total(), tt = t ? UB.rupees(t) : 'FREE';
-      $('bTot').textContent = tt; $('barTot').textContent = tt;
-      var label = e.preview ? 'Tickets open soon' : working ? 'Please wait…' : (t ? 'Pay ' + UB.rupees(t) : 'Get my free ticket');
-      btn.textContent = label; $('barBtn').textContent = label;
-      btn.disabled = working || !!e.preview; $('barBtn').disabled = working || !!e.preview;
-    }
-    function setC(t, ok) { cmsg.textContent = t || ''; cmsg.className = 'cmsg' + (t ? (ok ? ' ok' : ' bad') : ''); }
-    function applyCoupon() {
-      var code = f.coupon.value.trim();
-      if (!code) { applied = null; setC(''); refresh(); return; }
-      if (e.preview) { setC('Codes work once tickets open.', false); return; }
-      applyBtn.disabled = true; applyBtn.textContent = '…';
-      UB.api('/api/events/' + SLUG + '/coupon', { method: 'POST', body: { coupon: code, items: [{ id: type.id, quantity: qty }] } }).then(function (r) {
-        applyBtn.disabled = false; applyBtn.textContent = 'Apply';
-        if (r.ok && r.data.valid) {
-          applied = { code: r.data.code, kind: r.data.kind, value: r.data.value }; f.coupon.value = r.data.code;
-          setC(r.data.kind === 'percent' && r.data.value === 100 ? r.data.code + ' applied. Your ticket is free.' : r.data.code + ' applied.', true);
-        } else { applied = null; setC('That code is not valid.', false); }
-        refresh();
-      }).catch(function () { applyBtn.disabled = false; applyBtn.textContent = 'Apply'; setC('Could not check the code. Try again.', false); });
-    }
-    f.coupon.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); applyCoupon(); } });
-    function setMsg(t, kind) {
-      [msg, mob].forEach(function (m) { m.textContent = t || ''; m.className = 'msg' + (t ? ' show ' + (kind || 'error') : ''); });
-      if (t && window.innerWidth <= 860) mob.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-    function fieldErrors(map) { var first = null; Object.keys(errs).forEach(function (k) { var t = (map && map[k]) || ''; errs[k].textContent = t; f[k].setAttribute('aria-invalid', t ? 'true' : 'false'); if (t && !first) first = f[k]; }); if (first) first.focus(); }
-    function done() { working = false; refresh(); }
-    refresh();
-
-    function submit() {
-      if (working || e.preview) return;
-      setMsg(''); fieldErrors(null);
-      var local = UB.validDetails(f.name.value, f.phone.value, f.email.value);
-      if (Object.keys(local).length) { fieldErrors(local); return; }
-      working = true; refresh();
-      var body = { name: f.name.value, phone: f.phone.value, email: f.email.value, items: [{ id: type.id, quantity: qty }] };
-      if (applied) body.coupon = applied.code;
-      UB.api('/api/events/' + SLUG + '/checkout', { method: 'POST', body: body }).then(function (r) {
-        var d = r.data;
-        if (r.status === 409) { setMsg(d.error || 'Sorry, these tickets are no longer available.'); done(); return; }
-        if (r.status === 400 && d.code === 'BAD_COUPON') { applied = null; setC('That code is no longer valid. Remove it and try again.', false); done(); return; }
-        if (r.status === 400 && d.fields) { fieldErrors(d.fields); if (d.fields.quantity) setMsg(d.fields.quantity); done(); return; }
-        if (!r.ok) { setMsg(d.error || 'Something went wrong. Please try again.'); done(); return; }
-        if (d.free) { tickets(d.tickets, d.email); return; }
-        return UB.loadRazorpay().then(function () { pay(d); }, function () { setMsg('Could not load the payment window. Check your connection and try again.'); done(); });
-      }).catch(function () { setMsg('Could not reach the server. Check your connection and try again.'); done(); });
-    }
-    function pay(d) {
-      try { localStorage.setItem('ub_pending', JSON.stringify({ o: d.order_id, c: d.claim, s: SLUG, t: Date.now() })); } catch (x) {}
-      var rzp = new window.Razorpay({
-        key: d.key_id, order_id: d.order_id, amount: d.amount, currency: d.currency,
-        name: 'UNBOUND Run Club', description: d.event_title, image: location.origin + '/logo-circle-v3.png',
-        prefill: d.prefill, theme: { color: '#CCFF00' },
-        handler: function (resp) { confirmPay(resp); },
-        modal: { ondismiss: function () { setMsg('Payment not completed. You have not been charged.', 'info'); done(); } }
-      });
-      rzp.on('payment.failed', function (resp) { var why = resp && resp.error && resp.error.description; setMsg((why ? why + '. ' : '') + 'Your payment did not go through. You can retry in the payment window.'); });
-      rzp.open();
-    }
-    function confirmPay(resp) {
-      hideBuy();
-      showLeft(el('div', { class: 'pane done' }, el('div', { class: 'spinner' }), el('h2', { text: 'Confirming your payment…' }), el('p', { class: 'muted', text: 'Keep this page open.' })));
-      UB.api('/api/orders/verify', { method: 'POST', body: { razorpay_order_id: resp.razorpay_order_id, razorpay_payment_id: resp.razorpay_payment_id, razorpay_signature: resp.razorpay_signature } })
-        .then(function (r) { if (r.ok) { clearPending(); tickets(r.data.tickets, r.data.email); } else problem(resp); })
-        .catch(function () { problem(resp); });
-    }
-    function problem(resp) {
-      showLeft(el('div', { class: 'pane' }, el('h2', { text: 'Payment received' }),
-        el('p', { class: 'muted', text: 'Your ticket will be emailed in a few minutes. If it does not arrive, DM @unbound_runclub with this payment ID:' }),
-        el('p', { style: 'margin-top:.6rem;color:var(--neon);font-family:ui-monospace,monospace', text: resp.razorpay_payment_id || '' })));
-    }
-    function clearPending() { try { localStorage.removeItem('ub_pending'); } catch (x) {} }
-    (function recover() {
-      var p; try { p = JSON.parse(localStorage.getItem('ub_pending') || 'null'); } catch (x) { p = null; }
-      if (!p || p.s !== SLUG || !p.o || !p.c || Date.now() - p.t > 30 * 60 * 1000) return;
-      var tries = 0;
-      (function check() {
-        UB.api('/api/orders/status?order_id=' + encodeURIComponent(p.o) + '&claim=' + encodeURIComponent(p.c)).then(function (r) {
-          if (r.ok && r.data.status === 'paid') { clearPending(); tickets(r.data.tickets, r.data.email); }
-          else if (r.ok && ++tries < 6) setTimeout(check, 5000);
-        }).catch(function () {});
-      })();
-    })();
-  }
-
-  function tickets(list, emailStatus) {
-    hideBuy();
-    var nodes = [el('h2', { text: "You're in!" }), el('p', { class: 'muted', text: list.length > 1 ? 'Your ' + list.length + ' passes are ready.' : 'Your pass is ready.' })];
-    list.forEach(function (t) {
-      nodes.push(el('div', { class: 'pass' },
-        el('div', { class: 'qr' }, el('img', { src: '/api/tickets/' + encodeURIComponent(t.code) + '/qr', alt: 'QR code for ticket ' + t.code, width: '200', height: '200' })),
-        el('code', { text: t.code }),
-        el('a', { class: 'btn block', href: '/ticket?c=' + encodeURIComponent(t.code), text: 'Open my ticket' })));
-    });
-    nodes.push(el('p', { class: 'fine', text: emailStatus === 'sent' ? 'We emailed your ticket too. Show the QR at entry.' : 'Screenshot the QR or save the ticket link.' }));
-    showLeft(el('div', { class: 'pane done' }, nodes));
-    window.scrollTo(0, 0);
-  }
+  if (t()) { var i = setInterval(function () { if (!t()) clearInterval(i); }, 1000); }
 })();
 </script>
 </body>

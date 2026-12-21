@@ -153,6 +153,8 @@
             var couponMsg = el('div', { class: 'small', style: 'margin-top:.35rem', role: 'status' });
             var discLabel = el('span', { class: 'muted small' }), discVal = el('span', { class: 'muted small' });
             var discountRow = el('div', { class: 'row', style: 'justify-content:space-between;display:none;margin-bottom:.2rem' }, discLabel, discVal);
+            var feeVal = el('span', { class: 'muted small' });
+            var feeRow = el('div', { class: 'row', style: 'justify-content:space-between;display:none;margin-bottom:.2rem' }, el('span', { class: 'muted small', text: 'Convenience fee (' + (e.fee_percent || 0) + '%)' }), feeVal);
             function setCoupon(text, ok) { couponMsg.textContent = text || ''; couponMsg.style.color = text ? (ok ? 'var(--neon)' : 'var(--amber)') : ''; }
 
             function count() { return types.reduce(function (n, t) { return n + counts[t.id]; }, 0); }
@@ -164,7 +166,10 @@
                 var off = applied.kind === 'flat' ? applied.value : Math.floor(sub * applied.value / 100);
                 return Math.max(0, Math.min(off, sub));
             }
-            function payable() { return Math.max(0, total() - couponOff()); }
+            var feePct = e.fee_percent || 0;   // some runs add a convenience fee on what is payable
+            function base() { return Math.max(0, total() - couponOff()); }
+            function fee() { var b = base(); return b > 0 ? Math.round(b * feePct / 100) : 0; }
+            function payable() { return base() + fee(); }
             function applyCoupon() {
                 var code = f.coupon.value.trim();
                 if (!code) { applied = null; setCoupon('', false); refresh(); return; }
@@ -195,6 +200,7 @@
                 var off = couponOff();
                 if (applied && off > 0) { discLabel.textContent = 'Coupon ' + applied.code; discVal.textContent = '−' + UB.rupees(off); discountRow.style.display = 'flex'; }
                 else { discountRow.style.display = 'none'; }
+                feeVal.textContent = UB.rupees(fee()); feeRow.style.display = fee() > 0 ? 'flex' : 'none';
                 var pay = payable();
                 totalEl.textContent = total() ? UB.rupees(pay) : (n ? 'Free' : '₹0');
                 btn.textContent = working ? 'Please wait…' : (n === 0 ? 'Choose your tickets' : (pay ? 'Pay ' + UB.rupees(pay) : 'Get my ticket'));
@@ -221,7 +227,7 @@
                     el('div', { class: 'field' }, el('label', { for: 'fEmail', text: 'Email (we send your ticket here)' }), f.email, errs.email),
                     el('div', { class: 'field' }, el('label', { for: 'fCoupon', text: 'Coupon code (optional)' }), el('div', { class: 'row' }, f.coupon, applyBtn), couponMsg),
                     el('p', { class: 'muted small', style: 'margin:-.2rem 0 .8rem', text: 'Monthly members: your own ticket is free. Use the mobile number you joined with.' }),
-                    discountRow,
+                    discountRow, feeRow,
                     el('div', { class: 'total' }, el('span', { text: 'Total' }), totalEl),
                     msg, btn,
                     el('p', { class: 'muted small', style: 'margin-top:.8rem', text: 'Secure payment by Razorpay. The exact location is emailed to you after booking.' }))
