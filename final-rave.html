@@ -5,73 +5,168 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>The Final Rave | UNBOUND Run Club</title>
 <meta name="description" content="The Final Rave, the last run of 2026. Sun 27 Dec, 7 AM, Brekky by Filament, Baner. Early bird ₹250.">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#140405">
 <meta property="og:title" content="The Final Rave · Last Run of 2026">
 <meta property="og:description" content="Sun 27 Dec, 7 AM · Brekky by Filament, Baner. Early bird ₹250.">
 <meta property="og:image" content="https://unboundrunclub.in/images/final-rave/banner.jpg">
-<link rel="preload" as="image" href="/images/final-rave/banner-720.jpg" imagesrcset="/images/final-rave/banner-720.jpg 720w, /images/final-rave/banner.jpg 1080w" imagesizes="(max-width:560px) 100vw, 520px">
+<link rel="preload" as="image" href="/images/final-rave/banner-720.jpg" imagesrcset="/images/final-rave/banner-720.jpg 720w, /images/final-rave/banner.jpg 1080w" imagesizes="(max-width:900px) 100vw, 480px">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{--neon:#CCFF00}
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:#000;color:#fff;font:16px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
-.w{max-width:520px;margin:0 auto;padding:16px 16px 40px}
-.top{display:flex;justify-content:space-between;align-items:center;padding:4px 2px 14px}
-.top img{height:22px;width:auto}
-.top a{color:#aaa;text-decoration:none;font-size:14px}
-.ban{display:block;width:100%;height:auto;aspect-ratio:4/5;border-radius:18px;background:#1a0405}
-.cd{margin-top:18px;padding:16px;border-radius:16px;background:#111;border:1px solid rgba(204,255,0,.3);text-align:center}
-.cd p{font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--neon)}
-.clock{display:flex;justify-content:center;gap:8px;margin-top:10px}
-.clock div{min-width:64px;padding:8px 4px;border-radius:12px;background:#000}
-.clock b{display:block;font-size:30px;line-height:1;font-variant-numeric:tabular-nums}
-.clock span{font-size:11px;letter-spacing:.12em;color:#888;text-transform:uppercase}
-.cd small{display:block;margin-top:10px;color:#aaa;font-size:13px}
-.go{display:flex;margin-bottom:0;align-items:center;justify-content:center;width:100%;min-height:58px;margin-top:14px;border-radius:12px;background:var(--neon);color:#000;font-weight:800;font-size:17px;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;box-shadow:0 0 24px rgba(204,255,0,.4)}
-.go:focus-visible{outline:3px solid #fff;outline-offset:3px}
-.pt{margin-top:26px;text-align:center}
-.ds{margin-top:28px}
-.ds h2{font-size:13px;letter-spacing:.2em;color:#888;font-weight:700;text-align:center;margin-bottom:10px}
-.ds p{color:#ccc;margin-bottom:10px}
-.ds .d2{color:#fff;font-weight:600}
-.ds .d3{color:var(--neon);font-weight:800;font-size:18px}
-.pt h2{font-size:13px;letter-spacing:.2em;color:#888;font-weight:700}
-.pt ul{list-style:none;display:grid;gap:8px;margin-top:12px}
-.pt li{padding:14px;border-radius:12px;background:#111;border:1px solid #222;font-weight:700;font-size:17px}
-.pt li span{display:block;font-size:11px;letter-spacing:.16em;color:var(--neon);font-weight:700}
+:root{--red:#ff2a2a;--red2:#d4141b;--deep:#140405;--cream:#f6e9dc;--ink:#1b0b0b;--glow:0 0 18px rgba(255,42,42,.75),0 0 60px rgba(255,42,42,.4)}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--deep);color:#fff;font:16px/1.5 'Space Grotesk',system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+img{display:block;max-width:100%}
+.anton{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:.01em}
+.wrap{max-width:1080px;margin:0 auto;padding:0 18px}
+
+/* hero */
+.hero{position:relative;overflow:hidden;background:radial-gradient(110% 70% at 70% 10%,#7a0d12 0%,#3a0709 40%,var(--deep) 78%)}
+.beam{position:absolute;top:-10%;width:34vw;height:130%;background:linear-gradient(180deg,rgba(255,60,60,.28),rgba(255,60,60,0) 70%);transform-origin:top center;filter:blur(6px);pointer-events:none}
+.b1{left:4%;transform:rotate(18deg)}.b2{right:2%;transform:rotate(-16deg)}
+.spots{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(circle,rgba(255,255,255,.9) 0 1.5px,transparent 2.5px),radial-gradient(circle,rgba(255,80,80,.9) 0 2px,transparent 3px);background-size:140px 160px,210px 190px;background-position:0 0,60px 90px;opacity:.3}
+.top{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:16px 0}
+.top .ub{height:22px;width:auto}
+.top .bk{height:58px;width:auto}
+.hin{position:relative;z-index:2;display:grid;grid-template-columns:minmax(0,480px) minmax(0,1fr);gap:40px;align-items:center;padding:6px 0 46px}
+.ban{width:100%;height:auto;aspect-ratio:4/5;border-radius:20px;background:#2a0607;box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 0 2px rgba(246,233,220,.15),0 0 80px rgba(255,42,42,.25)}
+.side .kick{font-weight:700;letter-spacing:.38em;font-size:14px;margin-bottom:6px}
+.side h1{line-height:.86}
+.side h1 .a{display:block;font-size:clamp(46px,6vw,80px);color:var(--cream)}
+.side h1 .b{display:block;font-size:clamp(80px,11vw,150px);color:var(--red);text-shadow:var(--glow)}
+.script{font-family:Yellowtail,cursive}
+.go{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:64px;margin-top:22px;border-radius:999px;background:var(--red);color:#fff;text-decoration:none;font:400 26px/1 Anton,sans-serif;letter-spacing:.06em;text-transform:uppercase;box-shadow:0 12px 30px rgba(255,42,42,.4)}
+.go small{font:700 15px 'Space Grotesk',sans-serif;letter-spacing:0;text-transform:none;opacity:.9}
+.go:focus-visible{outline:3px solid #fff;outline-offset:4px}
+
+/* countdown */
+.cd{margin-top:16px;border-radius:20px;background:var(--red2);position:relative;overflow:hidden;padding:16px;text-align:center}
+.cd::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(-45deg,rgba(0,0,0,.13) 0 14px,transparent 14px 28px)}
+.cd>*{position:relative}
+.cd h2{font-size:clamp(22px,3vw,30px);line-height:1}
+.clock{display:flex;justify-content:center;gap:8px;margin-top:12px}
+.clock div{background:var(--deep);border-radius:12px;padding:8px 4px 6px;width:clamp(62px,17vw,84px)}
+.clock b{display:block;font:400 clamp(30px,7vw,44px)/1 Anton,sans-serif;color:var(--cream);font-variant-numeric:tabular-nums}
+.clock span{font-size:10px;letter-spacing:.2em;text-transform:uppercase;opacity:.7}
+.cd p{margin-top:10px;font-size:14px;font-weight:500}
+
+/* marquee */
+.marq{overflow:hidden;background:var(--cream);color:var(--red2);border-block:3px solid var(--ink);transform:rotate(-1.2deg);margin:0 -10px;position:relative;z-index:3}
+.track{display:flex;width:max-content;font:400 clamp(20px,3vw,30px)/1 Anton,sans-serif;text-transform:uppercase;padding:11px 0}
+.track span{padding:0 20px;white-space:nowrap}.track i{font-style:normal;color:var(--ink)}
+
+/* partners */
+.pts{padding:60px 0 50px;background:#0a0202;text-align:center}
+.pts h2{font-size:clamp(32px,5vw,52px);line-height:1;color:var(--cream);margin-bottom:24px}
+.plist{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.pt{padding:22px 14px;border-radius:20px;background:linear-gradient(160deg,#1c0607,#0d0303);border:1px solid rgba(255,42,42,.25);display:flex;flex-direction:column;align-items:center;gap:12px}
+.pt .lg{height:70px;display:grid;place-items:center}
+.pt img{max-height:70px;max-width:100%;width:auto;height:auto}
+.pt b{font:400 20px/1.05 Anton,sans-serif;text-transform:uppercase}
+.pt small{letter-spacing:.2em;font-weight:700;font-size:11px;color:var(--red)}
+
+/* about */
+.about{padding:56px 0;background:linear-gradient(180deg,#0a0202,#240607)}
+.panel{background:var(--cream);color:var(--ink);border-radius:24px;padding:clamp(22px,4vw,40px);max-width:760px;margin:0 auto}
+.panel h2{font-size:clamp(30px,5vw,46px);line-height:1;border-bottom:3px solid var(--ink);padding-bottom:12px;margin-bottom:16px}
+.panel p{margin-bottom:12px;color:#3a2a2a}
+.panel ul{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;margin:6px 0 16px}
+.panel li{font:400 20px/1.1 Anton,sans-serif;text-transform:uppercase}
+.panel li::before{content:'✦ ';color:var(--red2)}
+.panel .end{font:400 24px/1.1 Anton,sans-serif;text-transform:uppercase;color:var(--red2);margin:0}
+
+.foot{background:var(--red2)}
+.foot .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding-top:20px;padding-bottom:20px}
+.foot .d{font-size:clamp(28px,5vw,48px);line-height:1}
+.foot .v{font-weight:700;line-height:1.35}
+.foot a{color:#fff}
+
+@media (prefers-reduced-motion:no-preference){
+ .b1{animation:s1 7s ease-in-out infinite alternate}.b2{animation:s2 8s ease-in-out infinite alternate}
+ .go{animation:pulse 2s infinite}
+ .track{animation:mq 22s linear infinite}
+ .side h1 .b{animation:flick 5s infinite}
+}
+@keyframes s1{from{transform:rotate(26deg)}to{transform:rotate(6deg)}}
+@keyframes s2{from{transform:rotate(-24deg)}to{transform:rotate(-4deg)}}
+@keyframes mq{to{transform:translateX(-50%)}}
+@keyframes flick{0%,92%,100%{opacity:1}93%{opacity:.55}94%{opacity:1}96%{opacity:.7}97%{opacity:1}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,42,42,.6),0 12px 30px rgba(255,42,42,.4)}70%{box-shadow:0 0 0 16px rgba(255,42,42,0),0 12px 30px rgba(255,42,42,.4)}100%{box-shadow:0 0 0 0 rgba(255,42,42,0),0 12px 30px rgba(255,42,42,.4)}}
+
+@media (max-width:860px){
+ .hin{grid-template-columns:minmax(0,1fr);gap:0;padding-bottom:34px}
+ .side .kick,.side h1{display:none}
+ .plist{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .panel ul{grid-template-columns:minmax(0,1fr)}
+}
 </style>
 </head>
 <body>
-<main class="w">
-  <div class="top"><a href="/"><img src="/logo-v3.png" alt="UNBOUND" width="150" height="22"></a><a href="/">&larr; Site</a></div>
 
-  <img class="ban" src="/images/final-rave/banner-720.jpg" srcset="/images/final-rave/banner-720.jpg 720w, /images/final-rave/banner.jpg 1080w" sizes="(max-width:560px) 100vw, 520px" width="1080" height="1350" alt="The Final Rave, Last Run of 2026. Sun 27 Dec, 7 AM at Brekky by Filament, Baner, Pune." fetchpriority="high">
-
-  <a class="go" href="/run?e=the-final-rave">Get tickets</a>
-
-  <div class="cd">
-    <p id="cdT">Early bird ends in</p>
-    <div class="clock" id="clock">
-      <div><b id="d">00</b><span>Days</span></div><div><b id="h">00</b><span>Hrs</span></div><div><b id="m">00</b><span>Min</span></div><div><b id="s">00</b><span>Sec</span></div>
+<section class="hero">
+  <div class="beam b1"></div><div class="beam b2"></div><div class="spots"></div>
+  <div class="wrap">
+    <header class="top">
+      <a href="/" aria-label="UNBOUND Run Club home"><img class="ub" src="/images/final-rave/unbound.webp" alt="UNBOUND" width="150" height="22"></a>
+      <img class="bk" src="/images/final-rave/brekky.webp" alt="Brekky by Filament" width="66" height="58">
+    </header>
+    <div class="hin">
+      <img class="ban" src="/images/final-rave/banner-720.jpg" srcset="/images/final-rave/banner-720.jpg 720w, /images/final-rave/banner.jpg 1080w" sizes="(max-width:900px) 100vw, 480px" width="1080" height="1350" alt="The Final Rave, Last Run of 2026. Sun 27 Dec, 7 AM at Brekky by Filament, Baner, Pune." fetchpriority="high">
+      <div class="side">
+        <p class="kick">SUNDAY · 27 DEC · 7 AM</p>
+        <h1 class="anton"><span class="a">The</span><span class="b">Final Rave</span></h1>
+        <a class="go" href="/run?e=the-final-rave">Get tickets <small>· Early bird ₹250</small></a>
+        <div class="cd" aria-live="polite">
+          <h2 class="anton" id="cdT">Early bird ends in</h2>
+          <div class="clock" id="clock">
+            <div><b id="d">00</b><span>Days</span></div><div><b id="h">00</b><span>Hrs</span></div><div><b id="m">00</b><span>Min</span></div><div><b id="s">00</b><span>Sec</span></div>
+          </div>
+          <p id="cdS">₹250 until Wed 23 Dec, 11:59 PM. Prices go up after.</p>
+        </div>
+      </div>
     </div>
-    <small id="cdS">₹250 until Wed 23 Dec, 11:59 PM. Prices go up after.</small>
   </div>
+</section>
 
-  <section class="pt">
-    <h2>OUR PARTNERS</h2>
-    <ul>
-      <li><span>VENUE</span>Brekky by Filament</li>
-      <li><span>PARTNER</span>Wham Energy</li>
-      <li><span>PARTNER</span>Playo</li>
-    </ul>
-  </section>
-  <section class="ds">
-    <h2>ABOUT THE EVENT</h2>
-    <p>Unbound Run Club's year-end special on the last Sunday of 2026, at Brekky by Filament.</p>
-    <p>We start at 7 AM with a warm-up, then the community run. After that: fun games and challenges, networking, a DJ and dance party, and ice baths.</p>
-    <p class="d2">Sun 27 Dec 2026 · 7 AM onwards · Brekky by Filament, Baner, Pune</p>
-    <p class="d3">Come for the run. Stay for the vibes.</p>
-  </section>
-</main>
+<div class="marq" aria-hidden="true"><div class="track">
+  <span>The Final Rave</span><i>✦</i><span>Last run of 2026</span><i>✦</i><span>Run hard party harder</span><i>✦</i><span>Sun 27 Dec</span><i>✦</i>
+  <span>The Final Rave</span><i>✦</i><span>Last run of 2026</span><i>✦</i><span>Run hard party harder</span><i>✦</i><span>Sun 27 Dec</span><i>✦</i>
+  <span>The Final Rave</span><i>✦</i><span>Last run of 2026</span><i>✦</i><span>Run hard party harder</span><i>✦</i><span>Sun 27 Dec</span><i>✦</i>
+  <span>The Final Rave</span><i>✦</i><span>Last run of 2026</span><i>✦</i><span>Run hard party harder</span><i>✦</i><span>Sun 27 Dec</span><i>✦</i>
+</div></div>
+
+<section class="pts">
+  <div class="wrap">
+    <h2 class="anton">Our partners</h2>
+    <div class="plist">
+      <div class="pt"><div class="lg"><img src="/images/final-rave/unbound.webp" alt="" loading="lazy"></div><b>Unbound Run Club</b><small>HOST</small></div>
+      <div class="pt"><div class="lg"><img src="/images/final-rave/brekky.webp" alt="" loading="lazy"></div><b>Brekky by Filament</b><small>VENUE</small></div>
+      <div class="pt"><div class="lg"><img src="/images/final-rave/wham.webp" alt="" loading="lazy"></div><b>Wham Energy</b><small>PARTNER</small></div>
+      <div class="pt"><div class="lg"><img src="/images/final-rave/playo.webp" alt="" loading="lazy"></div><b>Playo</b><small>PARTNER</small></div>
+    </div>
+  </div>
+</section>
+
+<section class="about">
+  <div class="wrap">
+    <div class="panel">
+      <h2 class="anton">About the event</h2>
+      <p>Unbound Run Club's year-end special on the last Sunday of 2026, at Brekky by Filament. We start at 7 AM with a warm-up, then the community run.</p>
+      <ul><li>Fun games &amp; challenges</li><li>Networking</li><li>DJ &amp; dance party</li><li>Ice baths</li></ul>
+      <p class="end">Come for the run. Stay for the vibes.</p>
+    </div>
+  </div>
+</section>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="d anton">Sun 27 Dec | 7 AM</div>
+    <div class="v">Brekky by Filament, Baner, Pune · <a href="https://www.instagram.com/unbound_runclub" target="_blank" rel="noopener noreferrer">@unbound_runclub</a></div>
+  </div>
+</footer>
+
 <script>
 (function () {
   var end = Date.parse('2026-12-23T23:59:59+05:30');
