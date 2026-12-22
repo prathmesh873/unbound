@@ -121,6 +121,22 @@ export async function openOrdersForPhone(DB, slug, phone, now) {
 
 export const getOrder = (DB, id) => DB.prepare('SELECT * FROM orders WHERE id = ?1').bind(id).first();
 
+/* ───────────── Playo import (tickets for buyers who paid on Playo) ───────────── */
+
+/** Phones already imported from Playo for this run, so a re-import doesn't double-issue. */
+export async function playoPhones(DB, slug) {
+  const { results } = await DB.prepare(`SELECT DISTINCT buyer_phone FROM orders WHERE event_slug = ?1 AND source = 'playo'`).bind(slug).all();
+  return results.map((r) => r.buyer_phone);
+}
+
+/** Paid Playo orders for this run whose ticket email hasn't been sent yet. */
+export async function playoOrdersToEmail(DB, slug) {
+  const { results } = await DB.prepare(
+    `SELECT id FROM orders WHERE event_slug = ?1 AND source = 'playo' AND status = 'paid' AND email_status != 'sent' ORDER BY created_at ASC`,
+  ).bind(slug).all();
+  return results.map((r) => r.id);
+}
+
 /**
  * Mark an order paid and create its tickets in ONE atomic batch.
  * Safe to call any number of times, from the browser and the webhook at once:

@@ -31,7 +31,7 @@ export async function fulfillOrder({ env, orderId, paymentId, now, fetchFn }) {
   }
 
   // Tell the owner about the booking exactly once (not for tickets an admin added by hand).
-  if (first && order.source !== 'manual' && instantAlertsOn(env) && ownerAddress(env)) {
+  if (first && order.source === 'online' && instantAlertsOn(env) && ownerAddress(env)) {   // only real online bookings alert the owner (not manual/Playo imports)
     try {
       const event = await ev.getEvent(env.DB, order.event_slug);
       const stats = await ev.eventStats(env.DB, order.event_slug);

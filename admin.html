@@ -519,6 +519,7 @@
                     el('h2', { text: 'Attendees: ' + ev.title, style: 'margin:0' }),
                     el('span', { style: 'display:flex;gap:.4rem;flex-wrap:wrap' },
                         el('button', { class: 'btn small', type: 'button', text: '+ Add ticket', onclick: function () { addForm(); } }),
+                        el('button', { class: 'btn small ghost', type: 'button', text: 'Import Playo', onclick: function () { playoForm(); } }),
                         el('button', { class: 'btn small ghost', type: 'button', text: 'Message everyone', onclick: function () { messageForm(null); } }),
                         el('button', { class: 'btn small ghost', type: 'button', text: 'Download CSV', onclick: function () { csv(ev.slug, say); } }),
                         el('button', { class: 'btn small ghost', type: 'button', text: 'Refresh', onclick: load }))),
@@ -663,6 +664,62 @@
             }
 
             /* ----- add a ticket by hand ----- */
+            function parsePlayo(text) {
+                var rows = [], skipped = 0;
+                text.split(/[\r\n]+/).forEach(function (line) {
+                    line = line.trim(); if (!line) return;
+                    var em = line.match(/[^\s,;|\t]+@[^\s,;|\t]+\.[^\s,;|\t]+/);
+                    var cand = line.match(/(?:\+?91|0)?[6-9]\d{9}/g) || [];
+                    var ph = null;
+                    for (var i = 0; i < cand.length; i++) { var d = cand[i].replace(/\D/g, ''); if (d.length === 12 && d.indexOf('91') === 0) d = d.slice(2); if (d.length === 11 && d.charAt(0) === '0') d = d.slice(1); if (/^[6-9]\d{9}$/.test(d)) { ph = d; break; } }
+                    if (!em && !ph) { skipped++; return; }
+                    var name = line; if (em) name = name.replace(em[0], ''); cand.forEach(function (c) { name = name.replace(c, ''); });
+                    name = name.replace(/[,;|\t]+/g, ' ').replace(/\s+/g, ' ').trim();
+                    rows.push({ name: name, email: em ? em[0] : '', phone: ph || '' });
+                });
+                return { rows: rows, skipped: skipped };
+            }
+            function playoForm() {
+                formBox.textContent = '';
+                var parsed = { rows: [], skipped: 0 };
+                var ta = el('textarea', { class: 'input', style: 'min-height:140px;font-family:ui-monospace,monospace', placeholder: 'Paste the list Playo sends \u2014 one buyer per line (name, email and/or phone, any order).' });
+                var preview = el('div', { class: 'muted small', style: 'margin:.4rem 0' });
+                var msg = el('div', { class: 'msg', role: 'alert' });
+                var importBtn = el('button', { class: 'btn small', type: 'button', text: 'Import (hold emails)' });
+                var sendBtn = el('button', { class: 'btn small ghost', type: 'button', text: 'Send all Playo tickets' });
+                function refresh() { parsed = parsePlayo(ta.value); preview.textContent = parsed.rows.length + ' buyer' + (parsed.rows.length === 1 ? '' : 's') + ' found' + (parsed.skipped ? ' \u00b7 ' + parsed.skipped + ' line(s) skipped (no email or phone)' : ''); importBtn.disabled = !parsed.rows.length; }
+                ta.addEventListener('input', refresh);
+                importBtn.onclick = function () {
+                    if (!parsed.rows.length) return;
+                    importBtn.disabled = true; importBtn.textContent = 'Importing\u2026'; msg.className = 'msg';
+                    post('/api/admin/events/' + enc(ev.slug) + '/playo-import', { buyers: parsed.rows, send: false }).then(function (r) {
+                        importBtn.disabled = false; importBtn.textContent = 'Import (hold emails)';
+                        if (expired(r)) return;
+                        if (!r.ok) { msg.textContent = r.data.error || 'Import failed.'; msg.className = 'msg show error'; return; }
+                        msg.textContent = r.data.imported + ' imported, ' + r.data.skipped + ' already there, ' + r.data.failed + ' failed. Emails are held \u2014 hit \u201cSend all Playo tickets\u201d when the whole list is in.'; msg.className = 'msg show ok';
+                        load();
+                    });
+                };
+                sendBtn.onclick = function () {
+                    if (!window.confirm('Email the UNBOUND QR ticket to every imported Playo buyer who hasn\u2019t got one yet?')) return;
+                    sendBtn.disabled = true; sendBtn.textContent = 'Sending\u2026'; msg.className = 'msg';
+                    post('/api/admin/events/' + enc(ev.slug) + '/playo-send', {}).then(function (r) {
+                        sendBtn.disabled = false; sendBtn.textContent = 'Send all Playo tickets';
+                        if (expired(r)) return;
+                        if (r.data.total === undefined) { msg.textContent = r.data.error || 'Send failed.'; msg.className = 'msg show error'; return; }
+                        msg.textContent = r.data.sent + ' of ' + r.data.total + ' ticket emails sent' + (r.data.failed ? ', ' + r.data.failed + ' failed \u2014 hit send again to retry.' : '.'); msg.className = 'msg show ' + (r.data.failed ? 'error' : 'ok');
+                        load();
+                    });
+                };
+                formBox.appendChild(el('form', { class: 'ticket', style: 'text-align:left', onsubmit: function (e) { e.preventDefault(); } },
+                    el('h3', { text: 'Import Playo buyers', style: 'margin-bottom:.4rem' }),
+                    el('p', { class: 'muted small', style: 'margin-bottom:.6rem', text: 'Paste the emails & numbers Playo sends. Each person gets an UNBOUND QR ticket and is counted with your sales. Emails are held until you click \u201cSend all\u201d, so nothing goes out until the whole list is in.' }),
+                    el('div', { class: 'field' }, ta), preview, msg,
+                    el('div', { style: 'display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.6rem' }, importBtn, sendBtn,
+                        el('button', { class: 'btn small ghost', type: 'button', text: 'Close', onclick: function () { formBox.textContent = ''; } }))));
+                refresh();
+            }
+
             function addForm() {
                 formBox.textContent = '';
                 var types = ev.ticket_types || [];

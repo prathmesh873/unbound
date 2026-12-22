@@ -179,6 +179,69 @@ export async function handleAdminManualTicket({ request, env, params, fetchFn = 
   return json({ ok: true, order_id: order.id, email: done.email, tickets: done.tickets.map((t) => ({ code: t.code, seq: t.seq, type: t.type_name })) }, 201);
 }
 
+/* ───────────────────────── Playo import: bulk tickets for buyers who paid on Playo ───────────────────────── */
+
+/** Create an UNBOUND QR ticket for each Playo buyer (paid elsewhere, so amount 0). Emails are held unless send=true. */
+export async function handleAdminPlayoImport({ request, env, fetchFn = fetch, params, now = nowSeconds() }) {
+  env = cleanEnv(env);
+  const denied = await requireAdmin(request, env);
+  if (denied) return denied;
+  const e = await ev.getEvent(env.DB, String(params.slug || ''));
+  if (!e) return bad('Event not found', 404);
+  const input = await body(request, 300000);                      // a list of up to 500 buyers
+  if (!input || !Array.isArray(input.buyers)) return bad('Invalid request');
+  if (input.buyers.length > 500) return bad('Import up to 500 buyers at a time.');
+
+  const typeId = ev.effectiveTypes(e)[0].id;
+  const send = input.send === true;
+  const seen = new Set(await ev.playoPhones(env.DB, e.slug));      // don't double-issue if re-imported
+  const out = { imported: 0, skipped: 0, failed: 0, errors: [] };
+
+  for (const raw of input.buyers) {
+    // Playo often sends only email + phone; fall back to the email's name part so the ticket has a holder.
+    let name = String(raw && raw.name != null ? raw.name : '').trim();
+    const email = String(raw && raw.email != null ? raw.email : '').trim();
+    if (name.length < 2 && email.includes('@')) name = email.split('@')[0].slice(0, 80);
+    const who = validateMember({ name, email, phone: raw && raw.phone });
+    if (!who.ok) { out.failed++; if (out.errors.length < 20) out.errors.push({ email: email || null, phone: (raw && raw.phone) || null, why: Object.values(who.errors).join('; ') }); continue; }
+    if (seen.has(who.value.phone)) { out.skipped++; continue; }
+
+    const qty = Math.max(1, Math.min(20, Number(raw && raw.quantity) || 1));
+    const basket = buildBasket(e, { items: [{ id: typeId, quantity: qty }] }, 20, now);
+    if (basket.error) { out.failed++; continue; }
+    const order = {
+      id: randomId('playo_'), event_slug: e.slug, buyer_name: who.value.name, buyer_email: who.value.email, buyer_phone: who.value.phone,
+      quantity: basket.quantity, amount: 0, member_free: false, items: JSON.stringify(basket.items),
+      source: 'playo', note: 'Imported from Playo', email_status: send ? 'pending' : 'none',
+    };
+    try {
+      await ev.insertOrder(env.DB, order, now);
+      await fulfillOrder({ env, orderId: order.id, paymentId: 'playo', now, fetchFn });  // issues QR tickets; emails only if email_status is 'pending'
+      seen.add(who.value.phone); out.imported++;
+    } catch { out.failed++; }
+  }
+  await ev.logAdmin(env.DB, 'playo.import', e.slug, `${out.imported} imported, ${out.skipped} skipped, ${out.failed} failed${send ? ', emailed' : ''}`, now);
+  return json({ ok: true, ...out });
+}
+
+/** Send the QR ticket email to every imported Playo buyer who hasn't been emailed yet. */
+export async function handleAdminPlayoSend({ request, env, fetchFn = fetch, params, now = nowSeconds(), sleep = sleepMs }) {
+  env = cleanEnv(env);
+  const denied = await requireAdmin(request, env);
+  if (denied) return denied;
+  const e = await ev.getEvent(env.DB, String(params.slug || ''));
+  if (!e) return bad('Event not found', 404);
+  const ids = await ev.playoOrdersToEmail(env.DB, e.slug);
+  let sent = 0;
+  for (let i = 0; i < ids.length; i++) {
+    if (i > 0) await sleep(120);                                  // gentle on the email API
+    const r = await resendTicketEmail({ env, orderId: ids[i], now, fetchFn });
+    if (r.email === 'sent') sent += 1;
+  }
+  await ev.logAdmin(env.DB, 'playo.send', e.slug, `${sent}/${ids.length} ticket emails sent`, now);
+  return json({ ok: sent === ids.length, sent, total: ids.length, failed: ids.length - sent });
+}
+
 /* ─────────────────────── announcement: rain, new start time, venue change ─────────────────────── */
 
 export async function handleAdminMessage({ request, env, params, fetchFn = fetch, sleep = sleepMs, now = nowSeconds() }) {
