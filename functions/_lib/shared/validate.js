@@ -20,8 +20,11 @@ export function validateMember(body) {
     errors.name = 'Enter your full name';
   }
 
-  const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
-  if (email.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+  // Strip wrapping junk a paste can leave around an address, e.g. "(a@b.com)", "<a@b.com>", "a@b.com,".
+  const email = (typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '')
+    .replace(/^[^a-z0-9!#$%&'*+/=?^_`{|}~.-]+/, '')
+    .replace(/[^a-z0-9]+$/, '');
+  if (email.length > 120 || !/^[^\s@()<>[\]{},;:"]+@[^\s@()<>[\]{},;:"]+\.[^\s@()<>[\]{},;:"]{2,}$/.test(email)) {
     errors.email = 'Enter a valid email address';
   }
 

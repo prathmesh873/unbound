@@ -22,6 +22,13 @@ test('member validation accepts good input and tidies it', () => {
   assert.deepEqual(r, { ok: true, value: { name: 'Asha Rao', email: 'asha@example.com', phone: '9876543210' } });
 });
 
+test('member validation strips wrapping junk around a pasted email', () => {
+  // Playo pastes often wrap the address in brackets; Resend rejects those.
+  assert.equal(validateMember({ name: 'Runner One', email: '(runner1@example.com', phone: '9876543210' }).value.email, 'runner1@example.com');
+  assert.equal(validateMember({ name: 'Runner Two', email: '<runner2@example.com>', phone: '9876543210' }).value.email, 'runner2@example.com');
+  assert.equal(validateMember({ name: 'Runner Three', email: 'runner3@example.com,', phone: '9876543210' }).value.email, 'runner3@example.com');
+});
+
 test('member validation reports every bad field', () => {
   const r = validateMember({ name: 'A', email: 'nope', phone: '123' });
   assert.equal(r.ok, false);

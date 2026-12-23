@@ -735,8 +735,9 @@
                     for (var i = 0; i < cand.length; i++) { var d = cand[i].replace(/\D/g, ''); if (d.length === 12 && d.indexOf('91') === 0) d = d.slice(2); if (d.length === 11 && d.charAt(0) === '0') d = d.slice(1); if (/^[6-9]\d{9}$/.test(d)) { ph = d; break; } }
                     if (!em && !ph) { skipped++; return; }
                     var name = line; if (em) name = name.replace(em[0], ''); cand.forEach(function (c) { name = name.replace(c, ''); });
-                    name = name.replace(/[,;|\t]+/g, ' ').replace(/\s+/g, ' ').trim();
-                    rows.push({ name: name, email: em ? em[0] : '', phone: ph || '' });
+                    name = name.replace(/[,;|\t]+/g, ' ').replace(/\s+/g, ' ').replace(/^[\s\-\u2013]+|[\s\-\u2013]+$/g, '').trim();
+                    var email = em ? em[0].replace(/^[^A-Za-z0-9!#$%&'*+/=?^_`{|}~.-]+/, '').replace(/[^A-Za-z0-9]+$/, '') : '';
+                    rows.push({ name: name, email: email, phone: ph || '' });
                 });
                 return { rows: rows, skipped: skipped };
             }
