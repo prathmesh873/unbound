@@ -70,7 +70,7 @@ export async function handleAdminAttendees({ request, env, params }) {
   const rows = await ev.attendees(env.DB, slug);
   const url = new URL(request.url);
   if (url.searchParams.get('format') === 'csv') {
-    const cols = ['code', 'holder_name', 'type_name', 'status', 'checked_in_at', 'buyer_name', 'buyer_phone', 'buyer_email', 'member_free', 'coupon_code', 'amount', 'email_status'];
+    const cols = ['code', 'holder_name', 'type_name', 'status', 'tag', 'checked_in_at', 'buyer_name', 'buyer_phone', 'buyer_email', 'member_free', 'coupon_code', 'amount', 'email_status'];
     const lines = [cols.join(',')].concat(rows.map((r) => cols.map((c) => csvCell(c === 'checked_in_at' && r[c] ? new Date(r[c] * 1000).toISOString() : r[c])).join(',')));
     return new Response(lines.join('\n'), { headers: { 'content-type': 'text/csv; charset=utf-8', ...SECURITY_HEADERS } });
   }

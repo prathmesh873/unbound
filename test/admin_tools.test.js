@@ -330,6 +330,27 @@ test('manual ticket: cash payment is counted as revenue, the ticket is issued an
   assert.equal((await log(env))[0].action, 'ticket.manual');
 });
 
+test('tag: manual add stores the tag, and an order can be re-tagged later', async () => {
+  const { env, net } = await setup();
+  const out = await manual(env, net, person({ tag: 'influencer', send_email: false }));
+  assert.equal(out.http, 201);
+  assert.equal(row(env, 'SELECT tag FROM orders').tag, 'influencer');
+
+  const upd = await ah.handleAdminOrderUpdate({ request: jsonRequest('https://x/u', { tag: 'general' }, TOKEN), env, params: { id: out.order_id }, now: NOW });
+  assert.equal(upd.status, 200);
+  assert.equal((await upd.json()).tag, 'general');
+  assert.equal(row(env, 'SELECT tag FROM orders').tag, 'general');
+  assert.equal((await log(env))[0].action, 'order.tag');
+});
+
+test('tag: defaults to general and a bogus value falls back to general', async () => {
+  const { env, net } = await setup();
+  await manual(env, net, person());                                  // no tag
+  assert.equal(row(env, 'SELECT tag FROM orders').tag, 'general');
+  const out = await manual(env, net, person({ tag: 'VIP', phone: '9000000003', email: 'x@example.com' }));
+  assert.equal(row(env, 'SELECT tag FROM orders WHERE id = ?', out.order_id).tag, 'general');
+});
+
 test('manual ticket: complimentary is free, and sending the email is optional', async () => {
   const { env, net } = await setup();
   const out = await manual(env, net, person({ send_email: false }));

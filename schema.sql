@@ -86,6 +86,7 @@ CREATE TABLE IF NOT EXISTS orders (
   coupon_code   TEXT,                              -- discount coupon used, if any (uppercase)
   coupon_discount INTEGER NOT NULL DEFAULT 0,      -- paise taken off by the coupon
   source        TEXT NOT NULL DEFAULT 'online',    -- online | manual (added by an admin: cash, comp, volunteer)
+  tag           TEXT NOT NULL DEFAULT 'general',   -- general | influencer (admin label for sorting attendees)
   note          TEXT,                              -- admin note for manual orders
   status        TEXT NOT NULL DEFAULT 'created',   -- created | paid
   payment_id    TEXT,

@@ -61,6 +61,7 @@ textarea.input { min-height: 120px; resize: vertical; }
 .badge.draft, .badge.pending, .badge.skipped { background: rgba(255,176,32,.18); color: var(--amber); }
 .badge.closed, .badge.used, .badge.failed, .badge.void { background: rgba(255,92,92,.18); color: #ff8a8a; }
 .badge.member { background: var(--neon-dim); color: var(--neon); }
+.badge.influencer { background: rgba(167,139,250,.2); color: #c4b5fd; }
 .ticket { text-align: center; padding: 1.2rem; border: 1px solid var(--line); border-radius: 16px; margin-top: .8rem; background: var(--black); }
 .ticket img.qr { width: 220px; height: 220px; margin: .6rem auto; background: #fff; border-radius: 10px; }
 .ticket .code { font-family: ui-monospace, Menlo, monospace; color: var(--neon); letter-spacing: 1px; font-size: .95rem; }

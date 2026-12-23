@@ -97,8 +97,16 @@ export async function handleAdminOrderUpdate({ request, env, params, now = nowSe
   const check = validateMember({ name: input.buyer_name ?? order.buyer_name, email: input.buyer_email ?? order.buyer_email, phone: input.buyer_phone ?? order.buyer_phone });
   if (!check.ok) return bad('Please check the details', 400, { fields: check.errors });
   await ev.updateOrderBuyer(env.DB, order.id, { name: check.value.name, email: check.value.email, phone: check.value.phone }, now);
-  await ev.logAdmin(env.DB, 'order.update', order.id, `${order.buyer_phone} -> ${check.value.phone}, ${order.buyer_email} -> ${check.value.email}`, now);
-  return json({ ok: true, buyer_name: check.value.name, buyer_email: check.value.email, buyer_phone: check.value.phone });
+  let tag = order.tag;
+  if (input.tag !== undefined) {
+    tag = input.tag === 'influencer' ? 'influencer' : 'general';
+    await ev.setOrderTag(env.DB, order.id, tag, now);
+    await ev.logAdmin(env.DB, 'order.tag', order.id, `${order.buyer_name} -> ${tag}`, now);
+  }
+  if (input.buyer_name !== undefined || input.buyer_email !== undefined || input.buyer_phone !== undefined) {
+    await ev.logAdmin(env.DB, 'order.update', order.id, `${order.buyer_phone} -> ${check.value.phone}, ${order.buyer_email} -> ${check.value.email}`, now);
+  }
+  return json({ ok: true, buyer_name: check.value.name, buyer_email: check.value.email, buyer_phone: check.value.phone, tag });
 }
 
 /** "The customer says they paid but never got a ticket": ask Razorpay, and issue the ticket if it is true. */
@@ -179,6 +187,7 @@ export async function handleAdminManualTicket({ request, env, params, fetchFn = 
     id: randomId('manual_'), event_slug: e.slug, buyer_name: who.value.name, buyer_email: who.value.email, buyer_phone: who.value.phone,
     quantity: basket.quantity, amount: payment === 'cash' ? gross : 0, member_free: false, items: JSON.stringify(basket.items),
     source: 'manual', note: note || (payment === 'comp' ? 'Complimentary' : 'Paid offline'), email_status: sendEmail ? 'pending' : 'none',
+    tag: input.tag === 'influencer' ? 'influencer' : 'general',
   };
   await ev.insertOrder(env.DB, order, now);
   const done = await fulfillOrder({ env, orderId: order.id, paymentId: payment === 'cash' ? 'manual-cash' : 'manual-comp', now, fetchFn });
@@ -201,6 +210,7 @@ export async function handleAdminPlayoImport({ request, env, fetchFn = fetch, pa
 
   const typeId = ev.effectiveTypes(e)[0].id;
   const send = input.send === true;
+  const tag = input.tag === 'influencer' ? 'influencer' : 'general';
   const seen = new Set(await ev.playoPhones(env.DB, e.slug));      // don't double-issue if re-imported
   const out = { imported: 0, skipped: 0, failed: 0, errors: [] };
 
@@ -219,7 +229,7 @@ export async function handleAdminPlayoImport({ request, env, fetchFn = fetch, pa
     const order = {
       id: randomId('playo_'), event_slug: e.slug, buyer_name: who.value.name, buyer_email: who.value.email, buyer_phone: who.value.phone,
       quantity: basket.quantity, amount: 0, member_free: false, items: JSON.stringify(basket.items),
-      source: 'playo', note: 'Imported from Playo', email_status: send ? 'pending' : 'none',
+      source: 'playo', note: 'Imported from Playo', email_status: send ? 'pending' : 'none', tag,
     };
     try {
       await ev.insertOrder(env.DB, order, now);

@@ -550,7 +550,7 @@
                 return st.rows.filter(function (a) {
                     if (st.status !== 'all' && a.status !== st.status) return false;
                     if (!st.q) return true;
-                    return [a.holder_name, a.buyer_name, a.buyer_phone, a.buyer_email, a.code].join(' ').toLowerCase().indexOf(st.q) !== -1;
+                    return [a.holder_name, a.buyer_name, a.buyer_phone, a.buyer_email, a.code, a.tag].join(' ').toLowerCase().indexOf(st.q) !== -1;
                 });
             }
             function pickedRows() { return st.rows.filter(function (a) { return st.picked[a.code]; }); }
@@ -582,6 +582,7 @@
                     box.checked = !!st.picked[a.code];
                     box.addEventListener('change', function () { if (box.checked) st.picked[a.code] = true; else delete st.picked[a.code]; renderBulk(); });
                     var tags = [badge(a.status === 'used' ? 'checked in' : (a.status === 'void' ? 'cancelled' : 'valid'), a.status === 'used' ? 'used' : a.status)];
+                    if (a.tag === 'influencer') tags.push(badge('influencer', 'influencer'));
                     if (a.member_free && a.seq === 1) tags.push(badge('member', 'member'));
                     if (a.source === 'manual') tags.push(badge('added by hand', 'draft'));
                     return el('tr', null,
@@ -609,6 +610,15 @@
                 if (a.status === 'valid') { btn('Cancel', function () { cancelOne(a); }, 'danger'); }
                 btn('Resend', function () { resendOrders([a.order_id]); });
                 btn('Edit name/number', function () { editDetails(a); });
+                btn(a.tag === 'influencer' ? 'Mark general' : 'Mark influencer', function () {
+                    var next = a.tag === 'influencer' ? 'general' : 'influencer';
+                    say('Saving…');
+                    post('/api/admin/orders/' + enc(a.order_id) + '/update', { tag: next }).then(function (r) {
+                        if (expired(r)) return;
+                        if (!r.ok) { say(r.data.error || 'Not saved.', 'error'); return; }
+                        say('Tagged ' + next + '.', 'ok'); load();
+                    });
+                });
                 btn('Delete', function () { deleteOne(a); }, 'danger');
                 return b;
             }
@@ -722,6 +732,11 @@
                 formBox.textContent = '';
                 var msg = el('div', { class: 'msg', role: 'alert' });
 
+                /* shared: tag applied to whoever you add here */
+                var tagSel = el('select', { class: 'input', style: 'max-width:220px', 'aria-label': 'Tag' },
+                    el('option', { value: 'general', text: 'Tag: General' }),
+                    el('option', { value: 'influencer', text: 'Tag: Influencer' }));
+
                 /* shared: email the held tickets */
                 var sendBtn = el('button', { class: 'btn small ghost', type: 'button', text: 'Send all Playo tickets' });
                 sendBtn.onclick = function () {
@@ -750,7 +765,7 @@
                     var b = { name: sName.value.trim(), email: sEmail.value.trim(), phone: sPhone.value.trim() };
                     if (!b.email && !b.phone) { msg.textContent = 'Enter an email or a mobile number.'; msg.className = 'msg show error'; return; }
                     addBtn.disabled = true; addBtn.textContent = 'Adding\u2026'; msg.className = 'msg';
-                    post('/api/admin/events/' + enc(ev.slug) + '/playo-import', { buyers: [b], send: false }).then(function (r) {
+                    post('/api/admin/events/' + enc(ev.slug) + '/playo-import', { buyers: [b], send: false, tag: tagSel.value }).then(function (r) {
                         addBtn.disabled = false; addBtn.textContent = 'Add buyer';
                         if (expired(r)) return;
                         if (!r.ok) { msg.textContent = r.data.error || 'Could not add.'; msg.className = 'msg show error'; return; }
@@ -773,7 +788,7 @@
                 importBtn.onclick = function () {
                     if (!parsed.rows.length) return;
                     importBtn.disabled = true; importBtn.textContent = 'Importing\u2026'; msg.className = 'msg';
-                    post('/api/admin/events/' + enc(ev.slug) + '/playo-import', { buyers: parsed.rows, send: false }).then(function (r) {
+                    post('/api/admin/events/' + enc(ev.slug) + '/playo-import', { buyers: parsed.rows, send: false, tag: tagSel.value }).then(function (r) {
                         importBtn.disabled = false; importBtn.textContent = 'Import (hold emails)';
                         if (expired(r)) return;
                         if (!r.ok) { msg.textContent = r.data.error || 'Import failed.'; msg.className = 'msg show error'; return; }
@@ -803,7 +818,7 @@
                         el('h3', { text: 'Import Playo buyers', style: 'margin:0' }),
                         el('button', { class: 'btn small ghost', type: 'button', text: 'Close', onclick: function () { formBox.textContent = ''; } })),
                     el('p', { class: 'muted small', style: 'margin-bottom:.6rem', text: 'Each buyer gets an UNBOUND QR ticket and is counted with your sales. Emails are held until you click \u201cSend all\u201d, so nothing goes out until the whole list is in.' }),
-                    el('div', { style: 'display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.6rem' }, tabSingle, tabBulk),
+                    el('div', { style: 'display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin-bottom:.6rem' }, tabSingle, tabBulk, el('span', { style: 'flex:1' }), tagSel),
                     holder, msg));
                 setMode('single');
             }
@@ -818,6 +833,7 @@
                     type: el('select', { class: 'input', 'aria-label': 'Ticket type' }, types.map(function (t) { return el('option', { value: t.id, text: t.name + ' (' + (t.price ? money(t.price) : 'Free') + ')' }); })),
                     qty: el('input', { class: 'input', type: 'number', min: '1', max: '20', value: '1', inputmode: 'numeric', 'aria-label': 'How many' }),
                     pay: el('select', { class: 'input', 'aria-label': 'Payment' }, el('option', { value: 'comp', text: 'Complimentary (free: volunteer, sponsor, guest)' }), el('option', { value: 'cash', text: 'Paid in cash / UPI directly to you' })),
+                    tag: el('select', { class: 'input', 'aria-label': 'Tag' }, el('option', { value: 'general', text: 'General' }), el('option', { value: 'influencer', text: 'Influencer' })),
                     note: el('input', { class: 'input', type: 'text', maxlength: '200', placeholder: 'Optional note, e.g. Volunteer, paid cash at gate', 'aria-label': 'Note' }),
                     send: el('input', { type: 'checkbox' })
                 };
@@ -828,7 +844,7 @@
                     e.preventDefault();
                     msg.className = 'msg';
                     post('/api/admin/events/' + enc(ev.slug) + '/tickets', { name: f.name.value, phone: f.phone.value, email: f.email.value,
-                        items: [{ id: f.type.value, quantity: Number(f.qty.value) || 0 }], payment: f.pay.value, note: f.note.value, send_email: f.send.checked }).then(function (r) {
+                        items: [{ id: f.type.value, quantity: Number(f.qty.value) || 0 }], payment: f.pay.value, tag: f.tag.value, note: f.note.value, send_email: f.send.checked }).then(function (r) {
                         if (expired(r)) return;
                         if (!r.ok) { var fe = r.data.fields ? Object.keys(r.data.fields).map(function (k) { return r.data.fields[k]; }).join('. ') : ''; msg.textContent = (r.data.error || 'Failed') + (fe ? ' ' + fe : ''); msg.className = 'msg show error'; return; }
                         formBox.textContent = ''; say('Ticket added for ' + f.name.value + '.' + (r.data.email === 'sent' ? ' Email sent.' : (r.data.email === 'none' ? '' : ' Email: ' + r.data.email + '.')), 'ok'); load();
@@ -838,7 +854,7 @@
                     el('div', { class: 'grid2' }, field('Name', f.name), field('Mobile number', f.phone)),
                     field('Email', f.email),
                     el('div', { class: 'grid2' }, field('Ticket type', f.type), field('How many', f.qty)),
-                    field('Payment', f.pay), field('Note', f.note),
+                    el('div', { class: 'grid2' }, field('Payment', f.pay), field('Tag', f.tag)), field('Note', f.note),
                     el('label', { style: 'display:flex;gap:.5rem;align-items:center;margin-bottom:.8rem' }, f.send, 'Email the ticket to them'),
                     msg,
                     el('div', { style: 'display:flex;gap:.5rem' }, el('button', { class: 'btn', type: 'submit', text: 'Add ticket' }), el('button', { class: 'btn ghost', type: 'button', text: 'Cancel', onclick: function () { formBox.textContent = ''; } }))));

@@ -71,11 +71,11 @@ export async function memberFreeTaken(DB, slug, phone, now) {
 export function insertOrder(DB, o, now) {
   return DB.prepare(
     `INSERT INTO orders (id, event_slug, buyer_name, buyer_email, buyer_phone, quantity, amount, member_free,
-                         items, source, note, email_status, claim_token, coupon_code, coupon_discount, status, created_at, updated_at)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?10, ?11, ?12, ?13, ?14, ?15, ?16, 'created', ?9, ?9)`,
+                         items, source, note, email_status, claim_token, coupon_code, coupon_discount, tag, status, created_at, updated_at)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, 'created', ?9, ?9)`,
   ).bind(o.id, o.event_slug, o.buyer_name, o.buyer_email, o.buyer_phone, o.quantity, o.amount, o.member_free ? 1 : 0, now,
     o.items || '[]', o.source || 'online', o.note ?? null, o.email_status || 'pending', o.claim_token ?? null,
-    o.coupon_code ?? null, o.coupon_discount || 0).run();
+    o.coupon_code ?? null, o.coupon_discount || 0, o.tag === 'influencer' ? 'influencer' : 'general').run();
 }
 
 /* ───────────── discount coupons ───────────── */
@@ -206,7 +206,7 @@ export async function attendees(DB, slug) {
   const { results } = await DB.prepare(
     `SELECT t.code, t.seq, t.holder_name, t.type_name, t.status, t.checked_in_at, t.void_reason,
             o.id AS order_id, o.buyer_name, o.buyer_email, o.buyer_phone, o.member_free, o.amount,
-            o.quantity, o.email_status, o.paid_at, o.source, o.note, o.coupon_code, o.coupon_discount
+            o.quantity, o.email_status, o.paid_at, o.source, o.note, o.coupon_code, o.coupon_discount, o.tag
      FROM tickets t JOIN orders o ON o.id = t.order_id
      WHERE t.event_slug = ?1 ORDER BY o.paid_at ASC, t.seq ASC`,
   ).bind(slug).all();
@@ -261,6 +261,9 @@ export async function deleteTicket(DB, code) {
 }
 export function updateOrderBuyer(DB, id, { name, email, phone }, now) {
   return DB.prepare('UPDATE orders SET buyer_name = ?2, buyer_email = ?3, buyer_phone = ?4, updated_at = ?5 WHERE id = ?1').bind(id, name, email, phone, now).run();
+}
+export function setOrderTag(DB, id, tag, now) {
+  return DB.prepare('UPDATE orders SET tag = ?2, updated_at = ?3 WHERE id = ?1').bind(id, tag === 'influencer' ? 'influencer' : 'general', now).run();
 }
 
 /** Orders that were started but never confirmed paid: possible "paid but no ticket" cases. */
