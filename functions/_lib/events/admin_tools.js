@@ -138,6 +138,20 @@ export async function handleAdminStuckOrders({ request, env, now = nowSeconds() 
   return json({ orders: await ev.stuckOrders(env.DB, now) });
 }
 
+/** Remove an abandoned "payment to check" order — never a paid one. */
+export async function handleAdminDeleteOrder({ request, env, params, now = nowSeconds() }) {
+  env = cleanEnv(env);
+  const denied = await requireAdmin(request, env);
+  if (denied) return denied;
+  const order = await ev.getOrder(env.DB, String(params.id || ''));
+  if (!order) return bad('Order not found', 404);
+  if (order.status === 'paid') return bad('This order is paid and has a ticket — manage it from the attendee list instead.', 409);
+  const res = await ev.deleteCreatedOrder(env.DB, order.id);
+  if (!res.deleted) return bad(res.reason === 'has_tickets' ? 'This order already has a ticket, so it was not removed.' : 'There is nothing to remove.', 409);
+  await ev.logAdmin(env.DB, 'order.delete', order.id, `${order.buyer_name || '?'} (${order.buyer_phone || '?'}) unconfirmed attempt removed`, now);
+  return json({ ok: true, deleted: true });
+}
+
 /* ─────────────────────────────── many orders: resend emails ─────────────────────────────── */
 
 export async function handleAdminBulkResend({ request, env, fetchFn = fetch, sleep = sleepMs, now = nowSeconds() }) {

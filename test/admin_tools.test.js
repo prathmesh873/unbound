@@ -446,6 +446,30 @@ test('stuck orders: lists unpaid checkouts older than 10 minutes, not fresh, fre
   assert.equal(noAuth.status, 401);
 });
 
+const removeOrder = async (env, id, token = TOKEN) => {
+  const res = await ah.handleAdminDeleteOrder({ request: new Request('https://x/del', { method: 'POST', headers: headers(token), body: '{}' }), env, params: { id }, now: NOW });
+  return { http: res.status, ...(await res.json()) };
+};
+
+test('remove stuck order: an abandoned attempt is deleted, a paid order is never touched', async () => {
+  const { env, net } = await setup();
+  const abandoned = await checkout(env, net, { phone: '9876543210' });                           // started, never paid
+  const paid = await bought(env, net, { phone: '9123456780', email: 'p@example.com' });           // real sale
+
+  const out = await removeOrder(env, abandoned.order_id);
+  assert.equal(out.deleted, true);
+  assert.equal(rows(env, 'SELECT * FROM orders WHERE id = ?', abandoned.order_id).length, 0);
+  assert.equal((await log(env))[0].action, 'order.delete');
+
+  const guarded = await removeOrder(env, paid.orderId);                                           // paid order refused
+  assert.equal(guarded.http, 409);
+  assert.equal(rows(env, 'SELECT * FROM orders WHERE id = ?', paid.orderId).length, 1);
+  assert.equal(rows(env, 'SELECT * FROM tickets').length, 1);                                     // its ticket survives
+
+  assert.equal((await removeOrder(env, 'order_GHOST')).http, 404);                                // unknown order
+  assert.equal((await removeOrder(env, abandoned.order_id, {})).http, 401);                        // no token
+});
+
 /* ─────────────────────────────── message everyone (rain, venue change) ─────────────────────────────── */
 
 const message = async (env, net, body, { token = TOKEN, slug = 'run-rave' } = {}) => {

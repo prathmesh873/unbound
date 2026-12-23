@@ -379,7 +379,10 @@
                         el('tbody', null, r.data.orders.map(function (o) {
                             return el('tr', null, el('td', { text: fmtDay(o.created_at) }), el('td', { text: o.title }), el('td', { text: o.buyer_name }), el('td', { text: o.buyer_phone }),
                                 el('td', { text: money(o.amount) }),
-                                el('td', null, el('button', { class: 'btn small ghost', type: 'button', text: 'Check payment', onclick: function () { checkPayment(o.id, note); } })));
+                                el('td', null,
+                                    el('button', { class: 'btn small ghost', type: 'button', text: 'Check payment', onclick: function () { checkPayment(o.id, note); } }),
+                                    ' ',
+                                    el('button', { class: 'btn small danger', type: 'button', text: 'Remove', onclick: function () { removeStuck(o, note); } })));
                         }))))));
             });
         }
@@ -390,6 +393,15 @@
                 if (!r.ok) { note.className = 'msg show error'; note.textContent = (r.data.error || 'Failed') + (r.data.detail ? ' (' + r.data.detail + ')' : ''); return; }
                 if (r.data.paid) { pendingFlash = { kind: 'ok', text: r.data.already ? 'That order was already confirmed.' : 'Payment confirmed with Razorpay. ' + r.data.tickets + ' ticket(s) issued' + (r.data.email === 'sent' ? ' and emailed.' : '. Email: ' + r.data.email + '.') }; start(); }
                 else { note.className = 'msg show error'; note.textContent = 'Razorpay has no successful payment for this order (' + (r.data.payments.length ? r.data.payments.join(', ') : 'no attempts') + '). Nothing was issued.'; }
+            });
+        }
+        function removeStuck(o, note) {
+            if (!confirm('Remove this unconfirmed payment attempt for ' + (o.buyer_name || 'this person') + '?\n\nUse this only for abandoned attempts. If they really paid, click "Check payment" instead. This cannot be undone.')) return;
+            note.className = 'msg show info'; note.textContent = 'Removing…';
+            post('/api/admin/orders/' + enc(o.id) + '/delete').then(function (r) {
+                if (expired(r)) return;
+                if (!r.ok) { note.className = 'msg show error'; note.textContent = r.data.error || 'Could not remove it.'; return; }
+                pendingFlash = { kind: 'ok', text: 'Removed the unconfirmed attempt.' }; start();
             });
         }
 

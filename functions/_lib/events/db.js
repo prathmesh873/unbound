@@ -259,6 +259,17 @@ export async function deleteTicket(DB, code) {
   }
   return { deleted: true, order_id: row.order_id, orderDeleted };
 }
+/** Remove an unconfirmed "payment to check" order. Refuses paid orders and any order with a live ticket. */
+export async function deleteCreatedOrder(DB, id) {
+  const order = await DB.prepare('SELECT id, status FROM orders WHERE id = ?1').bind(id).first();
+  if (!order) return { deleted: false, reason: 'not_found' };
+  if (order.status === 'paid') return { deleted: false, reason: 'paid' };
+  const live = await DB.prepare(`SELECT COUNT(*) AS n FROM tickets WHERE order_id = ?1 AND status != 'void'`).bind(id).first();
+  if (live && Number(live.n) > 0) return { deleted: false, reason: 'has_tickets' };
+  await DB.prepare('DELETE FROM tickets WHERE order_id = ?1').bind(id).run();   // clear any void stubs
+  await DB.prepare('DELETE FROM orders WHERE id = ?1').bind(id).run();
+  return { deleted: true };
+}
 export function updateOrderBuyer(DB, id, { name, email, phone }, now) {
   return DB.prepare('UPDATE orders SET buyer_name = ?2, buyer_email = ?3, buyer_phone = ?4, updated_at = ?5 WHERE id = ?1').bind(id, name, email, phone, now).run();
 }
