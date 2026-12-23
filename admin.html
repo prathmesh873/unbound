@@ -608,7 +608,7 @@
                 if (a.status === 'void') { btn('Restore', function () { ticketAct(a, 'restore', {}, 'Ticket restored.'); }); }
                 if (a.status === 'valid') { btn('Cancel', function () { cancelOne(a); }, 'danger'); }
                 btn('Resend', function () { resendOrders([a.order_id]); });
-                btn('Rename', function () { var n = prompt('Name on this ticket:', a.holder_name); if (n && n.trim() !== a.holder_name) ticketAct(a, 'rename', { holder_name: n }, 'Name changed.'); });
+                btn('Edit name/number', function () { editDetails(a); });
                 btn('Delete', function () { deleteOne(a); }, 'danger');
                 return b;
             }
@@ -654,6 +654,28 @@
                 targets.reduce(function (chain, a) {
                     return chain.then(function () { return post('/api/admin/tickets/' + enc(a.code) + '/delete', {}).then(function (r) { if (r.ok) done++; else failed++; }); });
                 }, Promise.resolve()).then(function () { st.picked = {}; say(done + ' deleted' + (failed ? ', ' + failed + ' failed' : '') + '.', failed ? 'error' : 'ok'); load(); });
+            }
+
+            function editDetails(a) {
+                var name = prompt('Name on this ticket:', a.holder_name);
+                if (name === null) return;
+                name = name.trim().replace(/\s+/g, ' ');
+                var phone = prompt('Phone number for this booking (changes it for the whole order):', a.buyer_phone);
+                if (phone === null) return;
+                phone = phone.trim();
+                var nameChanged = name && name !== a.holder_name;
+                var phoneChanged = phone && phone !== a.buyer_phone;
+                if (!nameChanged && !phoneChanged) { say('Nothing changed.', 'info'); return; }
+                say('Saving…');
+                var jobs = [];
+                if (nameChanged) jobs.push(post('/api/admin/tickets/' + enc(a.code) + '/rename', { holder_name: name }));
+                if (phoneChanged) jobs.push(post('/api/admin/orders/' + enc(a.order_id) + '/update', { buyer_phone: phone }));
+                Promise.all(jobs).then(function (rs) {
+                    if (rs.some(function (r) { return expired(r); })) return;
+                    var fail = rs.filter(function (r) { return !r.ok; })[0];
+                    if (fail) { var d = fail.data || {}; say((d.fields && (d.fields.phone || d.fields.holder_name || d.fields.name)) || d.error || 'Not saved.', 'error'); load(); return; }
+                    say('Saved.', 'ok'); load();
+                });
             }
 
             function fixEmail(a) {

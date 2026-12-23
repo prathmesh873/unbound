@@ -259,8 +259,8 @@ export async function deleteTicket(DB, code) {
   }
   return { deleted: true, order_id: row.order_id, orderDeleted };
 }
-export function updateOrderBuyer(DB, id, { name, email }, now) {
-  return DB.prepare('UPDATE orders SET buyer_name = ?2, buyer_email = ?3, updated_at = ?4 WHERE id = ?1').bind(id, name, email, now).run();
+export function updateOrderBuyer(DB, id, { name, email, phone }, now) {
+  return DB.prepare('UPDATE orders SET buyer_name = ?2, buyer_email = ?3, buyer_phone = ?4, updated_at = ?5 WHERE id = ?1').bind(id, name, email, phone, now).run();
 }
 
 /** Orders that were started but never confirmed paid: possible "paid but no ticket" cases. */

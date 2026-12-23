@@ -94,11 +94,11 @@ export async function handleAdminOrderUpdate({ request, env, params, now = nowSe
   if (!order) return bad('Order not found', 404);
   const input = (await body(request)) || {};
 
-  const check = validateMember({ name: input.buyer_name ?? order.buyer_name, email: input.buyer_email ?? order.buyer_email, phone: order.buyer_phone });
+  const check = validateMember({ name: input.buyer_name ?? order.buyer_name, email: input.buyer_email ?? order.buyer_email, phone: input.buyer_phone ?? order.buyer_phone });
   if (!check.ok) return bad('Please check the details', 400, { fields: check.errors });
-  await ev.updateOrderBuyer(env.DB, order.id, { name: check.value.name, email: check.value.email }, now);
-  await ev.logAdmin(env.DB, 'order.update', order.id, `${order.buyer_email} -> ${check.value.email}`, now);
-  return json({ ok: true, buyer_name: check.value.name, buyer_email: check.value.email });
+  await ev.updateOrderBuyer(env.DB, order.id, { name: check.value.name, email: check.value.email, phone: check.value.phone }, now);
+  await ev.logAdmin(env.DB, 'order.update', order.id, `${order.buyer_phone} -> ${check.value.phone}, ${order.buyer_email} -> ${check.value.email}`, now);
+  return json({ ok: true, buyer_name: check.value.name, buyer_email: check.value.email, buyer_phone: check.value.phone });
 }
 
 /** "The customer says they paid but never got a ticket": ask Razorpay, and issue the ticket if it is true. */

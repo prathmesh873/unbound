@@ -216,6 +216,17 @@ test('typo in the email: fix it, then resend, and the ticket goes to the correct
   assert.deepEqual(net.calls.emails.at(-1).to, ['asha@example.com']);
 });
 
+test('edit details: the buyer phone can be corrected, and a bad phone is refused', async () => {
+  const { env, net } = await setup();
+  const { orderId } = await bought(env, net, { phone: '9000000000' });
+  const call = (body) => ah.handleAdminOrderUpdate({ request: jsonRequest('https://x/u', body, TOKEN), env, params: { id: orderId }, now: NOW });
+  const upd = await call({ buyer_phone: '9123456789' });
+  assert.equal(upd.status, 200);
+  assert.equal(row(env, 'SELECT buyer_phone FROM orders').buyer_phone, '9123456789');
+  assert.equal((await call({ buyer_phone: '123' })).status, 400);                   // bad phone refused
+  assert.equal(row(env, 'SELECT buyer_phone FROM orders').buyer_phone, '9123456789'); // unchanged
+});
+
 test('email fix: invalid addresses and unknown orders are refused', async () => {
   const { env, net } = await setup();
   const { orderId } = await bought(env, net);
