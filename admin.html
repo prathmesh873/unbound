@@ -720,12 +720,54 @@
             }
             function playoForm() {
                 formBox.textContent = '';
+                var msg = el('div', { class: 'msg', role: 'alert' });
+
+                /* shared: email the held tickets */
+                var sendBtn = el('button', { class: 'btn small ghost', type: 'button', text: 'Send all Playo tickets' });
+                sendBtn.onclick = function () {
+                    if (!window.confirm('Email the UNBOUND QR ticket to every imported Playo buyer who hasn\u2019t got one yet?')) return;
+                    sendBtn.disabled = true; sendBtn.textContent = 'Sending\u2026'; msg.className = 'msg';
+                    post('/api/admin/events/' + enc(ev.slug) + '/playo-send', {}).then(function (r) {
+                        sendBtn.disabled = false; sendBtn.textContent = 'Send all Playo tickets';
+                        if (expired(r)) return;
+                        if (r.data.total === undefined) { msg.textContent = r.data.error || 'Send failed.'; msg.className = 'msg show error'; return; }
+                        msg.textContent = r.data.sent + ' of ' + r.data.total + ' ticket emails sent' + (r.data.failed ? ', ' + r.data.failed + ' failed \u2014 hit send again to retry.' : '.'); msg.className = 'msg show ' + (r.data.failed ? 'error' : 'ok');
+                        load();
+                    });
+                };
+
+                /* mode 1: one buyer at a time (name / email / number boxes) */
+                var sName = el('input', { class: 'input', type: 'text', maxlength: '80', placeholder: 'Name (optional)', 'aria-label': 'Name' });
+                var sEmail = el('input', { class: 'input', type: 'email', maxlength: '120', placeholder: 'Email', 'aria-label': 'Email' });
+                var sPhone = el('input', { class: 'input', type: 'tel', inputmode: 'numeric', maxlength: '14', placeholder: 'Mobile number', 'aria-label': 'Mobile number' });
+                var addBtn = el('button', { class: 'btn small', type: 'submit', text: 'Add buyer' });
+                var singleForm = el('form', { style: 'display:grid;gap:.5rem', novalidate: 'novalidate', onsubmit: function (e) { e.preventDefault(); submitSingle(); } },
+                    el('label', { class: 'muted small' }, 'Name', sName),
+                    el('label', { class: 'muted small' }, 'Email', sEmail),
+                    el('label', { class: 'muted small' }, 'Mobile number', sPhone),
+                    el('div', { style: 'display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.2rem' }, addBtn, sendBtn));
+                function submitSingle() {
+                    var b = { name: sName.value.trim(), email: sEmail.value.trim(), phone: sPhone.value.trim() };
+                    if (!b.email && !b.phone) { msg.textContent = 'Enter an email or a mobile number.'; msg.className = 'msg show error'; return; }
+                    addBtn.disabled = true; addBtn.textContent = 'Adding\u2026'; msg.className = 'msg';
+                    post('/api/admin/events/' + enc(ev.slug) + '/playo-import', { buyers: [b], send: false }).then(function (r) {
+                        addBtn.disabled = false; addBtn.textContent = 'Add buyer';
+                        if (expired(r)) return;
+                        if (!r.ok) { msg.textContent = r.data.error || 'Could not add.'; msg.className = 'msg show error'; return; }
+                        if (r.data.imported) {
+                            msg.textContent = 'Added ' + (b.name || b.email || b.phone) + '. Email held \u2014 use \u201cSend all\u201d when the whole list is in.'; msg.className = 'msg show ok';
+                            sName.value = sEmail.value = sPhone.value = ''; sName.focus();
+                        } else if (r.data.skipped) { msg.textContent = 'Already added (same number).'; msg.className = 'msg show info'; }
+                        else { msg.textContent = 'Could not add \u2014 check the email and number.'; msg.className = 'msg show error'; }
+                        load();
+                    });
+                }
+
+                /* mode 2: paste a whole list */
                 var parsed = { rows: [], skipped: 0 };
                 var ta = el('textarea', { class: 'input', style: 'min-height:140px;font-family:ui-monospace,monospace', placeholder: 'Paste the list Playo sends \u2014 one buyer per line (name, email and/or phone, any order).' });
                 var preview = el('div', { class: 'muted small', style: 'margin:.4rem 0' });
-                var msg = el('div', { class: 'msg', role: 'alert' });
                 var importBtn = el('button', { class: 'btn small', type: 'button', text: 'Import (hold emails)' });
-                var sendBtn = el('button', { class: 'btn small ghost', type: 'button', text: 'Send all Playo tickets' });
                 function refresh() { parsed = parsePlayo(ta.value); preview.textContent = parsed.rows.length + ' buyer' + (parsed.rows.length === 1 ? '' : 's') + ' found' + (parsed.skipped ? ' \u00b7 ' + parsed.skipped + ' line(s) skipped (no email or phone)' : ''); importBtn.disabled = !parsed.rows.length; }
                 ta.addEventListener('input', refresh);
                 importBtn.onclick = function () {
@@ -739,24 +781,31 @@
                         load();
                     });
                 };
-                sendBtn.onclick = function () {
-                    if (!window.confirm('Email the UNBOUND QR ticket to every imported Playo buyer who hasn\u2019t got one yet?')) return;
-                    sendBtn.disabled = true; sendBtn.textContent = 'Sending\u2026'; msg.className = 'msg';
-                    post('/api/admin/events/' + enc(ev.slug) + '/playo-send', {}).then(function (r) {
-                        sendBtn.disabled = false; sendBtn.textContent = 'Send all Playo tickets';
-                        if (expired(r)) return;
-                        if (r.data.total === undefined) { msg.textContent = r.data.error || 'Send failed.'; msg.className = 'msg show error'; return; }
-                        msg.textContent = r.data.sent + ' of ' + r.data.total + ' ticket emails sent' + (r.data.failed ? ', ' + r.data.failed + ' failed \u2014 hit send again to retry.' : '.'); msg.className = 'msg show ' + (r.data.failed ? 'error' : 'ok');
-                        load();
-                    });
-                };
-                formBox.appendChild(el('form', { class: 'ticket', style: 'text-align:left', onsubmit: function (e) { e.preventDefault(); } },
-                    el('h3', { text: 'Import Playo buyers', style: 'margin-bottom:.4rem' }),
-                    el('p', { class: 'muted small', style: 'margin-bottom:.6rem', text: 'Paste the emails & numbers Playo sends. Each person gets an UNBOUND QR ticket and is counted with your sales. Emails are held until you click \u201cSend all\u201d, so nothing goes out until the whole list is in.' }),
-                    el('div', { class: 'field' }, ta), preview, msg,
-                    el('div', { style: 'display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.6rem' }, importBtn, sendBtn,
-                        el('button', { class: 'btn small ghost', type: 'button', text: 'Close', onclick: function () { formBox.textContent = ''; } }))));
-                refresh();
+                var bulkForm = el('div', null,
+                    el('div', { class: 'field' }, ta), preview,
+                    el('div', { style: 'display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.2rem' }, importBtn, sendBtn));
+
+                /* toggle between the two */
+                var holder = el('div');
+                var tabSingle = el('button', { class: 'btn small', type: 'button', text: 'One at a time' });
+                var tabBulk = el('button', { class: 'btn small ghost', type: 'button', text: 'Paste a list' });
+                function setMode(m) {
+                    tabSingle.className = 'btn small' + (m === 'single' ? '' : ' ghost');
+                    tabBulk.className = 'btn small' + (m === 'bulk' ? '' : ' ghost');
+                    holder.textContent = ''; holder.appendChild(m === 'single' ? singleForm : bulkForm);
+                    if (m === 'bulk') refresh();
+                }
+                tabSingle.onclick = function () { setMode('single'); };
+                tabBulk.onclick = function () { setMode('bulk'); };
+
+                formBox.appendChild(el('div', { class: 'ticket', style: 'text-align:left' },
+                    el('div', { style: 'display:flex;justify-content:space-between;gap:.6rem;flex-wrap:wrap;align-items:center;margin-bottom:.4rem' },
+                        el('h3', { text: 'Import Playo buyers', style: 'margin:0' }),
+                        el('button', { class: 'btn small ghost', type: 'button', text: 'Close', onclick: function () { formBox.textContent = ''; } })),
+                    el('p', { class: 'muted small', style: 'margin-bottom:.6rem', text: 'Each buyer gets an UNBOUND QR ticket and is counted with your sales. Emails are held until you click \u201cSend all\u201d, so nothing goes out until the whole list is in.' }),
+                    el('div', { style: 'display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.6rem' }, tabSingle, tabBulk),
+                    holder, msg));
+                setMode('single');
             }
 
             function addForm() {
