@@ -243,6 +243,22 @@ export async function undoCheckIn(DB, code) {
 export function renameTicket(DB, code, name) {
   return DB.prepare('UPDATE tickets SET holder_name = ?2 WHERE code = ?1').bind(code, name).run();
 }
+/** Permanently remove a ticket. If it was the last ticket on its order, remove the order too. */
+export async function deleteTicket(DB, code) {
+  const row = await DB.prepare('SELECT order_id FROM tickets WHERE code = ?1').bind(code).first();
+  if (!row) return { deleted: false };
+  await DB.prepare('DELETE FROM tickets WHERE code = ?1').bind(code).run();
+  const left = await DB.prepare('SELECT COUNT(*) AS n FROM tickets WHERE order_id = ?1').bind(row.order_id).first();
+  const n = left ? Number(left.n) : 0;
+  let orderDeleted = false;
+  if (n === 0) {
+    await DB.prepare('DELETE FROM orders WHERE id = ?1').bind(row.order_id).run();
+    orderDeleted = true;
+  } else {
+    await DB.prepare('UPDATE orders SET quantity = ?2 WHERE id = ?1').bind(row.order_id, n).run();   // keep the seat count honest
+  }
+  return { deleted: true, order_id: row.order_id, orderDeleted };
+}
 export function updateOrderBuyer(DB, id, { name, email }, now) {
   return DB.prepare('UPDATE orders SET buyer_name = ?2, buyer_email = ?3, updated_at = ?4 WHERE id = ?1').bind(id, name, email, now).run();
 }

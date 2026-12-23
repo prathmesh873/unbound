@@ -17,7 +17,7 @@ async function body(request, max = 20000) {
 
 /* ─────────────────────── one ticket: cancel, restore, check in, rename ─────────────────────── */
 
-const TICKET_ACTIONS = ['cancel', 'restore', 'checkin', 'undo-checkin', 'rename'];
+const TICKET_ACTIONS = ['cancel', 'restore', 'checkin', 'undo-checkin', 'rename', 'delete'];
 
 export async function handleAdminTicketAction({ request, env, params, fetchFn = fetch, now = nowSeconds() }) {
   env = cleanEnv(env);
@@ -47,6 +47,13 @@ export async function handleAdminTicketAction({ request, env, params, fetchFn = 
       notice = r.status;
     }
     return json({ ok: true, status: 'void', notice });
+  }
+
+  if (action === 'delete') {
+    const res = await ev.deleteTicket(env.DB, code);
+    if (!res.deleted) return bad('Ticket not found', 404);
+    await ev.logAdmin(env.DB, 'ticket.delete', code, `${t.holder_name}${res.orderDeleted ? ' (order removed)' : ''}`, now);
+    return json({ ok: true, deleted: true, order_removed: res.orderDeleted });
   }
 
   if (action === 'restore') {

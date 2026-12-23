@@ -564,6 +564,7 @@
                     el('button', { class: 'btn small', type: 'button', text: 'Resend email', onclick: bulkResend }),
                     el('button', { class: 'btn small ghost', type: 'button', text: 'Message selected', onclick: function () { messageForm(uniqueOrders(pickedRows())); } }),
                     el('button', { class: 'btn small danger', type: 'button', text: 'Cancel tickets', onclick: bulkCancel }),
+                    el('button', { class: 'btn small danger', type: 'button', text: 'Delete', onclick: bulkDelete }),
                     el('button', { class: 'btn small ghost', type: 'button', text: 'Clear', onclick: function () { st.picked = {}; renderTable(); } })));
             }
             function uniqueOrders(list) { var seen = {}, out = []; list.forEach(function (a) { if (!seen[a.order_id]) { seen[a.order_id] = 1; out.push(a.order_id); } }); return out; }
@@ -608,6 +609,7 @@
                 if (a.status === 'valid') { btn('Cancel', function () { cancelOne(a); }, 'danger'); }
                 btn('Resend', function () { resendOrders([a.order_id]); });
                 btn('Rename', function () { var n = prompt('Name on this ticket:', a.holder_name); if (n && n.trim() !== a.holder_name) ticketAct(a, 'rename', { holder_name: n }, 'Name changed.'); });
+                btn('Delete', function () { deleteOne(a); }, 'danger');
                 return b;
             }
 
@@ -637,6 +639,21 @@
                 targets.reduce(function (chain, a) {
                     return chain.then(function () { return post('/api/admin/tickets/' + enc(a.code) + '/cancel', { reason: reason, notify: notify }).then(function (r) { if (r.ok) done++; else failed++; }); });
                 }, Promise.resolve()).then(function () { st.picked = {}; say(done + ' cancelled' + (failed ? ', ' + failed + ' failed' : '') + '.', failed ? 'error' : 'ok'); load(); });
+            }
+
+            function deleteOne(a) {
+                if (!confirm('Permanently DELETE the entry for ' + a.holder_name + '?\n\nThis removes them from the list, your sales totals and insights. It cannot be undone.\n\n(To just stop their QR but keep the record, use Cancel instead.)')) return;
+                ticketAct(a, 'delete', {}, 'Entry deleted.');
+            }
+            function bulkDelete() {
+                var targets = pickedRows();
+                if (!targets.length) return;
+                if (!confirm('Permanently DELETE ' + targets.length + ' entr' + (targets.length === 1 ? 'y' : 'ies') + '?\n\nThis removes them from the list, your sales totals and insights. It cannot be undone.')) return;
+                say('Deleting…');
+                var done = 0, failed = 0;
+                targets.reduce(function (chain, a) {
+                    return chain.then(function () { return post('/api/admin/tickets/' + enc(a.code) + '/delete', {}).then(function (r) { if (r.ok) done++; else failed++; }); });
+                }, Promise.resolve()).then(function () { st.picked = {}; say(done + ' deleted' + (failed ? ', ' + failed + ' failed' : '') + '.', failed ? 'error' : 'ok'); load(); });
             }
 
             function fixEmail(a) {

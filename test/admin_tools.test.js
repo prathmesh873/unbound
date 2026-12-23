@@ -143,6 +143,33 @@ test('restore: a cancelled ticket works again; a valid one cannot be "restored"'
   assert.equal((await ticketAction(env, codes[0], 'restore')).http, 409);
 });
 
+test('delete: a ticket is removed for good, the seat is freed, and the empty order goes too', async () => {
+  const { env, net } = await setup({ event: { capacity: 2 } });
+  const { orderId, codes } = await bought(env, net, {}, 2);
+  assert.equal(await taken(env), 2);
+
+  const out = await ticketAction(env, codes[0], 'delete');
+  assert.equal(out.http, 200);
+  assert.equal(out.deleted, true);
+  assert.equal(out.order_removed, false);                                 // order still has one ticket
+  assert.equal(row(env, 'SELECT COUNT(*) AS n FROM tickets WHERE code = ?', codes[0]).n, 0);
+  assert.equal(await taken(env), 1);                                      // seat freed
+  assert.equal(await scan(env, codes[1]), 'ok');                          // the other ticket untouched
+  assert.ok(row(env, 'SELECT id FROM orders WHERE id = ?', orderId));     // order kept while a ticket remains
+  assert.equal((await log(env))[0].action, 'ticket.delete');
+
+  const last = await ticketAction(env, codes[1], 'delete');
+  assert.equal(last.order_removed, true);                                 // last ticket gone -> order removed
+  assert.equal(row(env, 'SELECT COUNT(*) AS n FROM orders WHERE id = ?', orderId).n, 0);
+});
+
+test('delete: refuses an unknown ticket or a missing token', async () => {
+  const { env, net } = await setup();
+  const { codes } = await bought(env, net);
+  assert.equal((await ticketAction(env, 'UB-AAAAAAAAAAAAAAAA', 'delete')).http, 404);
+  assert.equal((await ticketAction(env, codes[0], 'delete', {}, { token: {} })).http, 401);
+});
+
 /* ─────────────────────────────── manual check-in (phone dead, no QR) ─────────────────────────────── */
 
 test('manual check-in: marks them in, the scanner then says already used; undo lets them be scanned', async () => {
