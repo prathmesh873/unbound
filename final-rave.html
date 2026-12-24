@@ -4,10 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>The Final Rave | UNBOUND Run Club</title>
-<meta name="description" content="The Final Rave, the last run of 2026. Sun 27 Dec, 7 AM, Brekky by Filament, Baner. Early bird ₹250.">
+<meta name="description" content="The Final Rave, the last run of 2026. Sun 27 Dec, 7 AM, Brekky by Filament, Baner. ₹250 per person.">
 <meta name="theme-color" content="#140405">
 <meta property="og:title" content="The Final Rave · Last Run of 2026">
-<meta property="og:description" content="Sun 27 Dec, 7 AM · Brekky by Filament, Baner. Early bird ₹250.">
+<meta property="og:description" content="Sun 27 Dec, 7 AM · Brekky by Filament, Baner. ₹250 per person.">
 <meta property="og:image" content="https://unboundrunclub.in/images/final-rave/banner.jpg">
 <link rel="preload" as="image" href="/images/final-rave/banner-720.jpg" imagesrcset="/images/final-rave/banner-720.jpg 720w, /images/final-rave/banner.jpg 1080w" imagesizes="(max-width:900px) 100vw, 480px">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -129,13 +129,13 @@ img{display:block;max-width:100%}
       <div class="side">
         <p class="kick">SUNDAY · 27 DEC · 7 AM</p>
         <h1 class="anton"><span class="a">The</span><span class="b">Final Rave</span></h1>
-        <a class="go" href="http://go.playo.app/PLAYOO/wgAt0" target="_blank" rel="noopener noreferrer">Get tickets <small>· Early bird ₹250</small></a>
+        <a class="go" href="http://go.playo.app/PLAYOO/wgAt0" target="_blank" rel="noopener noreferrer">Get tickets <small>· ₹250 per person</small></a>
         <div class="cd" aria-live="polite">
-          <h2 class="anton" id="cdT">Early bird ends in</h2>
+          <h2 class="anton" id="cdT">Run starts in</h2>
           <div class="clock" id="clock">
             <div><b id="d">00</b><span>Days</span></div><div><b id="h">00</b><span>Hrs</span></div><div><b id="m">00</b><span>Min</span></div><div><b id="s">00</b><span>Sec</span></div>
           </div>
-          <p id="cdS">₹250 until Wed 23 Dec, 11:59 PM. Prices go up after.</p>
+          <p id="cdS">₹250 per person · Sun 27 Dec, 7 AM at Brekky by Filament, Baner.</p>
         </div>
       </div>
     </div>
@@ -197,14 +197,14 @@ img{display:block;max-width:100%}
 
 <script>
 (function () {
-  var end = Date.parse('2026-12-23T23:59:59+05:30');
+  var end = Date.parse('2026-12-27T07:00:00+05:30');   // the run itself: ₹250 holds all the way, no price rise
   function p(n) { return (n < 10 ? '0' : '') + n; }
   function t() {
     var ms = end - Date.now();
     if (ms <= 0) {
-      document.getElementById('cdT').textContent = 'Early bird is over';
+      document.getElementById('cdT').textContent = 'It\u2019s today';
       document.getElementById('clock').style.display = 'none';
-      document.getElementById('cdS').textContent = 'Prices have gone up.';
+      document.getElementById('cdS').textContent = 'See you at Brekky by Filament, Baner.';
       return false;
     }
     var s = Math.floor(ms / 1000);
