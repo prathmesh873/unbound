@@ -595,6 +595,7 @@
                     box.addEventListener('change', function () { if (box.checked) st.picked[a.code] = true; else delete st.picked[a.code]; renderBulk(); });
                     var tags = [badge(a.status === 'used' ? 'checked in' : (a.status === 'void' ? 'cancelled' : 'valid'), a.status === 'used' ? 'used' : a.status)];
                     if (a.tag === 'influencer') tags.push(badge('influencer', 'influencer'));
+                    else if (a.tag && a.tag !== 'general') tags.push(badge(a.tag, 'influencer'));   // tag from a share link
                     if (a.member_free && a.seq === 1) tags.push(badge('member', 'member'));
                     if (a.source === 'manual') tags.push(badge('added by hand', 'draft'));
                     return el('tr', null,

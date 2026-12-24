@@ -89,6 +89,9 @@ export async function handleCheckout({ request, env, params, fetchFn = fetch, no
     event_slug: e.slug, buyer_name: name, buyer_email: email, buyer_phone: phone, quantity, amount,
     member_free: memberFree, items: JSON.stringify(items), claim_token: randomId('', 32),
     coupon_code: couponCode, coupon_discount: couponOff,
+    // A share link can carry its own tag (…/run?e=slug&ref=college-fest) so the people who book
+    // through it stand out in the attendee list. Normal checkouts stay 'general'.
+    tag: ev.campaignTag(body.ref) ?? undefined,
   };
 
   // Nothing to pay (free run, or the member's own ticket): issue tickets straight away.

@@ -198,6 +198,30 @@ test('checkout: creates a Razorpay order for price x quantity and holds the seat
   assert.equal(rows(env, 'SELECT * FROM tickets').length, 0); // nothing issued before payment
 });
 
+test('checkout: a share link tags whoever books through it, and cannot write junk or claim influencer', async () => {
+  const env = newEnv(); const net = fakeNet();
+  await createEvent(env, { capacity: 0 });                                                     // 0 = no seat limit
+  const tagOf = (phone) => row(env, 'SELECT tag FROM orders WHERE buyer_phone = ?', phone).tag;
+
+  await checkout(env, net, EVENT.slug, buyer());                                              // plain link: unchanged
+  assert.equal(tagOf('9876543210'), 'general');
+
+  await checkout(env, net, EVENT.slug, buyer({ phone: '9876543211', ref: 'College Fest!' }));  // tidied into a slug
+  assert.equal(tagOf('9876543211'), 'college-fest');
+
+  await checkout(env, net, EVENT.slug, buyer({ phone: '9876543212', ref: 'influencer' }));     // reserved admin label
+  assert.equal(tagOf('9876543212'), 'general');
+
+  await checkout(env, net, EVENT.slug, buyer({ phone: '9876543213', ref: '<script>x</script>' }));
+  assert.equal(tagOf('9876543213'), 'scriptxscript');                                          // stripped to safe characters
+
+  await checkout(env, net, EVENT.slug, buyer({ phone: '9876543214', ref: 'x'.repeat(80) }));
+  assert.equal(tagOf('9876543214').length, 24);                                                // capped
+
+  await checkout(env, net, EVENT.slug, buyer({ phone: '9876543215', ref: '---' }));
+  assert.equal(tagOf('9876543215'), 'general');                                                // nothing usable left
+});
+
 test('checkout: rejects bad details, bad quantities, draft, closed and started runs without calling Razorpay', async () => {
   const env = newEnv(); const net = fakeNet();
   await createEvent(env);

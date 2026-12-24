@@ -68,6 +68,31 @@ export async function memberFreeTaken(DB, slug, phone, now) {
   return !!row;
 }
 
+/* Tags label an order for sorting attendees: 'general' (the default), 'influencer' (set by hand in
+   admin), or a campaign tag carried by a share link, e.g. /run?e=slug&ref=college-fest. */
+const TAG = /^[a-z0-9][a-z0-9-]{0,23}$/;
+
+/** The tag as it may be stored. Anything unrecognised falls back to 'general'. */
+export function normalizeTag(tag) {
+  const t = String(tag ?? '').trim().toLowerCase();
+  return TAG.test(t) ? t : 'general';
+}
+
+/**
+ * A campaign tag from a public share link, or null. Sanitised to a short slug, so a link can never
+ * write arbitrary text into the attendee list, nor claim 'influencer' (that stays an admin label).
+ */
+export function campaignTag(raw) {
+  const t = String(raw ?? '').trim().toLowerCase()
+    .replace(/\s+/g, '-')
+    .replace(/[^a-z0-9-]/g, '')
+    .replace(/-+/g, '-')
+    .slice(0, 24)
+    .replace(/^-+|-+$/g, '');
+  if (!t || t === 'general' || t === 'influencer') return null;
+  return TAG.test(t) ? t : null;
+}
+
 export function insertOrder(DB, o, now) {
   return DB.prepare(
     `INSERT INTO orders (id, event_slug, buyer_name, buyer_email, buyer_phone, quantity, amount, member_free,
@@ -75,7 +100,7 @@ export function insertOrder(DB, o, now) {
      VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, 'created', ?9, ?9)`,
   ).bind(o.id, o.event_slug, o.buyer_name, o.buyer_email, o.buyer_phone, o.quantity, o.amount, o.member_free ? 1 : 0, now,
     o.items || '[]', o.source || 'online', o.note ?? null, o.email_status || 'pending', o.claim_token ?? null,
-    o.coupon_code ?? null, o.coupon_discount || 0, o.tag === 'influencer' ? 'influencer' : 'general').run();
+    o.coupon_code ?? null, o.coupon_discount || 0, normalizeTag(o.tag)).run();
 }
 
 /* ───────────── discount coupons ───────────── */

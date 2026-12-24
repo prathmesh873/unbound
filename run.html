@@ -260,6 +260,9 @@
                 var items = types.filter(function (t) { return counts[t.id] > 0; }).map(function (t) { return { id: t.id, quantity: counts[t.id] }; });
                 var details = { name: f.name.value, phone: f.phone.value, email: f.email.value, items: items };
                 if (applied) details.coupon = applied.code;
+                // A share link can tag whoever books through it: …/run?e=slug&ref=college-fest
+                var ref = new URLSearchParams(location.search).get('ref');
+                if (ref) details.ref = ref;
 
                 UB.api('/api/events/' + encodeURIComponent(e.slug) + '/checkout', { method: 'POST', body: details }).then(function (r) {
                     var d = r.data;
