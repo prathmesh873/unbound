@@ -195,7 +195,13 @@
 
         var topbar = document.getElementById('topbar');
         /* The run page is full-bleed (rave hero, marquee); every other view sits in the narrow column. */
-        function showRaw() { app.textContent = ''; for (var i = 0; i < arguments.length; i++) if (arguments[i]) app.appendChild(arguments[i]); window.scrollTo(0, 0); }
+        var timer = null;   // the hero countdown; cleared whenever a view is replaced, so it never ticks on a dead DOM
+        function showRaw() {
+            if (timer) { clearInterval(timer); timer = null; }
+            app.textContent = '';
+            for (var i = 0; i < arguments.length; i++) if (arguments[i]) app.appendChild(arguments[i]);
+            window.scrollTo(0, 0);
+        }
         function show() {
             topbar.style.display = '';
             var box = el('div', { class: 'wrap' });
@@ -417,7 +423,7 @@
                     el('div', { class: 'panel' }, el('h2', { class: 'anton', text: 'What\u2019s going down' }), el('p', { text: e.description })))) : null);
             topbar.style.display = 'none';   // the hero carries its own logo row
             if (e.on_sale) refresh();
-            tick(); setInterval(tick, 1000);
+            tick(); timer = setInterval(tick, 1000);
             function tick() {
                 var leftMs = e.starts_at * 1000 - Date.now();
                 if (leftMs < 0) leftMs = 0;
