@@ -38,7 +38,78 @@
         .tag { color: var(--cream); letter-spacing: .3em; }
         .card { border-color: rgba(255,42,42,.26); }
         .type.on { box-shadow: 0 0 0 3px var(--neon-dim); }
-        #app.wrap { padding-bottom: 1.6rem; }   /* the 4rem tail in ub.css left a gap above the contact strip */
+        /* ── the rave hero, lifted from the public Final Rave page ── */
+        .wide { max-width: 1080px; margin: 0 auto; padding: 0 18px; }
+        .hero { position: relative; overflow: hidden; background: radial-gradient(110% 70% at 70% 10%, #7a0d12 0%, #3a0709 40%, var(--black) 78%); }
+        .beam { position: absolute; top: -10%; width: 34vw; height: 130%; background: linear-gradient(180deg, rgba(255,60,60,.28), rgba(255,60,60,0) 70%); transform-origin: top center; filter: blur(6px); pointer-events: none; }
+        .b1 { left: 4%; transform: rotate(18deg); } .b2 { right: 2%; transform: rotate(-16deg); }
+        .spots { position: absolute; inset: 0; pointer-events: none; opacity: .3;
+            background-image: radial-gradient(circle, rgba(255,255,255,.9) 0 1.5px, transparent 2.5px), radial-gradient(circle, rgba(255,80,80,.9) 0 2px, transparent 3px);
+            background-size: 140px 160px, 210px 190px; background-position: 0 0, 60px 90px; }
+        .hero .top { position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: center; padding: 16px 0; }
+        .hero .top img { height: 22px; width: auto; }
+        .hero .top a { color: var(--cream); text-decoration: none; font-size: .85rem; font-weight: 500; }
+        .hin { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0,480px) minmax(0,1fr); gap: 40px; align-items: center; padding: 6px 0 46px; }
+        .ban { width: 100%; height: auto; aspect-ratio: 4/5; object-fit: cover; border-radius: 20px; background: #2a0607;
+            box-shadow: 0 30px 80px rgba(0,0,0,.6), 0 0 0 2px rgba(246,233,220,.15), 0 0 80px rgba(255,42,42,.25); }
+        .side .kick { font-family: var(--font-body); font-weight: 700; letter-spacing: .38em; font-size: 14px; margin-bottom: 6px; color: #fff; }
+        .side h1 { line-height: .86; margin: 0; }
+        .side h1 .a { display: block; font-size: clamp(46px,6vw,80px); color: var(--cream); }
+        .side h1 .b { display: block; font-size: clamp(60px,9vw,120px); color: var(--neon); text-shadow: 0 0 18px rgba(255,42,42,.75), 0 0 60px rgba(255,42,42,.4); }
+        .go { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 64px; margin-top: 22px;
+            border-radius: 999px; background: var(--neon); color: #fff; text-decoration: none; font: 400 26px/1 Anton, sans-serif;
+            letter-spacing: .06em; text-transform: uppercase; box-shadow: 0 12px 30px rgba(255,42,42,.4); }
+        .go small { font: 700 15px var(--font-body); letter-spacing: 0; text-transform: none; opacity: .9; }
+        .cd { margin-top: 16px; border-radius: 20px; background: var(--red2); position: relative; overflow: hidden; padding: 16px; text-align: center; }
+        .cd::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(-45deg, rgba(0,0,0,.13) 0 14px, transparent 14px 28px); }
+        .cd > * { position: relative; }
+        .cd h2 { font-size: clamp(22px,3vw,30px); line-height: 1; margin: 0; }
+        .clock { display: flex; justify-content: center; gap: 8px; margin-top: 12px; }
+        .clock div { background: var(--black); border-radius: 12px; padding: 8px 4px 6px; width: clamp(62px,17vw,84px); }
+        .clock b { display: block; font: 400 clamp(30px,7vw,44px)/1 Anton, sans-serif; color: var(--cream); font-variant-numeric: tabular-nums; }
+        .clock span { font-family: var(--font-body); font-size: 10px; letter-spacing: .2em; text-transform: uppercase; opacity: .7; }
+        .cd p { margin-top: 10px; font-size: 14px; font-weight: 500; font-family: var(--font-body); }
+        .marq { overflow: hidden; background: var(--cream); color: var(--red2); border-block: 3px solid #1b0b0b; transform: rotate(-1.2deg); margin: 0 -10px; position: relative; z-index: 3; }
+        .track { display: flex; width: max-content; font: 400 clamp(20px,3vw,30px)/1 Anton, sans-serif; text-transform: uppercase; padding: 11px 0; }
+        .track span { padding: 0 20px; white-space: nowrap; } .track i { font-style: normal; color: #1b0b0b; }
+        @media (prefers-reduced-motion: no-preference) {
+            .b1 { animation: s1 7s ease-in-out infinite alternate; } .b2 { animation: s2 8s ease-in-out infinite alternate; }
+            .go { animation: pulse 2s infinite; } .track { animation: mq 22s linear infinite; } .side h1 .b { animation: flick 5s infinite; }
+        }
+        @keyframes s1 { from { transform: rotate(26deg); } to { transform: rotate(6deg); } }
+        @keyframes s2 { from { transform: rotate(-24deg); } to { transform: rotate(-4deg); } }
+        @keyframes mq { to { transform: translateX(-50%); } }
+        @keyframes flick { 0%,92%,100% { opacity: 1; } 93% { opacity: .55; } 94% { opacity: 1; } 96% { opacity: .7; } 97% { opacity: 1; } }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255,42,42,.6), 0 12px 30px rgba(255,42,42,.4); } 70% { box-shadow: 0 0 0 16px rgba(255,42,42,0), 0 12px 30px rgba(255,42,42,.4); } 100% { box-shadow: 0 0 0 0 rgba(255,42,42,0), 0 12px 30px rgba(255,42,42,.4); } }
+        @media (max-width: 860px) { .hin { grid-template-columns: minmax(0,1fr); gap: 0; padding-bottom: 34px; } .side .kick, .side h1 { display: none; } }
+
+        /* ── the ticket card: the cream panel from the public page, with the real checkout in it ── */
+        .buy { padding: 46px 0 54px; background: radial-gradient(120% 80% at 50% 0, #3a0709, var(--black)); }
+        .bcard { background: var(--cream); color: #1b0b0b; border-radius: 24px; padding: clamp(20px,4vw,34px); max-width: 540px; margin: 0 auto;
+            box-shadow: 0 30px 80px rgba(0,0,0,.5), 0 0 0 2px rgba(255,42,42,.4), 0 0 50px rgba(255,42,42,.18); }
+        .bhead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; border-bottom: 3px solid #1b0b0b; padding-bottom: 12px; margin-bottom: 16px; }
+        .bhead h2 { font: 400 clamp(26px,6vw,40px)/1 Anton, sans-serif; text-transform: uppercase; margin: 0; color: #1b0b0b; }
+        .bprice { font: 400 22px/1 Anton, sans-serif; color: var(--red2); white-space: nowrap; }
+        /* the shared form controls are built for a dark page; on cream they need the opposite */
+        .bcard .field label { color: #6a4a4a; }
+        .bcard .input { background: #fff; color: #1b0b0b; border: 1px solid rgba(27,11,11,.25); }
+        .bcard .input:focus { border-color: var(--red2); box-shadow: 0 0 0 3px rgba(212,20,27,.16); }
+        .bcard .cc { background: #fff; border: 1px solid rgba(27,11,11,.25); color: #6a4a4a; }
+        .bcard .type { background: #fff; border: 1px solid rgba(27,11,11,.18); color: #1b0b0b; }
+        .bcard .type.on { border-color: var(--red2); box-shadow: 0 0 0 3px rgba(212,20,27,.16); }
+        .bcard .type .price { color: var(--red2); }
+        .bcard .stepper button { background: #fff; border: 1px solid rgba(27,11,11,.25); color: #1b0b0b; }
+        .bcard .total { color: #1b0b0b; } .bcard .total strong { color: var(--red2); }
+        .bcard .muted, .bcard .small, .bcard .desc { color: #6a4a4a; }
+        .bcard .btn { background: var(--neon); color: #fff; min-height: 58px; font-size: 24px; box-shadow: 0 10px 26px rgba(0,0,0,.25); }
+        .bcard .btn:hover:not(:disabled) { background: var(--red2); }
+        .bcard .btn:disabled { background: #c9b3a4; color: #fff; }
+        .bcard .err { color: #c0121a; }
+        .bcard .msg.error { background: rgba(212,20,27,.1); color: #a5101a; border-color: rgba(212,20,27,.35); }
+        .about { padding: 46px 0 10px; background: var(--black); }
+        .about .panel { background: var(--cream); color: #1b0b0b; border-radius: 24px; padding: clamp(22px,4vw,34px); max-width: 760px; margin: 0 auto; }
+        .about .panel h2 { font-size: clamp(26px,4vw,38px); line-height: 1; border-bottom: 3px solid #1b0b0b; padding-bottom: 12px; margin-bottom: 14px; }
+        .about .panel p { color: #3a2a2a; white-space: pre-line; }
         /* contact strip, so a wrong name/email/phone has an obvious way to reach a human */
         .helpbar { border-top: 1px solid var(--line); background: rgba(0,0,0,.35); margin-top: .5rem; }
         .helpbar .wrap { padding: 1.3rem 1.1rem calc(1.6rem + env(safe-area-inset-bottom)); }
@@ -92,11 +163,11 @@
     </style>
 </head>
 <body>
-    <header class="topbar">
+    <header class="topbar" id="topbar">
         <a href="/"><img src="/images/final-rave/unbound.webp" alt="UNBOUND Run Club" width="150" height="22"></a>
         <a href="/">&larr; Back to site</a>
     </header>
-    <main class="wrap" id="app"><div class="spinner" aria-label="Loading"></div></main>
+    <main id="app"><div class="wrap"><div class="spinner" aria-label="Loading"></div></div></main>
 
     <!-- Shown on every view: if someone mistypes their name, email or phone, they can reach us. -->
     <footer class="helpbar">
@@ -117,7 +188,15 @@
         var el = UB.el, app = document.getElementById('app');
         var slug = new URLSearchParams(location.search).get('e');
 
-        function show() { app.textContent = ''; for (var i = 0; i < arguments.length; i++) if (arguments[i]) app.appendChild(arguments[i]); window.scrollTo(0, 0); }
+        var topbar = document.getElementById('topbar');
+        /* The run page is full-bleed (rave hero, marquee); every other view sits in the narrow column. */
+        function showRaw() { app.textContent = ''; for (var i = 0; i < arguments.length; i++) if (arguments[i]) app.appendChild(arguments[i]); window.scrollTo(0, 0); }
+        function show() {
+            topbar.style.display = '';
+            var box = el('div', { class: 'wrap' });
+            for (var i = 0; i < arguments.length; i++) if (arguments[i]) box.appendChild(arguments[i]);
+            showRaw(box);
+        }
         // Shown whenever there is nothing to book: a proper "next run soon" screen instead of a dead end.
         var ICON_IG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="5"/><circle cx="17.5" cy="6.5" r="1.5" fill="currentColor" stroke="none"/></svg>';
         var ICON_WA = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.625.846 5.059 2.284 7.034L.789 23.492l4.638-1.467A11.932 11.932 0 0 0 12 24c6.627 0 12-5.373 12-12S18.627 0 12 0z"/></svg>';
@@ -268,8 +347,13 @@
                 return box;
             });
 
-            var form = el('form', { novalidate: 'novalidate', class: 'card', id: 'tickets', onsubmit: submit },
-                el('h2', { text: e.on_sale ? 'Get your tickets' : (e.sold_out ? 'Sold out' : 'Registration closed') }),
+            var left = (e.remaining !== null && e.remaining <= 10 && e.remaining > 0) ? el('p', { class: 'small', style: 'color:var(--red2);margin:.4rem 0 0;font-weight:700', text: 'Only ' + e.remaining + ' spot' + (e.remaining === 1 ? '' : 's') + ' left' }) : null;
+
+            var form = el('form', { novalidate: 'novalidate', class: 'bcard', onsubmit: submit },
+                el('div', { class: 'bhead' },
+                    el('h2', { text: e.on_sale ? 'Get your tickets' : (e.sold_out ? 'Sold out' : 'Registration closed') }),
+                    e.on_sale ? el('span', { class: 'bprice', text: priceText(types) }) : null),
+                left,
                 e.on_sale ? el('div', null,
                     el('div', { class: 'types' }, typeRows),
                     el('div', { class: 'field' }, el('label', { for: 'fName', text: 'Full name' }), f.name, errs.name),
@@ -283,19 +367,58 @@
                     el('p', { class: 'muted small', style: 'margin-top:.8rem', text: 'Secure payment by Razorpay. The exact location is emailed to you after booking.' }))
                 : el('p', { class: 'muted', text: e.sold_out ? 'All tickets for this run are taken.' : 'Booking for this run has ended. Follow @unbound_runclub for the next one.' }));
 
-            var left = (e.remaining !== null && e.remaining <= 10 && e.remaining > 0) ? el('p', { class: 'small', style: 'color:var(--amber);margin-top:.3rem', text: 'Only ' + e.remaining + ' spot' + (e.remaining === 1 ? '' : 's') + ' left' }) : null;
+            /* ── the rave hero, same shape as the public Final Rave page ── */
+            // "The Final Rave" → a small line over a big one, like the poster.
+            var words = e.title.trim().split(/\s+/);
+            var head1 = words.length > 1 ? words[0] : '';
+            var head2 = words.length > 1 ? words.slice(1).join(' ') : e.title;
 
-            var heading = [el('span', { class: 'tag', text: 'UNBOUND Run Club' }), el('h1', { text: e.title })];
-            show(
-                e.image_url ? el('div', { class: 'lp-hero' }, el('img', { src: e.image_url, alt: '' }), el('div', { class: 'lp-text' }, heading)) : el('div', { class: 'lp-plain' }, heading),
-                el('div', { class: 'facts' },
-                    el('div', { class: 'fact' }, el('span', { class: 'ico', text: '📅' }), el('div', null, el('b', { text: UB.fmtWhen(e.starts_at) }), el('span', { class: 'muted small', text: 'Indian Standard Time' }))),
-                    e.location_name ? el('div', { class: 'fact' }, el('span', { class: 'ico', text: '📍' }), el('div', null, el('b', { text: e.location_name }), el('span', { class: 'muted small', text: 'Exact spot is in your ticket email' }))) : null,
-                    el('div', { class: 'fact' }, el('span', { class: 'ico', text: '🎟️' }), el('div', null, el('b', { text: priceText(types) }), left))),
-                e.on_sale ? el('a', { class: 'btn jump', href: '#tickets', text: 'Get tickets ↓' }) : null,
-                e.description ? el('p', { class: 'desc', text: e.description }) : null,
-                form);
+            var clock = { d: el('b', { text: '00' }), h: el('b', { text: '00' }), m: el('b', { text: '00' }), s: el('b', { text: '00' }) };
+            function unit(node, label) { return el('div', null, node, el('span', { text: label })); }
+            var countdown = el('div', { class: 'cd', 'aria-live': 'polite' },
+                el('h2', { text: 'Starts in' }),
+                el('div', { class: 'clock' }, unit(clock.d, 'Days'), unit(clock.h, 'Hrs'), unit(clock.m, 'Min'), unit(clock.s, 'Sec')),
+                el('p', { text: UB.fmtWhen(e.starts_at) + (e.location_name ? ' · ' + e.location_name : '') }));
+
+            var hero = el('section', { class: 'hero' },
+                el('div', { class: 'beam b1' }), el('div', { class: 'beam b2' }), el('div', { class: 'spots' }),
+                el('div', { class: 'wide' },
+                    el('header', { class: 'top' },
+                        el('a', { href: '/', 'aria-label': 'UNBOUND Run Club home' }, el('img', { src: '/images/final-rave/unbound.webp', alt: 'UNBOUND', width: '150', height: '22' })),
+                        el('a', { href: '/', text: '← Back to site' })),
+                    el('div', { class: 'hin' },
+                        e.image_url ? el('img', { class: 'ban', src: e.image_url, alt: e.title, fetchpriority: 'high' }) : null,
+                        el('div', { class: 'side' },
+                            el('p', { class: 'kick', text: UB.fmtWhen(e.starts_at).toUpperCase() }),
+                            el('h1', null, head1 ? el('span', { class: 'a', text: head1 }) : null, el('span', { class: 'b', text: head2 })),
+                            e.on_sale ? el('a', { class: 'go', href: '#tickets' }, 'Get tickets ', el('small', { text: '· ' + priceText(types) })) : null,
+                            countdown))));
+
+            // Marquee: the run's own words, repeated enough to scroll seamlessly.
+            var chant = [e.title, 'UNBOUND Run Club', UB.fmtWhen(e.starts_at)];
+            var track = el('div', { class: 'track' });
+            for (var rep = 0; rep < 4; rep++) {
+                chant.forEach(function (word) { track.appendChild(el('span', { text: word })); track.appendChild(el('i', { text: '✦' })); });
+            }
+
+            showRaw(hero,
+                el('div', { class: 'marq', 'aria-hidden': 'true' }, track),
+                el('section', { class: 'buy', id: 'tickets' }, el('div', { class: 'wide' }, form)),
+                e.description ? el('section', { class: 'about' }, el('div', { class: 'wide' },
+                    el('div', { class: 'panel' }, el('h2', { class: 'anton', text: 'What\u2019s going down' }), el('p', { text: e.description })))) : null);
+            topbar.style.display = 'none';   // the hero carries its own logo row
             if (e.on_sale) refresh();
+            tick(); setInterval(tick, 1000);
+            function tick() {
+                var leftMs = e.starts_at * 1000 - Date.now();
+                if (leftMs < 0) leftMs = 0;
+                var secs = Math.floor(leftMs / 1000);
+                var two = function (n) { return (n < 10 ? '0' : '') + n; };
+                clock.d.textContent = two(Math.floor(secs / 86400));
+                clock.h.textContent = two(Math.floor(secs / 3600) % 24);
+                clock.m.textContent = two(Math.floor(secs / 60) % 60);
+                clock.s.textContent = two(secs % 60);
+            }
             // Coupons aren't shown as a field. A code rides in the link (…/run?e=slug&coupon=CODE) and applies itself.
             if (e.on_sale) { var urlCoupon = new URLSearchParams(location.search).get('coupon'); if (urlCoupon) { f.coupon.value = urlCoupon; applyCoupon(); } }
 
