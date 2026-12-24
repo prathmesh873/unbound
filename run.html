@@ -5,12 +5,50 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Book a Run | UNBOUND Run Club</title>
     <meta name="description" content="Book your spot at the next UNBOUND Run Club run in PCMC, Pune.">
-    <meta name="theme-color" content="#000000">
+    <meta name="theme-color" content="#140405">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/ub.css">
     <style>
+        /* ── The Final Rave look, applied on top of ub.css. Only this page: the shared
+              stylesheet (admin, ticket, scan) keeps the lime palette. ───────────────── */
+        :root {
+            --neon: #ff2a2a; --neon-dim: rgba(255,42,42,.14); --neon-glow: rgba(255,42,42,.45);
+            --red2: #d4141b; --cream: #f6e9dc;
+            --black: #140405; --dark-2: #1d0607; --dark-3: #2a0809;
+            --line: rgba(246,233,220,.16); --gray-light: #d9bdb4;
+            --font-heading: Anton, Impact, sans-serif;
+            --font-body: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+        }
+        body { background: var(--black) radial-gradient(120% 60% at 70% -5%, #7a0d12 0%, #3a0709 38%, var(--black) 76%) no-repeat; }
+        /* Anton has one weight: asking for bold only gives a smeared fake-bold. */
+        h1, h2, h3, .btn, .total, .total strong, .stepper output, .type .name, .type .price {
+            font-weight: 400; letter-spacing: .01em; text-transform: uppercase;
+        }
+        h1 { letter-spacing: .005em; }
+        .btn { letter-spacing: .06em; font-size: 1.1rem; border-radius: 999px; color: #fff; }
+        .btn:hover:not(:disabled) { background: var(--red2); color: #fff; }
+        .btn.ghost, .btn.danger { color: var(--cream); }
+        /* Small print stays Space Grotesk: Anton is unreadable at label sizes. */
+        .tag, .field label, .small, .muted, .err, .msg, .badge, .mini-pass .label, .mini-pass .code, .soon .live {
+            font-family: var(--font-body); text-transform: none;
+        }
+        .tag, .field label, .mini-pass .label, .soon .live { font-weight: 700; text-transform: uppercase; }
+        .tag { color: var(--cream); letter-spacing: .3em; }
+        .card { border-color: rgba(255,42,42,.26); }
+        .type.on { box-shadow: 0 0 0 3px var(--neon-dim); }
+        #app.wrap { padding-bottom: 1.6rem; }   /* the 4rem tail in ub.css left a gap above the contact strip */
+        /* contact strip, so a wrong name/email/phone has an obvious way to reach a human */
+        .helpbar { border-top: 1px solid var(--line); background: rgba(0,0,0,.35); margin-top: .5rem; }
+        .helpbar .wrap { padding: 1.3rem 1.1rem calc(1.6rem + env(safe-area-inset-bottom)); }
+        .helpbar b { font-family: var(--font-body); font-weight: 700; color: var(--cream); font-size: .95rem; }
+        .helpbar p { color: var(--gray-light); font-size: .85rem; line-height: 1.5; margin: .3rem 0 .9rem; }
+        .helpbar .links { display: flex; flex-wrap: wrap; gap: .6rem; }
+        .helpbar .links a { display: inline-flex; align-items: center; text-decoration: none; color: var(--cream);
+            font-size: .88rem; font-weight: 500; padding: .6rem 1rem; border-radius: 999px;
+            border: 1px solid rgba(255,42,42,.4); background: rgba(255,42,42,.1); overflow-wrap: anywhere; }
+        .helpbar .links a:hover { background: rgba(255,42,42,.2); }
         .lp-hero { position: relative; border-radius: 20px; overflow: hidden; margin-bottom: 1.1rem; background: var(--dark-3); }
         .lp-hero img { width: 100%; aspect-ratio: 4/3; object-fit: cover; }
         .lp-hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 30%, rgba(0,0,0,.92) 100%); }
@@ -24,11 +62,11 @@
         .type .name { font-family: var(--font-heading); font-weight: 700; font-size: 1.05rem; }
         .type .price { color: var(--neon); font-family: var(--font-heading); font-weight: 700; font-size: 1.25rem; }
         .stepper button:disabled { opacity: .35; cursor: not-allowed; }
-        .soon { position: relative; border-radius: 26px; overflow: hidden; border: 1px solid rgba(204,255,0,.28); background: #0b0b0b; box-shadow: 0 24px 70px rgba(0,0,0,.55), 0 0 60px rgba(204,255,0,.08); }
-        .soon .photo { height: 210px; background: #111 center/cover no-repeat; position: relative; }
-        .soon .photo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.1) 0%, rgba(11,11,11,.6) 60%, #0b0b0b 100%); }
+        .soon { position: relative; border-radius: 26px; overflow: hidden; border: 1px solid rgba(255,42,42,.32); background: #1d0607; box-shadow: 0 24px 70px rgba(0,0,0,.55), 0 0 60px rgba(255,42,42,.1); }
+        .soon .photo { height: 210px; background: #2a0809 center/cover no-repeat; position: relative; }
+        .soon .photo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.1) 0%, rgba(29,6,7,.6) 60%, #1d0607 100%); }
         .soon .body { padding: 0 1.4rem 1.6rem; margin-top: -2.2rem; position: relative; z-index: 2; text-align: center; }
-        .soon .live { display: inline-flex; align-items: center; gap: .55rem; padding: .4rem .95rem; border-radius: 99px; background: rgba(0,0,0,.65); border: 1px solid rgba(204,255,0,.4); color: var(--neon); font-family: var(--font-heading); font-size: .72rem; letter-spacing: .18em; text-transform: uppercase; font-weight: 700; backdrop-filter: blur(8px); }
+        .soon .live { display: inline-flex; align-items: center; gap: .55rem; padding: .4rem .95rem; border-radius: 99px; background: rgba(0,0,0,.65); border: 1px solid rgba(255,42,42,.45); color: var(--neon); font-family: var(--font-heading); font-size: .72rem; letter-spacing: .18em; text-transform: uppercase; font-weight: 700; backdrop-filter: blur(8px); }
         .soon .live i { width: 9px; height: 9px; border-radius: 50%; background: var(--neon); box-shadow: 0 0 12px var(--neon); }
         .soon h1 { font-size: clamp(2rem, 8vw, 2.7rem); margin: 1rem 0 .55rem; line-height: 1.02; }
         .soon h1 em { font-style: normal; color: var(--neon); }
@@ -38,16 +76,16 @@
         .btn svg { width: 20px; height: 20px; flex: none; }
         .btn.wa { background: #25D366; color: #04210f; box-shadow: 0 0 18px rgba(37,211,102,.35); }
         .btn.ig { background: linear-gradient(135deg, #833AB4, #E1306C 60%, #F77737); color: #fff; box-shadow: 0 0 18px rgba(225,48,108,.35); }
-        .soon .member { margin: 1.3rem 0 0; padding: 1.1rem 1.1rem 1.2rem; border-radius: 18px; border: 1px dashed rgba(204,255,0,.35); background: rgba(204,255,0,.05); text-align: center; }
+        .soon .member { margin: 1.3rem 0 0; padding: 1.1rem 1.1rem 1.2rem; border-radius: 18px; border: 1px dashed rgba(255,42,42,.4); background: rgba(255,42,42,.07); text-align: center; }
         .soon .member b { font-family: var(--font-heading); font-size: 1.05rem; }
         .soon .member p { color: var(--gray-light); font-size: .88rem; margin: .3rem 0 .8rem; line-height: 1.45; }
         @media (prefers-reduced-motion: no-preference) { .soon .live i { animation: ping 1.8s ease-in-out infinite; } @keyframes ping { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.5); opacity: .5; } } }
         .done-hero { text-align: center; padding: 1.4rem 1rem .6rem; }
-        .done-hero .party { font-size: 3rem; line-height: 1; filter: drop-shadow(0 0 24px rgba(204,255,0,.5)); }
+        .done-hero .party { font-size: 3rem; line-height: 1; filter: drop-shadow(0 0 24px rgba(255,42,42,.55)); }
         .done-hero h1 { margin: .5rem 0 .3rem; }
-        .mini-pass { position: relative; margin-top: 1rem; padding: 1.2rem 1.2rem 1.3rem; text-align: center; border-radius: 24px; background: linear-gradient(160deg, #161616, #0b0b0b); border: 1px solid rgba(204,255,0,.35); box-shadow: 0 20px 60px rgba(0,0,0,.55), 0 0 50px rgba(204,255,0,.08); }
+        .mini-pass { position: relative; margin-top: 1rem; padding: 1.2rem 1.2rem 1.3rem; text-align: center; border-radius: 24px; background: linear-gradient(160deg, #2a0809, #1d0607); border: 1px solid rgba(255,42,42,.4); box-shadow: 0 20px 60px rgba(0,0,0,.55), 0 0 50px rgba(255,42,42,.1); }
         .mini-pass .label { font-family: var(--font-heading); font-size: .7rem; letter-spacing: .2em; text-transform: uppercase; color: var(--neon); }
-        .mini-pass .qr-frame { width: 230px; max-width: 100%; margin: .8rem auto .2rem; padding: 12px; border-radius: 18px; background: #fff; box-shadow: 0 0 36px rgba(204,255,0,.16); }
+        .mini-pass .qr-frame { width: 230px; max-width: 100%; margin: .8rem auto .2rem; padding: 12px; border-radius: 18px; background: #fff; box-shadow: 0 0 36px rgba(255,42,42,.2); }
         .mini-pass .qr-frame img { width: 100%; height: auto; aspect-ratio: 1; display: block; image-rendering: pixelated; }
         .mini-pass .code { font-family: ui-monospace, Menlo, monospace; color: var(--neon); letter-spacing: .09em; font-size: .85rem; margin: .7rem 0 .9rem; word-break: break-all; }
         .tip { margin-top: 1rem; padding: .9rem 1rem; border: 1px dashed var(--line); border-radius: 14px; color: var(--gray-light); font-size: .88rem; line-height: 1.5; }
@@ -55,10 +93,22 @@
 </head>
 <body>
     <header class="topbar">
-        <a href="/"><img src="/logo-v3.png" alt="UNBOUND Run Club"></a>
+        <a href="/"><img src="/images/final-rave/unbound.webp" alt="UNBOUND Run Club" width="150" height="22"></a>
         <a href="/">&larr; Back to site</a>
     </header>
     <main class="wrap" id="app"><div class="spinner" aria-label="Loading"></div></main>
+
+    <!-- Shown on every view: if someone mistypes their name, email or phone, they can reach us. -->
+    <footer class="helpbar">
+        <div class="wrap">
+            <b>Entered a wrong detail? Need help?</b>
+            <p>Booked with the wrong name, email or number? Message us and we&rsquo;ll fix it on your ticket.</p>
+            <div class="links">
+                <a href="tel:+919075343737">&#9742;&nbsp; +91 90753 43737</a>
+                <a href="mailto:tickets@unboundrunclub.in">&#9993;&nbsp; tickets@unboundrunclub.in</a>
+            </div>
+        </div>
+    </footer>
 
     <script src="/ub.js"></script>
     <script>
@@ -281,7 +331,7 @@
                 var rzp = new window.Razorpay({
                     key: d.key_id, order_id: d.order_id, amount: d.amount, currency: d.currency,
                     name: 'UNBOUND Run Club', description: d.event_title, image: location.origin + '/logo-circle-v3.png',
-                    prefill: d.prefill, theme: { color: '#CCFF00' },
+                    prefill: d.prefill, theme: { color: '#ff2a2a' },
                     handler: function (resp) { confirmPayment(resp, d); },
                     modal: { ondismiss: function () { setMsg('Payment was not completed. You have not been charged.', 'info'); done(); } }
                 });

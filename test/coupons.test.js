@@ -210,26 +210,27 @@ test('the-final-rave: 2% convenience fee goes on top of the price after the coup
   assert.equal(pub.event.fee_percent, 2);
 });
 
-test('the-final-rave early bird: ₹250 before 23 Dec, ₹350 after, automatically', async () => {
+test('the-final-rave: ₹250 right up to the run on 27 Dec, ₹350 only past the cutoff', async () => {
   const env = newEnv();
   const net = fakeNet();
   assert.equal((await createEvent(env, { slug: 'the-final-rave', ticket_types: [{ name: 'Early bird', price_rupees: 250 }] })).http, 201);
   const BEFORE = Math.floor(Date.parse('2026-12-20T10:00:00+05:30') / 1000);
-  const AFTER = Math.floor(Date.parse('2026-12-24T10:00:00+05:30') / 1000);
+  const EVE = Math.floor(Date.parse('2026-12-26T22:00:00+05:30') / 1000);    // night before the run
+  const AFTER = Math.floor(Date.parse('2026-12-27T08:00:00+05:30') / 1000);  // past the cutoff
   const go = async (now, phone) => {
     const res = await eh.handleCheckout({ request: jsonRequest('https://x/api/events/the-final-rave/checkout', buyer({ phone })), env, params: { slug: 'the-final-rave' }, fetchFn: net, now });
     return { http: res.status, ...(await res.json()) };
   };
-  const early = await go(BEFORE, '9811111111');
-  assert.equal(early.amount, 25500);              // ₹250 + 2%
-  const late = await go(AFTER, '9822222222');
-  assert.equal(late.amount, 35700);               // ₹350 + 2%, no manual change needed
+  assert.equal((await go(BEFORE, '9811111111')).amount, 25500);   // ₹250 + 2%
+  assert.equal((await go(EVE, '9833333333')).amount, 25500);      // still ₹250 the night before
+  assert.equal((await go(AFTER, '9822222222')).amount, 35700);    // ₹350 + 2%: the switch still works
 
-  // Public view reflects the same switch.
-  const vEarly = (await (await eh.handleEventGet({ env, params: { slug: 'the-final-rave' }, now: BEFORE })).json()).event;
+  // Public view reflects the same prices.
+  const view = async (now) => (await (await eh.handleEventGet({ env, params: { slug: 'the-final-rave' }, now })).json()).event;
+  const vEarly = await view(EVE);
   assert.equal(vEarly.price_rupees, 250);
   assert.equal(vEarly.early_active, true);
-  const vLate = (await (await eh.handleEventGet({ env, params: { slug: 'the-final-rave' }, now: AFTER })).json()).event;
+  const vLate = await view(AFTER);
   assert.equal(vLate.price_rupees, 350);
   assert.equal(vLate.early_active, false);
 });
