@@ -101,9 +101,14 @@
         .bcard .stepper button { background: #fff; border: 1px solid rgba(27,11,11,.25); color: #1b0b0b; }
         .bcard .total { color: #1b0b0b; } .bcard .total strong { color: var(--red2); }
         .bcard .muted, .bcard .small, .bcard .desc { color: #6a4a4a; }
-        .bcard .btn { background: var(--neon); color: #fff; min-height: 58px; font-size: 24px; box-shadow: 0 10px 26px rgba(0,0,0,.25); }
-        .bcard .btn:hover:not(:disabled) { background: var(--red2); }
-        .bcard .btn:disabled { background: #c9b3a4; color: #fff; }
+        .bcard .btn.block { background: var(--neon); color: #fff; min-height: 58px; font-size: 24px; box-shadow: 0 10px 26px rgba(0,0,0,.25); }
+        .bcard .btn.block:hover:not(:disabled) { background: var(--red2); }
+        .bcard .btn:disabled { background: #c9b3a4; color: #fff; border-color: transparent; }
+        /* Apply sits beside the coupon box: ghost styling is white-on-white here, so invert it. */
+        .bcard .btn.ghost { background: #fff; color: #1b0b0b; border: 1px solid rgba(27,11,11,.3); box-shadow: none; min-height: 50px; font-size: .95rem; }
+        .bcard .btn.ghost:hover:not(:disabled) { background: var(--neon); color: #fff; border-color: var(--neon); }
+        .bcard .coupon .input { text-transform: uppercase; }
+        .bcard .coupon .input::placeholder { text-transform: none; color: #9b8378; }
         .bcard .err { color: #c0121a; }
         .bcard .msg.error { background: rgba(212,20,27,.1); color: #a5101a; border-color: rgba(212,20,27,.35); }
         .about { padding: 46px 0 10px; background: var(--black); }
@@ -284,7 +289,8 @@
             var discountRow = el('div', { class: 'row', style: 'justify-content:space-between;display:none;margin-bottom:.2rem' }, discLabel, discVal);
             var feeVal = el('span', { class: 'muted small' });
             var feeRow = el('div', { class: 'row', style: 'justify-content:space-between;display:none;margin-bottom:.2rem' }, el('span', { class: 'muted small', text: 'Convenience fee (' + (e.fee_percent || 0) + '%)' }), feeVal);
-            function setCoupon(text, ok) { couponMsg.textContent = text || ''; couponMsg.style.color = text ? (ok ? 'var(--neon)' : 'var(--amber)') : ''; }
+            // On the cream ticket card, --neon (red) and --amber both read badly: use ink-dark tones.
+            function setCoupon(text, ok) { couponMsg.textContent = text || ''; couponMsg.style.color = text ? (ok ? '#1b7a3d' : '#a5101a') : ''; couponMsg.style.fontWeight = text ? '600' : ''; }
 
             function count() { return types.reduce(function (n, t) { return n + counts[t.id]; }, 0); }
             function total() { return types.reduce(function (n, t) { return n + counts[t.id] * t.price; }, 0); }
@@ -359,6 +365,9 @@
                     el('div', { class: 'field' }, el('label', { for: 'fName', text: 'Full name' }), f.name, errs.name),
                     el('div', { class: 'field' }, el('label', { for: 'fPhone', text: 'Mobile number' }), el('div', { class: 'row' }, el('span', { class: 'cc', text: '+91' }), f.phone), errs.phone),
                     el('div', { class: 'field' }, el('label', { for: 'fEmail', text: 'Email (we send your ticket here)' }), f.email, errs.email),
+                    el('div', { class: 'field coupon' },
+                        el('label', { for: 'fCoupon', text: 'Coupon code (optional)' }),
+                        el('div', { class: 'row' }, f.coupon, applyBtn)),
                     couponMsg,
                     el('p', { class: 'muted small', style: 'margin:-.2rem 0 .8rem', text: 'Monthly members: your own ticket is free. Use the mobile number you joined with.' }),
                     discountRow, feeRow,
@@ -419,7 +428,7 @@
                 clock.m.textContent = two(Math.floor(secs / 60) % 60);
                 clock.s.textContent = two(secs % 60);
             }
-            // Coupons aren't shown as a field. A code rides in the link (…/run?e=slug&coupon=CODE) and applies itself.
+            // A code can also ride in the link (…/run?e=slug&coupon=CODE): fill the box and apply it.
             if (e.on_sale) { var urlCoupon = new URLSearchParams(location.search).get('coupon'); if (urlCoupon) { f.coupon.value = urlCoupon; applyCoupon(); } }
 
             function submit(ev) {
