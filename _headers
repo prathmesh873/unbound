@@ -71,7 +71,6 @@
 
 /sw.js
   Cache-Control: no-cache
-  Service-Worker-Allowed: /
 
 /manifest.json
   Cache-Control: public, max-age=3600
