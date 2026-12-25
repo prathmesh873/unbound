@@ -3,6 +3,7 @@
 (function () {
   'use strict';
   var el = UB.el, root = document.getElementById('root');
+  var BUILD = '2026-12-25 12:38';   // shown in More, so it is obvious which build a phone is running
   var enc = encodeURIComponent;
 
   /* The token lives in localStorage, not sessionStorage: an installed app that forgets
@@ -514,6 +515,19 @@
       el('p', { class: 'muted', style: 'font-size:13.5px', text: 'iPhone: Share \u2192 Add to Home Screen. Android: menu \u2192 Install app.' })));
     v.appendChild(el('button', { class: 'btn bad', style: 'margin-top:14px', text: 'Sign out',
       onclick: function () { if (confirm('Sign out of UNBOUND Ops on this phone?')) { setToken(''); S.events = []; S.attendees = []; lock(); } } }));
+    v.appendChild(el('button', { class: 'muted', style: 'display:block;width:100%;text-align:center;font-size:12px;margin-top:18px',
+      text: 'Build ' + BUILD + ' \u00B7 tap to force update',
+      onclick: function () {
+        toast('Updating\u2026');
+        var done = function () { location.reload(true); };
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.getRegistrations().then(function (rs) {
+            return Promise.all(rs.map(function (r) { return r.unregister(); }));
+          }).then(function () {
+            return caches && caches.keys ? caches.keys().then(function (k) { return Promise.all(k.map(function (n) { return caches.delete(n); })); }) : null;
+          }).then(done, done);
+        } else done();
+      } }));
   }
 
   /* ───────── sub-screens ───────── */
