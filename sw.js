@@ -1,7 +1,7 @@
 /* UNBOUND Ops service worker.
    Deliberately narrow: it owns the ops app shell and nothing else.
    - /api/* is never touched, so payments, scans and admin calls are always live.
-   - /admin, /scan, /ticket and the public site are never cached.
+   - /scan, /ticket and the public site are never cached.
    - ub.js and ub.css are shared with /run (payments), so they are left to the network:
      the app can never hand the booking page a stale copy of shared code.
    - Network-first, cache only as an offline fallback. Cache-first was wrong here: it

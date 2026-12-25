@@ -26,7 +26,8 @@ const exists = (path) => routes().some((r) => r.re.test(path));
 const startsSomeRoute = (prefix) => routes().some((r) => r.template.startsWith(prefix.replace(/\/$/, '')));
 
 test('every API address the pages call has a route file behind it', () => {
-  const pages = ['run.html', 'ticket.html', 'scan.html', 'admin.html', 'index.html'].map((f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'));
+  // app.js is the ops app (it replaced admin.html), so it is scanned like a page.
+  const pages = ['run.html', 'ticket.html', 'scan.html', 'app.js', 'index.html'].map((f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'));
   const urls = new Set();
   for (const src of pages) for (const m of src.matchAll(/['"`](\/api\/[A-Za-z0-9_\-/.]+)/g)) urls.add(m[1]);
   assert.ok(urls.size > 8, 'expected to find the API calls');

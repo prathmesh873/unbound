@@ -33,14 +33,6 @@
 # Private pages: never cached, never indexed by search engines.
 # Cloudflare Pages serves these at the pretty URL (/admin) and redirects /admin.html → /admin,
 # so the rules must cover BOTH paths or the headers only land on the unused redirect.
-/admin
-  Cache-Control: no-store
-  X-Robots-Tag: noindex, nofollow
-
-/admin.html
-  Cache-Control: no-store
-  X-Robots-Tag: noindex, nofollow
-
 /scan
   Cache-Control: no-store
   X-Robots-Tag: noindex, nofollow

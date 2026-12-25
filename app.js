@@ -29,6 +29,18 @@
   }
   function buzz(p) { if (navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} }
   function money(p) { return UB.rupees(p || 0); }
+  function download(path, filename) {
+    toast('Preparing\u2026');
+    fetch(path, { headers: { Authorization: 'Bearer ' + token() } })
+      .then(function (res) { if (!res.ok) throw new Error('x'); return res.blob(); })
+      .then(function (blob) {
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = filename;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+        toast('Downloaded ' + filename, 'ok');
+      }).catch(function () { toast('Could not download the file.', 'bad'); });
+  }
   function fail(r, fallback) {
     var d = r && r.data || {};
     var fe = d.fields ? Object.keys(d.fields).map(function (k) { return d.fields[k]; }).join('. ') : '';
@@ -366,6 +378,7 @@
       bar.appendChild(el('button', { class: 'btn ghost', text: 'Message (' + n + ')', onclick: function () { S.msgTo = picked(); openSub('message'); } }));
       bar.appendChild(el('button', { class: 'btn ghost', text: 'Resend', onclick: bulkResend }));
       bar.appendChild(el('button', { class: 'btn bad', text: 'Cancel', onclick: bulkCancel }));
+      bar.appendChild(el('button', { class: 'btn bad', text: 'Delete', onclick: bulkDelete }));
     }
     function bulkResend() {
       var ids = {}; picked().forEach(function (a) { ids[a.order_id] = 1; });
@@ -376,6 +389,19 @@
         toast(r.ok ? 'Sent ' + (r.data.sent || 0) + ', failed ' + (r.data.failed || 0) + '.' : fail(r), r.ok ? 'ok' : 'bad');
         S.picked = {}; paint();
       }).catch(function () {});
+    }
+    function bulkDelete() {
+      var t = picked();
+      if (!t.length) return;
+      if (!confirm('Permanently DELETE ' + t.length + ' entr' + (t.length === 1 ? 'y' : 'ies') + '?\n\nThis removes them from the list, sales totals and insights. It cannot be undone.')) return;
+      toast('Deleting\u2026');
+      var done = 0, failed = 0;
+      t.reduce(function (c, a) {
+        return c.then(function () { return post('/api/admin/tickets/' + enc(a.code) + '/delete', {}).then(function (r) { r.ok ? done++ : failed++; }); });
+      }, Promise.resolve()).then(function () {
+        toast(done + ' deleted' + (failed ? ', ' + failed + ' failed' : '') + '.', failed ? 'bad' : 'ok');
+        S.picked = {}; S.bulk = false; reload(viewPeople);
+      });
     }
     function bulkCancel() {
       var t = picked().filter(function (a) { return a.status === 'valid'; });
@@ -488,13 +514,20 @@
       row('Add a ticket by hand', 'Complimentary, cash or UPI', function () { openSub('addHand'); }),
       row('Import from Playo', 'Turn Playo buyers into UNBOUND tickets', function () { openSub('playo'); }),
       row('Message everyone', 'Email all buyers of this run', function () { S.msgTo = null; openSub('message'); }),
-      row('Payments to check', 'Paid but no ticket', function () { openSub('stuck'); })));
+      row('Payments to check', 'Paid but no ticket', function () { openSub('stuck'); }),
+      row('Export attendees (CSV)', 'This run, as a spreadsheet', function () {
+        if (!run) return toast('Pick a run first.', 'bad');
+        download('/api/admin/events/' + enc(run.slug) + '/attendees?format=csv', run.slug + '-attendees.csv');
+      })));
 
     v.appendChild(el('div', { class: 'lbl', style: 'margin-top:20px', text: 'Business' }));
     v.appendChild(el('div', { class: 'menu' },
       row('Insights', 'Revenue, attendance, coupons', function () { openSub('insights'); }),
       row('Monthly members', 'Who is active', function () { openSub('members'); }),
       row('Activity log', 'What changed and when', function () { openSub('log'); }),
+      row('Export members (CSV)', 'All monthly members', function () {
+        download('/api/admin/members?format=csv&status=all', 'unbound-members.csv');
+      }),
       row('Email me a summary', 'Today\u2019s numbers to your inbox', function () {
         toast('Sending…');
         post('/api/admin/summary').then(function (r) {
@@ -507,8 +540,8 @@
     v.appendChild(el('div', { class: 'menu' },
       el('a', { class: 'mrow', href: run ? '/run?e=' + enc(run.slug) : '/run', target: '_blank', rel: 'noopener' },
         el('span', { class: 't' }, 'Booking page', el('span', { class: 'd', text: 'What runners see' })), el('span', { class: 'chev', text: '↗' })),
-      el('a', { class: 'mrow', href: '/admin', target: '_blank', rel: 'noopener' },
-        el('span', { class: 't' }, 'Full web admin', el('span', { class: 'd', text: 'The desktop version' })), el('span', { class: 'chev', text: '↗' }))));
+      el('a', { class: 'mrow', href: '/', target: '_blank', rel: 'noopener' },
+        el('span', { class: 't' }, 'Main site', el('span', { class: 'd', text: 'unboundrunclub.in' })), el('span', { class: 'chev', text: '↗' }))));
 
     v.appendChild(el('div', { class: 'card', style: 'margin-top:20px' },
       el('div', { class: 'lbl', text: 'Install' }),
@@ -819,6 +852,31 @@
     }
     ((e && e.ticket_types && e.ticket_types.length) ? e.ticket_types : [null]).forEach(typeRow);
 
+    var couponWrap = el('div');
+    function couponRow(c) {
+      var code = el('input', { class: 'input', placeholder: 'RAVE50', value: c ? (c.code || '') : '', style: 'text-transform:uppercase' });
+      var kind = el('select', { class: 'input' },
+        el('option', { value: 'percent', text: '% off' }),
+        el('option', { value: 'flat', text: '\u20B9 off' }));
+      if (c && c.kind) kind.value = c.kind;
+      var val = el('input', { class: 'input', type: 'number', min: '0', placeholder: 'Amount', value: c && c.value !== undefined ? String(c.value) : '' });
+      var max = el('input', { class: 'input', type: 'number', min: '0', placeholder: 'Max uses (0 = any)', value: c && c.max_uses !== undefined ? String(c.max_uses) : '' });
+      var label = el('input', { class: 'input', placeholder: 'Who it is for (optional)', value: c ? (c.label || '') : '' });
+      var del = el('button', { class: 'btn ghost sm', text: 'Remove', onclick: function () { box.remove(); } });
+      var box = el('div', { class: 'card', style: 'padding:14px;margin-bottom:10px' },
+        code, el('div', { class: 'grid2', style: 'margin-top:10px' }, kind, val),
+        el('div', { style: 'margin-top:10px' }, max),
+        el('div', { style: 'margin-top:10px' }, label),
+        el('div', { style: 'margin-top:10px' }, del));
+      box._get = function () {
+        return { code: code.value, kind: kind.value, value: val.value === '' ? '' : Number(val.value),
+                 max_uses: max.value === '' ? 0 : Number(max.value), label: label.value };
+      };
+      couponWrap.appendChild(box); return box;
+    }
+
+    ((e && e.coupons && e.coupons.length) ? e.coupons : []).forEach(couponRow);
+
     if (creating) v.appendChild(field('Address (slug)', F.slug, 'Lowercase letters, numbers and dashes. Cannot change later.'));
     v.appendChild(field('Title', F.title));
     v.appendChild(field('Description', F.desc));
@@ -830,6 +888,10 @@
     v.appendChild(el('div', { class: 'lbl', text: 'Ticket types' }));
     v.appendChild(typeWrap);
     v.appendChild(el('button', { class: 'btn ghost sm', style: 'margin-bottom:16px', text: '+ Add ticket type', onclick: function () { typeRow(null); } }));
+    v.appendChild(el('div', { class: 'lbl', style: 'margin-top:8px', text: 'Discount coupons' }));
+    v.appendChild(el('p', { class: 'muted', style: 'font-size:12.5px;margin:-4px 0 10px 2px', text: 'One per influencer or promo. Counted only when someone actually pays.' }));
+    v.appendChild(couponWrap);
+    v.appendChild(el('button', { class: 'btn ghost sm', style: 'margin-bottom:16px', text: '+ Add coupon', onclick: function () { couponRow(null); } }));
     v.appendChild(el('div', { class: 'grid2' }, field('Capacity (0 = no limit)', F.cap), field('Max per order', F.maxo)));
     v.appendChild(field('Status', F.status));
 
@@ -840,6 +902,7 @@
         title: F.title.value, description: F.desc.value, image_url: F.image.value,
         location_name: F.locName.value, location_address: F.locAddr.value, map_url: F.map.value,
         ticket_types: [].map.call(typeWrap.children, function (r) { return r._get(); }).filter(function (t) { return t.name; }),
+        coupons: [].map.call(couponWrap.children, function (r) { return r._get(); }).filter(function (c) { return c.code; }),
         capacity: F.cap.value === '' ? 0 : Number(F.cap.value),
         max_per_order: F.maxo.value === '' ? 4 : Number(F.maxo.value),
         status: F.status.value,

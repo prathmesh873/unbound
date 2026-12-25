@@ -1,0 +1,4 @@
+# The web admin dashboard is retired: the ops app at /app does all of it.
+# Anyone (or any bookmark) landing on the old address goes to the app.
+/admin      /app  301
+/admin.html /app  301
