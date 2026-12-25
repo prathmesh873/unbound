@@ -59,8 +59,11 @@
   X-Robots-Tag: noindex, nofollow
   Referrer-Policy: no-referrer
 
-# Ops app (private, like /admin). The service worker must never be held in a cache,
-# or a deploy cannot reach phones that already installed the app.
+# Ops app (private, like /admin).
+# Note: Cloudflare Pages forces max-age=14400 on .js and ignores the rule below, so sw.js
+# is served cached whatever we ask. It does not matter: browsers fetch the worker script
+# past the HTTP cache when checking for updates (updateViaCache defaults to "imports"),
+# so a deploy still reaches phones that already installed the app. The rule stays as intent.
 /app
   Cache-Control: no-store
   X-Robots-Tag: noindex, nofollow
