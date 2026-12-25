@@ -35,7 +35,7 @@ body::before{ /* one soft lime bloom, so the black has depth instead of being fl
   content:'';position:fixed;inset:0 0 auto;height:420px;pointer-events:none;z-index:0;
   background:radial-gradient(90% 100% at 50% -20%, rgba(204,255,0,.10), transparent 70%);
 }
-button,input,select{font:inherit;color:inherit;border:none;background:none;touch-action:manipulation}
+button,input,select,textarea{font:inherit;color:inherit;border:none;background:none;touch-action:manipulation}
 h1,h2,h3{font-family:var(--head);line-height:1.1;letter-spacing:-.02em}
 .num{font-family:var(--head);font-variant-numeric:tabular-nums;letter-spacing:-.03em}
 .muted{color:var(--muted)}
@@ -153,6 +153,34 @@ main{position:relative;z-index:1;padding:18px 20px calc(var(--tab-h) + env(safe-
 @keyframes sh{to{background-position:-220% 0}}
 .toast{position:fixed;left:20px;right:20px;bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 18px);z-index:50;
   background:#1C1C24;border:1px solid var(--line);border-radius:16px;padding:14px 16px;font-size:14.5px;box-shadow:0 14px 40px rgba(0,0,0,.6);animation:up .22s}
+
+/* menu rows */
+.menu{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--card)}
+.mrow{display:flex;align-items:center;gap:13px;width:100%;padding:16px;border-bottom:1px solid var(--line);text-align:left;transition:background .15s}
+.mrow:last-child{border-bottom:none}
+.mrow:active{background:var(--card-2)}
+.mrow .t{flex:1;min-width:0;font-weight:500;font-size:15.5px}
+.mrow .d{display:block;font-weight:400;font-size:12.5px;color:var(--muted);margin-top:3px}
+.mrow .chev{color:var(--muted);font-size:19px;flex:none}
+.mrow.bad .t{color:#FF8A8A}
+/* segmented filter */
+.seg{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;margin-top:12px}
+.seg::-webkit-scrollbar{display:none}
+.seg button{flex:none;padding:8px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);font:600 13px/1 var(--body);color:var(--muted)}
+.seg button.on{background:var(--lime);color:#0A0A0C;border-color:var(--lime)}
+/* forms */
+.fld{margin-bottom:14px}
+textarea.input{min-height:120px;padding:14px 16px;resize:vertical;line-height:1.5}
+select.input{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 20px) 24px,calc(100% - 14px) 24px;background-size:6px 6px;background-repeat:no-repeat}
+.chk{width:24px;height:24px;border-radius:8px;border:1.5px solid var(--line);flex:none;display:grid;place-items:center;background:var(--card-2)}
+.chk.on{background:var(--lime);border-color:var(--lime);color:#0A0A0C;font-weight:700;font-size:14px}
+.barbtn{position:sticky;bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 10px);z-index:12;display:flex;gap:9px;padding:10px;border-radius:18px;background:rgba(18,18,24,.92);backdrop-filter:blur(18px);border:1px solid var(--line);margin-top:14px}
+.barbtn .btn{min-height:46px;font-size:14px}
+.kv{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.kv:last-child{border-bottom:none}
+.kv span:first-child{color:var(--muted)}
+.logline{padding:12px 0;border-bottom:1px solid var(--line)}
+.logline:last-child{border-bottom:none}
 .toast.ok{border-color:rgba(61,220,132,.4)} .toast.bad{border-color:rgba(255,77,77,.4)}
 </style>
 </head>
