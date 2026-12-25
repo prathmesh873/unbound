@@ -58,3 +58,20 @@
   Cache-Control: no-store
   X-Robots-Tag: noindex, nofollow
   Referrer-Policy: no-referrer
+
+# Ops app (private, like /admin). The service worker must never be held in a cache,
+# or a deploy cannot reach phones that already installed the app.
+/app
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow
+
+/app.html
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow
+
+/sw.js
+  Cache-Control: no-cache
+  Service-Worker-Allowed: /
+
+/manifest.json
+  Cache-Control: public, max-age=3600

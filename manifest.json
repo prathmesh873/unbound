@@ -1,0 +1,21 @@
+{
+  "name": "UNBOUND Ops",
+  "short_name": "UNBOUND Ops",
+  "description": "Door check-in, attendees and sales for UNBOUND Run Club.",
+  "start_url": "/app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#07070A",
+  "theme_color": "#07070A",
+  "categories": ["business", "productivity"],
+  "icons": [
+    { "src": "/images/app/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/images/app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/images/app/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Scan tickets", "short_name": "Scan", "url": "/app", "icons": [{ "src": "/images/app/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Full admin", "short_name": "Admin", "url": "/admin" }
+  ]
+}
