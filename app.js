@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var el = UB.el, root = document.getElementById('root');
-  var BUILD = '2026-12-27 03:40';   // shown in More, so it is obvious which build a phone is running
+  var BUILD = '2026-12-27 04:15';   // shown in More, so it is obvious which build a phone is running
   var enc = encodeURIComponent;
 
   /* The token lives in localStorage, not sessionStorage: an installed app that forgets
@@ -369,6 +369,8 @@
         show('ok', 'COFFEE OK', who, left);
       } else if (d.result === 'already_taken') {
         show('bad', 'ALREADY TAKEN', who, d.coffee_at ? 'Coffee at ' + UB.fmtTime(d.coffee_at) : 'This ticket already had its coffee');
+      } else if (d.result === 'not_eligible') {
+        show('warn', 'NO COFFEE', who, 'Tagged ' + (d.tag || 'no coffee') + ' \u00B7 allow it on their row in People');
       } else if (d.result === 'sold_out') show('warn', 'NONE LEFT', 'All ' + d.stock + ' coffees are gone', who);
       else if (d.result === 'wrong_event') show('warn', 'WRONG RUN', who, 'For: ' + (d.event_title || 'another run'));
       else if (d.result === 'void') show('bad', 'CANCELLED', who, 'This ticket was cancelled');
@@ -547,6 +549,23 @@
         var next = a.tag === 'influencer' ? 'general' : 'influencer';
         post('/api/admin/orders/' + enc(a.order_id) + '/update', { tag: next }).then(function (r) { r.ok ? done('Tagged ' + next + '.') : toast(fail(r), 'bad'); }).catch(function () {});
       } })));
+    // Coffee for this one person, over whatever their tag says. Their QR never changes.
+    var cState = a.coffee_at ? 'taken' : (a.coffee_ok === 1 ? 'yes' : a.coffee_ok === 0 ? 'no' : 'tag');
+    box.appendChild(el('div', { class: 'kv', style: 'margin-top:10px' },
+      el('span', { text: 'Coffee' }),
+      el('span', { text: a.coffee_at ? 'Taken at ' + UB.fmtTime(a.coffee_at)
+        : cState === 'yes' ? 'Allowed, whatever the tag'
+        : cState === 'no' ? 'Refused, whatever the tag'
+        : 'By tag (' + (a.tag || 'general') + ')' })));
+    if (!a.coffee_at) {
+      box.appendChild(el('div', { class: 'seg', style: 'margin-top:4px' },
+        [['tag', 'By tag'], ['yes', 'Allow'], ['no', 'Refuse']].map(function (o) {
+          return el('button', { class: cState === o[0] ? 'on' : '', text: o[1], onclick: function () {
+            post('/api/admin/coffee/allow', { code: a.code, on: o[0] === 'tag' ? null : o[0] === 'yes' })
+              .then(function (r) { r.ok ? done('Coffee: ' + o[1].toLowerCase() + '.') : toast(fail(r), 'bad'); }).catch(function () {});
+          } });
+        })));
+    }
     box.appendChild(el('button', { class: 'btn ghost sm', style: 'margin-top:10px', text: 'Resend ticket email', onclick: function () {
       toast('Sending…');
       post('/api/admin/orders/bulk-resend', { order_ids: [a.order_id] }).then(function (r) { r.ok ? done('Ticket email sent.') : toast(fail(r), 'bad'); }).catch(function () {});

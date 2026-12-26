@@ -343,12 +343,20 @@ test('tag: manual add stores the tag, and an order can be re-tagged later', asyn
   assert.equal((await log(env))[0].action, 'order.tag');
 });
 
-test('tag: defaults to general and a bogus value falls back to general', async () => {
+test('tag: defaults to general, keeps any real tag, and refuses junk', async () => {
   const { env, net } = await setup();
   await manual(env, net, person());                                  // no tag
   assert.equal(row(env, 'SELECT tag FROM orders').tag, 'general');
-  const out = await manual(env, net, person({ tag: 'VIP', phone: '9000000003', email: 'x@example.com' }));
-  assert.equal(row(env, 'SELECT tag FROM orders WHERE id = ?', out.order_id).tag, 'general');
+
+  // Every tag is honoured, not collapsed: the coffee rule reads it, so volunteer must survive.
+  const vol = await manual(env, net, person({ tag: 'volunteer', phone: '9000000003', email: 'x@example.com' }));
+  assert.equal(row(env, 'SELECT tag FROM orders WHERE id = ?', vol.order_id).tag, 'volunteer');
+
+  const vip = await manual(env, net, person({ tag: 'VIP', phone: '9000000004', email: 'y@example.com' }));
+  assert.equal(row(env, 'SELECT tag FROM orders WHERE id = ?', vip.order_id).tag, 'vip', 'lower-cased, not thrown away');
+
+  const junk = await manual(env, net, person({ tag: 'not a tag!!', phone: '9000000005', email: 'z@example.com' }));
+  assert.equal(row(env, 'SELECT tag FROM orders WHERE id = ?', junk.order_id).tag, 'general', 'junk still falls back');
 });
 
 test('manual ticket: complimentary is free, and sending the email is optional', async () => {

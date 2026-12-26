@@ -210,8 +210,8 @@ export function setEmailResult(DB, orderId, status, error, now) {
 
 export function getTicketDetail(DB, code) {
   return DB.prepare(
-    `SELECT t.code, t.seq, t.status, t.checked_in_at, t.coffee_at, t.holder_name, t.type_name, t.event_slug,
-            o.quantity, o.member_free, o.buyer_phone, o.buyer_name, o.buyer_email, o.id AS order_id,
+    `SELECT t.code, t.seq, t.status, t.checked_in_at, t.coffee_at, t.coffee_ok, t.holder_name, t.type_name, t.event_slug,
+            o.tag, o.quantity, o.member_free, o.buyer_phone, o.buyer_name, o.buyer_email, o.id AS order_id,
             e.title, e.starts_at, e.image_url, e.location_name, e.location_address, e.map_url
      FROM tickets t JOIN orders o ON o.id = t.order_id JOIN events e ON e.slug = t.event_slug
      WHERE t.code = ?1`,
@@ -241,6 +241,32 @@ export async function coffeeStock(DB) {
 
 export const COFFEE_STOCK_DEFAULT = 80;
 
+/** Tags that get no free coffee. Every other tag does. Stored as a comma-separated list. */
+export const COFFEE_NO_TAGS_DEFAULT = ['volunteer'];
+
+export async function coffeeNoTags(DB) {
+  const row = await DB.prepare("SELECT value FROM settings WHERE key = 'coffee_no_tags'").first();
+  if (row === null || row === undefined) return COFFEE_NO_TAGS_DEFAULT.slice();
+  return String(row.value).split(',').map((t) => t.trim().toLowerCase()).filter(Boolean);
+}
+
+/**
+ * Is this ticket entitled to a coffee? coffee_ok decides when it is set (1 yes, 0 no);
+ * with it unset the order's tag decides, so re-tagging someone in the app takes effect
+ * on their next scan with nothing to reissue.
+ */
+export function coffeeEligible(ticket, noTags) {
+  if (ticket.coffee_ok === 1) return true;
+  if (ticket.coffee_ok === 0) return false;
+  return !noTags.includes(String(ticket.tag ?? '').toLowerCase());
+}
+
+/** Give one ticket its own answer, whatever its tag says. null hands it back to the tag. */
+export function setTicketCoffeeOk(DB, code, value) {
+  return DB.prepare('UPDATE tickets SET coffee_ok = ?2 WHERE code = ?1')
+    .bind(code, value === null ? null : (value ? 1 : 0)).run();
+}
+
 export function coffeeCounts(DB, slug) {
   return DB.prepare(
     `SELECT COUNT(*) AS tickets,
@@ -255,22 +281,28 @@ export function coffeeCounts(DB, slug) {
  * `coffee_at IS NULL` test and the write happen in a single statement. The stock limit is
  * checked in the same statement, so the run cannot go over it either.
  */
-export async function redeemCoffee(DB, code, eventSlug, now, stock) {
+export async function redeemCoffee(DB, code, eventSlug, now, stock, noTags = []) {
+  // The tag list goes in as its own placeholders so a tag can never be read as SQL.
+  const holes = noTags.map((_, i) => `?${5 + i}`).join(', ');
+  const byTag = noTags.length
+    ? `(SELECT tag FROM orders WHERE orders.id = tickets.order_id) NOT IN (${holes})`
+    : '1 = 1';
   const r = await DB.prepare(
     `UPDATE tickets SET coffee_at = ?2
      WHERE code = ?1
        AND coffee_at IS NULL
        AND status != 'void'
        AND (?3 IS NULL OR event_slug = ?3)
+       AND (coffee_ok = 1 OR (coffee_ok IS NULL AND ${byTag}))
        AND (?4 = 0 OR (SELECT COUNT(coffee_at) FROM tickets AS seen
                        WHERE seen.event_slug = tickets.event_slug AND seen.status != 'void') < ?4)`,
-  ).bind(code, now, eventSlug ?? null, stock ?? 0).run();
+  ).bind(code, now, eventSlug ?? null, stock ?? 0, ...noTags).run();
   return r.meta.changes === 1;
 }
 
 export async function attendees(DB, slug) {
   const { results } = await DB.prepare(
-    `SELECT t.code, t.seq, t.holder_name, t.type_name, t.status, t.checked_in_at, t.void_reason,
+    `SELECT t.code, t.seq, t.holder_name, t.type_name, t.status, t.checked_in_at, t.void_reason, t.coffee_at, t.coffee_ok,
             o.id AS order_id, o.buyer_name, o.buyer_email, o.buyer_phone, o.member_free, o.amount,
             o.quantity, o.email_status, o.paid_at, o.source, o.note, o.coupon_code, o.coupon_discount, o.tag
      FROM tickets t JOIN orders o ON o.id = t.order_id

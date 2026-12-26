@@ -86,6 +86,32 @@ export async function handleAdminResend({ request, env, params, fetchFn = fetch,
   return json({ ok: r.email === 'sent', email: r.email, error: r.error ?? null });
 }
 
+/**
+ * Say yes or no to one person's coffee, over whatever their tag says.
+ * `on` true gives them one even if their tag is on the no-coffee list, false refuses them
+ * even if it is not, and null hands the decision back to the tag.
+ */
+export async function handleAdminCoffeeAllow({ request, env, now = nowSeconds() }) {
+  env = cleanEnv(env);
+  const denied = await requireAdmin(request, env);
+  if (denied) return denied;
+
+  let body;
+  try { body = await readJson(request); } catch { return bad('Invalid request'); }
+
+  const code = cleanTicketCode(body.code);
+  if (!code) return bad('Not a ticket code', 404);
+  const t = await ev.getTicketDetail(env.DB, code);
+  if (!t) return bad('Ticket not found', 404);
+
+  const on = body.on === null || body.on === undefined ? null : !!body.on;
+  await ev.setTicketCoffeeOk(env.DB, code, on);
+  await ev.logAdmin(env.DB, 'coffee.allow', code, `${t.holder_name} -> ${on === null ? 'by tag' : on ? 'yes' : 'no'}`, now);
+
+  const noTags = await ev.coffeeNoTags(env.DB);
+  return json({ ok: true, code, coffee_ok: on, eligible: ev.coffeeEligible({ ...t, coffee_ok: on === null ? null : (on ? 1 : 0) }, noTags) });
+}
+
 /** How the coffee is going: how many have gone, out of how many there are. */
 export async function handleAdminCoffeeStats({ request, env }) {
   env = cleanEnv(env);
@@ -118,7 +144,8 @@ export async function handleAdminCoffee({ request, env, now = nowSeconds() }) {
   const eventSlug = typeof body.event_slug === 'string' && body.event_slug ? body.event_slug : null;
 
   const stock = await ev.coffeeStock(env.DB);
-  const given = await ev.redeemCoffee(env.DB, code, eventSlug, now, stock);
+  const noTags = await ev.coffeeNoTags(env.DB);
+  const given = await ev.redeemCoffee(env.DB, code, eventSlug, now, stock, noTags);
   const t = await ev.getTicketDetail(env.DB, code);
   if (!t) return json({ result: 'invalid' });
 
@@ -127,6 +154,7 @@ export async function handleAdminCoffee({ request, env, now = nowSeconds() }) {
     if (eventSlug && t.event_slug !== eventSlug) result = 'wrong_event';
     else if (t.status === 'void') result = 'void';
     else if (t.coffee_at) result = 'already_taken';
+    else if (!ev.coffeeEligible(t, noTags)) result = 'not_eligible';
     else result = 'sold_out';
   }
 
@@ -134,7 +162,7 @@ export async function handleAdminCoffee({ request, env, now = nowSeconds() }) {
   const taken = Number(counts?.taken ?? 0);
   return json({
     result, holder_name: t.holder_name, ticket_type: t.type_name, seq: t.seq, quantity: t.quantity,
-    event_title: t.title, coffee_at: t.coffee_at, checked_in_at: t.checked_in_at,
+    event_title: t.title, coffee_at: t.coffee_at, checked_in_at: t.checked_in_at, tag: t.tag,
     taken, stock, left: stock ? Math.max(0, stock - taken) : null,
   });
 }

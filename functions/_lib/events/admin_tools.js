@@ -99,7 +99,8 @@ export async function handleAdminOrderUpdate({ request, env, params, now = nowSe
   await ev.updateOrderBuyer(env.DB, order.id, { name: check.value.name, email: check.value.email, phone: check.value.phone }, now);
   let tag = order.tag;
   if (input.tag !== undefined) {
-    tag = input.tag === 'influencer' ? 'influencer' : 'general';
+    // Every tag is kept as it is given, so a volunteer stays a volunteer through an edit.
+    tag = ev.normalizeTag(input.tag);
     await ev.setOrderTag(env.DB, order.id, tag, now);
     await ev.logAdmin(env.DB, 'order.tag', order.id, `${order.buyer_name} -> ${tag}`, now);
   }
@@ -201,7 +202,7 @@ export async function handleAdminManualTicket({ request, env, params, fetchFn = 
     id: randomId('manual_'), event_slug: e.slug, buyer_name: who.value.name, buyer_email: who.value.email, buyer_phone: who.value.phone,
     quantity: basket.quantity, amount: payment === 'cash' ? gross : 0, member_free: false, items: JSON.stringify(basket.items),
     source: 'manual', note: note || (payment === 'comp' ? 'Complimentary' : 'Paid offline'), email_status: sendEmail ? 'pending' : 'none',
-    tag: input.tag === 'influencer' ? 'influencer' : 'general',
+    tag: ev.normalizeTag(input.tag),
   };
   await ev.insertOrder(env.DB, order, now);
   const done = await fulfillOrder({ env, orderId: order.id, paymentId: payment === 'cash' ? 'manual-cash' : 'manual-comp', now, fetchFn });

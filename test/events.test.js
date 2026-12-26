@@ -925,3 +925,90 @@ test('coffee counts: every scan answer carries the fresh total, refusals include
   assert.equal((await coffee(env, { code: codes[0] }, TOKEN, NOW + 60)).taken, 1, 'a refused repeat still reports the real total');
   assert.equal((await coffee(env, { code: codes[1] })).taken, 2);
 });
+
+/* ──────────────────────── coffee: who is entitled ──────────────────────── */
+
+const setNoTags = (env, list) =>
+  env.DB.raw.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('coffee_no_tags', ?)").run(list);
+const tagOrder = (env, tag) => env.DB.raw.prepare('UPDATE orders SET tag = ?').run(tag);
+const allow = async (env, code, on, headers = TOKEN) => {
+  const res = await eh.handleAdminCoffeeAllow({ request: jsonRequest('https://x/api/admin/coffee/allow', { code, on }, headers), env, now: NOW });
+  return { http: res.status, ...(await res.json()) };
+};
+
+test('coffee: a volunteer is refused, and the stock is not touched', async () => {
+  const { env, codes } = await paidTicket();
+  tagOrder(env, 'volunteer');
+
+  const r = await coffee(env, { code: codes[0] });
+  assert.equal(r.result, 'not_eligible');
+  assert.equal(r.tag, 'volunteer');
+  assert.equal(r.taken, 0, 'nothing was handed over');
+  assert.equal(row(env, 'SELECT coffee_at FROM tickets').coffee_at, null);
+});
+
+test('coffee: every other tag still gets one', async () => {
+  for (const tag of ['general', 'playo', 'influencer', 'sponsor', 'dj']) {
+    const { env, codes } = await paidTicket();
+    tagOrder(env, tag);
+    assert.equal((await coffee(env, { code: codes[0] })).result, 'ok', `${tag} should get a coffee`);
+  }
+});
+
+test('coffee: the no-coffee list is configurable, and an empty list lets everyone through', async () => {
+  const a = await paidTicket();
+  tagOrder(a.env, 'sponsor');
+  setNoTags(a.env, 'volunteer,sponsor');
+  assert.equal((await coffee(a.env, { code: a.codes[0] })).result, 'not_eligible');
+
+  const b = await paidTicket();
+  tagOrder(b.env, 'volunteer');
+  setNoTags(b.env, '');
+  assert.equal((await coffee(b.env, { code: b.codes[0] })).result, 'ok', 'no list = nobody is excluded');
+});
+
+test('coffee: one volunteer can be let through, and their own QR then works', async () => {
+  const { env, codes } = await paidTicket();
+  tagOrder(env, 'volunteer');
+  assert.equal((await coffee(env, { code: codes[0] })).result, 'not_eligible');
+
+  assert.equal((await allow(env, codes[0], true)).eligible, true);
+  const r = await coffee(env, { code: codes[0] }, TOKEN, NOW + 60);
+  assert.equal(r.result, 'ok', 'the same code, no reissue');
+  assert.equal(row(env, 'SELECT coffee_at FROM tickets').coffee_at, NOW + 60);
+
+  // And once taken it is still one coffee, allowed or not.
+  assert.equal((await coffee(env, { code: codes[0] }, TOKEN, NOW + 120)).result, 'already_taken');
+});
+
+test('coffee: one person can be shut out even though their tag is fine', async () => {
+  const { env, codes } = await paidTicket();
+  tagOrder(env, 'playo');
+  assert.equal((await allow(env, codes[0], false)).eligible, false);
+  assert.equal((await coffee(env, { code: codes[0] })).result, 'not_eligible');
+  assert.equal(row(env, 'SELECT coffee_at FROM tickets').coffee_at, null);
+});
+
+test('coffee: handing the decision back to the tag works both ways', async () => {
+  const { env, codes } = await paidTicket();
+  tagOrder(env, 'volunteer');
+  await allow(env, codes[0], true);
+  await allow(env, codes[0], null);
+  assert.equal(row(env, 'SELECT coffee_ok FROM tickets').coffee_ok, null);
+  assert.equal((await coffee(env, { code: codes[0] })).result, 'not_eligible', 'back under the volunteer rule');
+});
+
+test('coffee allow: needs the admin token and a real code', async () => {
+  const { env, codes } = await paidTicket();
+  assert.equal((await allow(env, codes[0], true, {})).http, 401);
+  assert.equal((await allow(env, 'UB-AAAAAAAAAAAAAAAA', true)).http, 404);
+  assert.equal(row(env, 'SELECT coffee_ok FROM tickets').coffee_ok, null);
+});
+
+test('coffee: re-tagging someone in the app changes their coffee with nothing reissued', async () => {
+  const { env, codes } = await paidTicket();
+  tagOrder(env, 'volunteer');
+  assert.equal((await coffee(env, { code: codes[0] })).result, 'not_eligible');
+  tagOrder(env, 'general');
+  assert.equal((await coffee(env, { code: codes[0] }, TOKEN, NOW + 60)).result, 'ok');
+});
