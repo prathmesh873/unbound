@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var el = UB.el, root = document.getElementById('root');
-  var BUILD = '2026-12-27 04:15';   // shown in More, so it is obvious which build a phone is running
+  var BUILD = '2026-12-27 04:45';   // shown in More, so it is obvious which build a phone is running
   var enc = encodeURIComponent;
 
   /* The token lives in localStorage, not sessionStorage: an installed app that forgets
@@ -704,7 +704,11 @@
       type: el('select', { class: 'input' }, types.map(function (t) { return el('option', { value: t.id, text: t.name }); })),
       qty: el('input', { class: 'input', type: 'number', min: '1', max: '10', value: '1' }),
       pay: el('select', { class: 'input' }, el('option', { value: 'comp', text: 'Complimentary (free)' }), el('option', { value: 'cash', text: 'Paid cash / UPI to you' })),
-      tag: el('select', { class: 'input' }, el('option', { value: 'general', text: 'General' }), el('option', { value: 'influencer', text: 'Influencer' })),
+      // Every tag the coffee rule knows about, since the tag decides who gets one.
+      tag: el('select', { class: 'input' }, [['general', 'General'], ['playo', 'Playo'], ['influencer', 'Influencer'],
+        ['volunteer', 'Volunteer (no coffee)'], ['sponsor', 'Sponsor'], ['dj', 'DJ']].map(function (t) {
+          return el('option', { value: t[0], text: t[1] });
+        })),
       note: el('input', { class: 'input', placeholder: 'Why (optional)' })
     };
     var send = el('input', { type: 'checkbox', checked: 'checked', style: 'width:22px;height:22px;accent-color:var(--lime)' });
