@@ -41,6 +41,15 @@ export function buildTicketEmail({ event, order, tickets, siteUrl = DEFAULT_SITE
     <p style="margin:6px 0 0;color:#ddd"><strong>Where:</strong> ${esc(where) || 'Location will be shared soon'}</p>
     ${mapButton}
     <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:12px">${ticketBlocks}</table>
+    <div style="border-top:1px solid #2a2a2a;margin-top:22px;padding-top:20px">
+      <div style="color:#CCFF00;font-weight:700;letter-spacing:1.5px;font-size:11px">BRING WITH YOU</div>
+      <ul style="color:#ddd;margin:10px 0 0;padding-left:20px;line-height:1.75">
+        <li>This QR — on your phone is fine</li>
+        <li><strong>A towel and a change of clothes</strong> if you're getting in the ice bath</li>
+        <li>A water bottle, and legs that have had some sleep</li>
+      </ul>
+      <p style="color:#888;font-size:12px;margin:14px 0 0">Ice bath is optional and charged separately on the day. <a href="${esc(siteUrl)}/final-rave#terms" style="color:#888">Terms &amp; conditions</a></p>
+    </div>
     <p style="color:#777;font-size:12px;margin:20px 0 0">Each QR works once. Please don't share it. Questions? Message us on Instagram @unbound_runclub.</p>
    </td></tr></table>
   </td></tr></table></body></html>`;
@@ -53,6 +62,13 @@ export function buildTicketEmail({ event, order, tickets, siteUrl = DEFAULT_SITE
     isHttps(event.map_url) ? `Map: ${event.map_url}` : '',
     '',
     ...tickets.map((t) => `Ticket ${t.seq}/${n} (${t.holder_name}${t.type_name ? `, ${t.type_name}` : ''}): ${t.code}\n${siteUrl}/ticket.html?c=${t.code}`),
+    '',
+    'BRING WITH YOU',
+    '- This QR, on your phone is fine',
+    "- A towel and a change of clothes if you're getting in the ice bath",
+    '- A water bottle, and legs that have had some sleep',
+    '',
+    `Ice bath is optional and charged separately on the day. Terms: ${siteUrl}/final-rave#terms`,
     '',
     'Show the QR at the entry. Each QR works once.',
   ].filter((l) => l !== null).join('\n');
