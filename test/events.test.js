@@ -787,3 +787,111 @@ test('unlisted: a draft is still fully hidden and unbuyable', async () => {
   assert.equal((await eh.handleEventGet({ env, params: { slug: 'run-rave' }, now: NOW })).status, 404);
   assert.equal((await typedCheckout(env, net, [{ id: 't1', quantity: 1 }])).http, 404);
 });
+
+/* ───────────────────────────────────── coffee scanner ───────────────────────────────────── */
+
+const coffee = async (env, body, headers = TOKEN, now = NOW) => {
+  const res = await eh.handleAdminCoffee({ request: jsonRequest('https://x/api/admin/coffee', body, headers), env, now });
+  return { http: res.status, ...(await res.json()) };
+};
+const setStock = (env, n) =>
+  env.DB.raw.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('coffee_stock', ?)").run(String(n));
+
+test('coffee: needs the admin token, and an anonymous scan hands out nothing', async () => {
+  const { env, codes } = await paidTicket();
+  assert.equal((await coffee(env, { code: codes[0] }, {})).http, 401);
+  assert.equal(row(env, 'SELECT coffee_at FROM tickets').coffee_at, null);
+});
+
+test('coffee: first scan hands it over, a second scan of the same QR is refused', async () => {
+  const { env, codes } = await paidTicket();
+
+  const first = await coffee(env, { code: codes[0] });
+  assert.equal(first.result, 'ok');
+  assert.equal(first.taken, 1);
+  assert.equal(row(env, 'SELECT coffee_at FROM tickets').coffee_at, NOW);
+
+  // The scammer comes back with the same QR, later in the morning.
+  const again = await coffee(env, { code: codes[0] }, TOKEN, NOW + 900);
+  assert.equal(again.result, 'already_taken');
+  assert.equal(again.coffee_at, NOW, 'reports when it actually went, not the repeat scan');
+  assert.equal(again.taken, 1, 'the count does not move');
+  assert.equal(row(env, 'SELECT coffee_at FROM tickets').coffee_at, NOW, 'and the ticket keeps its first time');
+});
+
+test('coffee: the entry scan and the coffee scan do not spend each other', async () => {
+  const { env, codes } = await paidTicket();
+
+  assert.equal((await scan(env, { code: codes[0] })).result, 'ok');
+  const t1 = row(env, 'SELECT status, checked_in_at, coffee_at FROM tickets');
+  assert.equal(t1.status, 'used');
+  assert.equal(t1.coffee_at, null, 'checking in leaves the coffee untouched');
+
+  assert.equal((await coffee(env, { code: codes[0] }, TOKEN, NOW + 60)).result, 'ok');
+  const t2 = row(env, 'SELECT status, checked_in_at, coffee_at FROM tickets');
+  assert.equal(t2.checked_in_at, NOW, 'and taking the coffee leaves the check-in alone');
+  assert.equal(t2.coffee_at, NOW + 60);
+});
+
+test('coffee: a ticket can take its coffee without being checked in first', async () => {
+  const { env, codes } = await paidTicket();
+  assert.equal((await coffee(env, { code: codes[0] })).result, 'ok');
+  assert.equal(row(env, 'SELECT status FROM tickets').status, 'valid');
+});
+
+test('coffee: every ticket of one order gets its own coffee', async () => {
+  const { env, codes } = await paidTicket(3);
+  for (const c of codes) assert.equal((await coffee(env, { code: c })).result, 'ok');
+  assert.equal(rows(env, 'SELECT coffee_at FROM tickets WHERE coffee_at IS NOT NULL').length, 3);
+});
+
+test('coffee: the stock caps the run, and the cap cannot be walked past', async () => {
+  const { env, codes } = await paidTicket(3);
+  setStock(env, 2);
+
+  assert.equal((await coffee(env, { code: codes[0] })).result, 'ok');
+  const second = await coffee(env, { code: codes[1] });
+  assert.equal(second.result, 'ok');
+  assert.equal(second.left, 0);
+
+  const third = await coffee(env, { code: codes[2] });
+  assert.equal(third.result, 'sold_out');
+  assert.equal(third.stock, 2);
+  assert.equal(row(env, 'SELECT coffee_at FROM tickets WHERE code = ?', codes[2]).coffee_at, null);
+  assert.equal(rows(env, 'SELECT coffee_at FROM tickets WHERE coffee_at IS NOT NULL').length, 2, 'never over the stock');
+});
+
+test('coffee: someone who already took one is told so even after the stock runs out', async () => {
+  const { env, codes } = await paidTicket(2);
+  setStock(env, 1);
+  assert.equal((await coffee(env, { code: codes[0] })).result, 'ok');
+
+  // Stock is gone, but this QR's own history is the more useful answer.
+  const again = await coffee(env, { code: codes[0] }, TOKEN, NOW + 300);
+  assert.equal(again.result, 'already_taken');
+  assert.equal((await coffee(env, { code: codes[1] })).result, 'sold_out');
+});
+
+test('coffee: a cancelled ticket gets nothing, and a junk code is invalid', async () => {
+  const { env, codes } = await paidTicket(2);
+  env.DB.raw.prepare("UPDATE tickets SET status = 'void' WHERE code = ?").run(codes[0]);
+
+  assert.equal((await coffee(env, { code: codes[0] })).result, 'void');
+  assert.equal(row(env, 'SELECT coffee_at FROM tickets WHERE code = ?', codes[0]).coffee_at, null);
+  assert.equal((await coffee(env, { code: 'UB-AAAAAAAAAAAAAAAA' })).result, 'invalid');
+  assert.equal((await coffee(env, { code: "x' OR 1=1" })).result, 'invalid');
+});
+
+test('coffee: a ticket for another run is refused when a run is named', async () => {
+  const { env, codes } = await paidTicket();
+  const wrong = await coffee(env, { code: codes[0], event_slug: 'some-other-run' });
+  assert.equal(wrong.result, 'wrong_event');
+  assert.equal(row(env, 'SELECT coffee_at FROM tickets').coffee_at, null);
+});
+
+test('coffee: with no stock set it falls back to 80', async () => {
+  const { env, codes } = await paidTicket();
+  const r = await coffee(env, { code: codes[0] });
+  assert.equal(r.stock, 80);
+  assert.equal(r.left, 79);
+});

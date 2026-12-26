@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var el = UB.el, root = document.getElementById('root');
-  var BUILD = '2026-12-25 12:38';   // shown in More, so it is obvious which build a phone is running
+  var BUILD = '2026-12-27 03:10';   // shown in More, so it is obvious which build a phone is running
   var enc = encodeURIComponent;
 
   /* The token lives in localStorage, not sessionStorage: an installed app that forgets
@@ -13,7 +13,8 @@
   function setToken(t) { try { t ? localStorage.setItem(TK, t) : localStorage.removeItem(TK); } catch (e) {} UB.setToken(t || ''); }
 
   var S = { tab: 'today', sub: null, events: [], slug: '', attendees: [], stats: null,
-            q: '', filter: 'all', picked: {}, bulk: false, scanned: 0 };
+            q: '', filter: 'all', picked: {}, bulk: false, scanned: 0,
+            mode: 'entry', coffees: 0 };
 
   function api(path, opts) {
     opts = opts || {}; opts.token = token();
@@ -229,12 +230,23 @@
   }
   function viewScan() {
     var run = currentRun();
-    header(run ? run.title : 'Scan', 'Door check-in',
-      el('div', { class: 'icon-btn', id: 'scount', style: 'width:auto;padding:0 13px;font-family:var(--head);font-weight:700;color:var(--lime)', text: String(S.scanned) }));
+    var coffee = S.mode === 'coffee';
+    header(run ? run.title : 'Scan', coffee ? 'Free coffee' : 'Door check-in',
+      el('div', { class: 'icon-btn', id: 'scount', style: 'width:auto;padding:0 13px;font-family:var(--head);font-weight:700;color:var(--lime)', text: String(coffee ? S.coffees : S.scanned) }));
     var v = view();
     if (!S.events.length) { v.appendChild(el('div', { class: 'card' }, el('p', { class: 'muted', text: 'No runs to scan for.' }))); return; }
+
+    // Same ticket QR, two independent jobs: letting someone in, and handing over their coffee.
+    var seg = el('div', { class: 'seg' });
+    [['entry', 'Entry'], ['coffee', 'Coffee']].forEach(function (m) {
+      seg.appendChild(el('button', { class: S.mode === m[0] ? 'on' : '', text: m[1],
+        onclick: function () { if (S.mode === m[0]) return; S.mode = m[0]; stopCam(); render(); } }));
+    });
+    v.appendChild(seg);
+
     v.appendChild(runPicker(viewScan));
-    var verdict = el('div', { class: 'verdict', style: 'margin-top:14px' }, el('div', { class: 'muted', text: 'Point the camera at a ticket QR' }));
+    var verdict = el('div', { class: 'verdict', style: 'margin-top:14px' },
+      el('div', { class: 'muted', text: coffee ? 'Scan a ticket QR to hand over one coffee' : 'Point the camera at a ticket QR' }));
     var camBox = el('div', { class: 'cam', style: 'margin-top:14px' });
     var manual = el('input', { class: 'input', placeholder: 'Or type the code', autocapitalize: 'characters', autocomplete: 'off' });
     v.appendChild(verdict); v.appendChild(camBox);
@@ -285,6 +297,7 @@
     var now = Date.now();
     if (!manual && raw === cam.last && now - cam.at < 1600) { cam.at = now; return; }
     cam.last = raw; cam.at = now; cam.busy = true;
+    if (S.mode === 'coffee') return sendCoffee(raw, show);
     post('/api/admin/scan', { code: raw, event_slug: S.slug || undefined }).then(function (r) {
       if (!r.ok) return show('bad', 'ERROR', 'Could not check this ticket', '');
       var d = r.data, who = d.holder_name || '';
@@ -308,6 +321,27 @@
       if (sub) verdict.appendChild(el('div', { class: 'muted', style: 'font-size:13.5px;margin-top:4px', text: sub }));
       beep(kind === 'ok'); buzz(kind === 'ok' ? 70 : [110, 70, 110]);
     }
+  }
+  /* One coffee per ticket. The server decides; a repeat scan comes back already_taken
+     with the time it went, so staff can show the person when they took it. */
+  function sendCoffee(raw, show) {
+    post('/api/admin/coffee', { code: raw, event_slug: S.slug || undefined }).then(function (r) {
+      if (!r.ok) return show('bad', 'ERROR', 'Could not check this ticket', '');
+      var d = r.data, who = d.holder_name || '';
+      var left = d.left === null || d.left === undefined ? '' : d.left + ' of ' + d.stock + ' left';
+      if (d.result === 'ok') {
+        S.coffees++; S.stats = null;
+        var c = document.getElementById('scount'); if (c) c.textContent = String(S.coffees);
+        show('ok', 'COFFEE OK', who, left);
+      } else if (d.result === 'already_taken') {
+        show('bad', 'ALREADY TAKEN', who, d.coffee_at ? 'Coffee at ' + UB.fmtTime(d.coffee_at) : 'This ticket already had its coffee');
+      } else if (d.result === 'sold_out') show('warn', 'NONE LEFT', 'All ' + d.stock + ' coffees are gone', who);
+      else if (d.result === 'wrong_event') show('warn', 'WRONG RUN', who, 'For: ' + (d.event_title || 'another run'));
+      else if (d.result === 'void') show('bad', 'CANCELLED', who, 'This ticket was cancelled');
+      else show('bad', 'INVALID', 'Not a valid ticket', '');
+    }).catch(function (e) {
+      if (String(e.message) !== '401') show('bad', 'NO SIGNAL', 'Could not reach the server', 'Check your connection');
+    }).then(function () { setTimeout(function () { cam.busy = false; }, 900); });
   }
 
   /* ───────── People ───────── */

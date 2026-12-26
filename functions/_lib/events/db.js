@@ -210,7 +210,7 @@ export function setEmailResult(DB, orderId, status, error, now) {
 
 export function getTicketDetail(DB, code) {
   return DB.prepare(
-    `SELECT t.code, t.seq, t.status, t.checked_in_at, t.holder_name, t.type_name, t.event_slug,
+    `SELECT t.code, t.seq, t.status, t.checked_in_at, t.coffee_at, t.holder_name, t.type_name, t.event_slug,
             o.quantity, o.member_free, o.buyer_phone, o.buyer_name, o.buyer_email, o.id AS order_id,
             e.title, e.starts_at, e.image_url, e.location_name, e.location_address, e.map_url
      FROM tickets t JOIN orders o ON o.id = t.order_id JOIN events e ON e.slug = t.event_slug
@@ -224,6 +224,47 @@ export async function useTicket(DB, code, eventSlug, now) {
     `UPDATE tickets SET status = 'used', checked_in_at = ?2
      WHERE code = ?1 AND status = 'valid' AND (?3 IS NULL OR event_slug = ?3)`,
   ).bind(code, now, eventSlug ?? null).run();
+  return r.meta.changes === 1;
+}
+
+/* ── Free coffee ──────────────────────────────────────────────────────────────
+   One coffee per ticket, redeemed by scanning the same QR the buyer already has.
+   The entry scan (useTicket) and the coffee scan are independent: checking in does
+   not spend the coffee, and taking the coffee does not check anyone in. */
+
+/** How many coffees a run may hand out in all. 0 = unlimited. */
+export async function coffeeStock(DB) {
+  const row = await DB.prepare("SELECT value FROM settings WHERE key = 'coffee_stock'").first();
+  const n = Number(row?.value);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : COFFEE_STOCK_DEFAULT;
+}
+
+export const COFFEE_STOCK_DEFAULT = 80;
+
+export function coffeeCounts(DB, slug) {
+  return DB.prepare(
+    `SELECT COUNT(*) AS tickets,
+            COUNT(coffee_at) AS taken
+     FROM tickets WHERE event_slug = ?1 AND status != 'void'`,
+  ).bind(slug).first();
+}
+
+/**
+ * Hand over one coffee. Only one caller can ever flip a ticket from "not taken" to taken,
+ * so two phones scanning the same QR at the same instant cannot both succeed: the
+ * `coffee_at IS NULL` test and the write happen in a single statement. The stock limit is
+ * checked in the same statement, so the run cannot go over it either.
+ */
+export async function redeemCoffee(DB, code, eventSlug, now, stock) {
+  const r = await DB.prepare(
+    `UPDATE tickets SET coffee_at = ?2
+     WHERE code = ?1
+       AND coffee_at IS NULL
+       AND status != 'void'
+       AND (?3 IS NULL OR event_slug = ?3)
+       AND (?4 = 0 OR (SELECT COUNT(coffee_at) FROM tickets AS seen
+                       WHERE seen.event_slug = tickets.event_slug AND seen.status != 'void') < ?4)`,
+  ).bind(code, now, eventSlug ?? null, stock ?? 0).run();
   return r.meta.changes === 1;
 }
 

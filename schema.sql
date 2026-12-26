@@ -127,6 +127,7 @@ CREATE TABLE IF NOT EXISTS tickets (
   void_reason    TEXT,                             -- why an admin cancelled it
   status         TEXT NOT NULL DEFAULT 'valid',    -- valid | used | void
   checked_in_at  INTEGER,
+  coffee_at      INTEGER,                           -- when the free coffee was handed over; NULL = not taken yet
   created_at     INTEGER NOT NULL
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_tickets_order_seq ON tickets(order_id, seq);

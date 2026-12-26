@@ -87,6 +87,46 @@ export async function handleAdminResend({ request, env, params, fetchFn = fetch,
 }
 
 /**
+ * Coffee scanner. Same QR as the door scanner, but it spends the ticket's one free coffee
+ * instead of checking anyone in. A second scan of the same QR can never hand out a second
+ * coffee: see redeemCoffee for why. Order of verdicts matters — a cancelled ticket is
+ * reported as cancelled even once the stock has run out.
+ */
+export async function handleAdminCoffee({ request, env, now = nowSeconds() }) {
+  env = cleanEnv(env);
+  const denied = await requireAdmin(request, env);
+  if (denied) return denied;
+
+  let body;
+  try { body = await readJson(request); } catch { return bad('Invalid request'); }
+
+  const code = cleanTicketCode(body.code);
+  if (!code) return json({ result: 'invalid' });
+  const eventSlug = typeof body.event_slug === 'string' && body.event_slug ? body.event_slug : null;
+
+  const stock = await ev.coffeeStock(env.DB);
+  const given = await ev.redeemCoffee(env.DB, code, eventSlug, now, stock);
+  const t = await ev.getTicketDetail(env.DB, code);
+  if (!t) return json({ result: 'invalid' });
+
+  let result = 'ok';
+  if (!given) {
+    if (eventSlug && t.event_slug !== eventSlug) result = 'wrong_event';
+    else if (t.status === 'void') result = 'void';
+    else if (t.coffee_at) result = 'already_taken';
+    else result = 'sold_out';
+  }
+
+  const counts = await ev.coffeeCounts(env.DB, t.event_slug);
+  const taken = Number(counts?.taken ?? 0);
+  return json({
+    result, holder_name: t.holder_name, ticket_type: t.type_name, seq: t.seq, quantity: t.quantity,
+    event_title: t.title, coffee_at: t.coffee_at, checked_in_at: t.checked_in_at,
+    taken, stock, left: stock ? Math.max(0, stock - taken) : null,
+  });
+}
+
+/**
  * Door scanner. One call per scan; the database guarantees a ticket can be checked in only once
  * even if two phones scan it at the same instant.
  */
