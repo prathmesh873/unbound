@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var el = UB.el, root = document.getElementById('root');
-  var BUILD = '2026-12-27 03:10';   // shown in More, so it is obvious which build a phone is running
+  var BUILD = '2026-12-27 03:40';   // shown in More, so it is obvious which build a phone is running
   var enc = encodeURIComponent;
 
   /* The token lives in localStorage, not sessionStorage: an installed app that forgets
@@ -14,7 +14,7 @@
 
   var S = { tab: 'today', sub: null, events: [], slug: '', attendees: [], stats: null,
             q: '', filter: 'all', picked: {}, bulk: false, scanned: 0,
-            mode: 'entry', coffees: 0 };
+            mode: 'entry', coffees: 0, coffee: null };
 
   function api(path, opts) {
     opts = opts || {}; opts.token = token();
@@ -228,11 +228,36 @@
       o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + (good ? .12 : .3));
     } catch (e) {}
   }
+  /* The live count of coffees handed over, as the server knows it — not just this
+     phone's tally, so two people scanning at two counters see the same number. */
+  function paintCoffee() {
+    var box = document.getElementById('cbar');
+    if (!box) return;
+    var c = S.coffee;
+    box.textContent = '';
+    if (!c) { box.appendChild(el('div', { class: 'of', text: 'Counting\u2026' })); return; }
+    var pct = c.stock ? Math.min(100, Math.round(c.taken / c.stock * 100)) : 0;
+    box.appendChild(el('div', { class: 'lbl', style: 'color:var(--lime)', text: 'Coffees given' }));
+    box.appendChild(el('div', { class: 'row', style: 'align-items:baseline;gap:8px' },
+      el('div', { class: 'big', text: String(c.taken) }),
+      el('div', { class: 'of', text: c.stock ? 'of ' + c.stock : 'so far' })));
+    if (c.stock) {
+      box.appendChild(el('div', { class: 'bar' }, el('i', { style: 'width:' + pct + '%' })));
+      box.appendChild(el('div', { class: 'of', style: 'margin-top:10px',
+        text: c.left + (c.left === 1 ? ' coffee left' : ' coffees left') }));
+    }
+  }
+  function loadCoffee() {
+    return api('/api/admin/coffee?event_slug=' + encodeURIComponent(S.slug || ''))
+      .then(function (r) { if (r.ok) { S.coffee = r.data; paintCoffee(); } })
+      .catch(function () {});
+  }
   function viewScan() {
     var run = currentRun();
     var coffee = S.mode === 'coffee';
     header(run ? run.title : 'Scan', coffee ? 'Free coffee' : 'Door check-in',
-      el('div', { class: 'icon-btn', id: 'scount', style: 'width:auto;padding:0 13px;font-family:var(--head);font-weight:700;color:var(--lime)', text: String(coffee ? S.coffees : S.scanned) }));
+      el('div', { class: 'icon-btn', id: 'scount', style: 'width:auto;padding:0 13px;font-family:var(--head);font-weight:700;color:var(--lime)',
+        text: coffee ? (S.coffee ? String(S.coffee.taken) : '\u2014') : String(S.scanned) }));
     var v = view();
     if (!S.events.length) { v.appendChild(el('div', { class: 'card' }, el('p', { class: 'muted', text: 'No runs to scan for.' }))); return; }
 
@@ -245,6 +270,11 @@
     v.appendChild(seg);
 
     v.appendChild(runPicker(viewScan));
+    if (coffee) {
+      v.appendChild(el('div', { class: 'hero', id: 'cbar', style: 'margin-top:14px' }));
+      paintCoffee();
+      loadCoffee();
+    }
     var verdict = el('div', { class: 'verdict', style: 'margin-top:14px' },
       el('div', { class: 'muted', text: coffee ? 'Scan a ticket QR to hand over one coffee' : 'Point the camera at a ticket QR' }));
     var camBox = el('div', { class: 'cam', style: 'margin-top:14px' });
@@ -329,9 +359,13 @@
       if (!r.ok) return show('bad', 'ERROR', 'Could not check this ticket', '');
       var d = r.data, who = d.holder_name || '';
       var left = d.left === null || d.left === undefined ? '' : d.left + ' of ' + d.stock + ' left';
+      if (typeof d.taken === 'number') {
+        S.coffee = { taken: d.taken, stock: d.stock, left: d.left };
+        paintCoffee();
+        var c = document.getElementById('scount'); if (c) c.textContent = String(d.taken);
+      }
       if (d.result === 'ok') {
         S.coffees++; S.stats = null;
-        var c = document.getElementById('scount'); if (c) c.textContent = String(S.coffees);
         show('ok', 'COFFEE OK', who, left);
       } else if (d.result === 'already_taken') {
         show('bad', 'ALREADY TAKEN', who, d.coffee_at ? 'Coffee at ' + UB.fmtTime(d.coffee_at) : 'This ticket already had its coffee');

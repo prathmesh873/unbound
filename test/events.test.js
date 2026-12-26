@@ -895,3 +895,33 @@ test('coffee: with no stock set it falls back to 80', async () => {
   assert.equal(r.stock, 80);
   assert.equal(r.left, 79);
 });
+
+test('coffee counts: the scanner can read the running total before it scans anything', async () => {
+  const { env, codes } = await paidTicket(3);
+  const slug = EVENT.slug;
+  const counts = async (q = `?event_slug=${slug}`, headers = TOKEN) => {
+    const res = await eh.handleAdminCoffeeStats({ request: new Request(`https://x/api/admin/coffee${q}`, { headers }), env });
+    return { http: res.status, ...(await res.json()) };
+  };
+
+  assert.equal((await counts(`?event_slug=${slug}`, {})).http, 401, 'needs the admin token');
+
+  const before = await counts();
+  assert.deepEqual([before.taken, before.stock, before.left, before.tickets], [0, 80, 80, 3]);
+
+  await coffee(env, { code: codes[0] });
+  const after = await counts();
+  assert.equal(after.taken, 1);
+  assert.equal(after.left, 79);
+
+  // A cancelled ticket drops out of the denominator but not out of what has gone.
+  env.DB.raw.prepare("UPDATE tickets SET status = 'void' WHERE code = ?").run(codes[2]);
+  assert.equal((await counts()).tickets, 2);
+});
+
+test('coffee counts: every scan answer carries the fresh total, refusals included', async () => {
+  const { env, codes } = await paidTicket(2);
+  assert.equal((await coffee(env, { code: codes[0] })).taken, 1);
+  assert.equal((await coffee(env, { code: codes[0] }, TOKEN, NOW + 60)).taken, 1, 'a refused repeat still reports the real total');
+  assert.equal((await coffee(env, { code: codes[1] })).taken, 2);
+});

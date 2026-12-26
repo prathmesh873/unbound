@@ -86,6 +86,19 @@ export async function handleAdminResend({ request, env, params, fetchFn = fetch,
   return json({ ok: r.email === 'sent', email: r.email, error: r.error ?? null });
 }
 
+/** How the coffee is going: how many have gone, out of how many there are. */
+export async function handleAdminCoffeeStats({ request, env }) {
+  env = cleanEnv(env);
+  const denied = await requireAdmin(request, env);
+  if (denied) return denied;
+
+  const slug = new URL(request.url).searchParams.get('event_slug') || '';
+  const stock = await ev.coffeeStock(env.DB);
+  const counts = slug ? await ev.coffeeCounts(env.DB, slug) : null;
+  const taken = Number(counts?.taken ?? 0);
+  return json({ taken, stock, left: stock ? Math.max(0, stock - taken) : null, tickets: Number(counts?.tickets ?? 0) });
+}
+
 /**
  * Coffee scanner. Same QR as the door scanner, but it spends the ticket's one free coffee
  * instead of checking anyone in. A second scan of the same QR can never hand out a second
