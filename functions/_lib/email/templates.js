@@ -48,7 +48,7 @@ export function buildTicketEmail({ event, order, tickets, siteUrl = DEFAULT_SITE
         <li><strong>A towel and a change of clothes</strong> if you're getting in the ice bath</li>
         <li>A water bottle, and legs that have had some sleep</li>
       </ul>
-      <p style="color:#888;font-size:12px;margin:14px 0 0">Ice bath is optional and charged separately on the day. <a href="${esc(siteUrl)}/final-rave#terms" style="color:#888">Terms &amp; conditions</a></p>
+      <p style="color:#888;font-size:12px;margin:14px 0 0">Ice bath is optional and costs &#8377;100, paid on the day — it is not part of your &#8377;250. <a href="${esc(siteUrl)}/final-rave#terms" style="color:#888">Terms &amp; conditions</a></p>
     </div>
     <p style="color:#777;font-size:12px;margin:20px 0 0">Each QR works once. Please don't share it. Questions? Message us on Instagram @unbound_runclub.</p>
    </td></tr></table>
@@ -68,7 +68,7 @@ export function buildTicketEmail({ event, order, tickets, siteUrl = DEFAULT_SITE
     "- A towel and a change of clothes if you're getting in the ice bath",
     '- A water bottle, and legs that have had some sleep',
     '',
-    `Ice bath is optional and charged separately on the day. Terms: ${siteUrl}/final-rave#terms`,
+    `Ice bath is optional and costs INR 100, paid on the day - not part of your INR 250. Terms: ${siteUrl}/final-rave#terms`,
     '',
     'Show the QR at the entry. Each QR works once.',
   ].filter((l) => l !== null).join('\n');
